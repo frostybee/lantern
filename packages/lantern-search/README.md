@@ -204,7 +204,7 @@ Each component draws in a shadow root, so the rules of your style sheet do not r
 | `--lantern-surface` | A row that is selected or under the pointer. |
 | `--lantern-accent`, `--lantern-accent-bg` | The "more sections" row, the selected row of the full search, and links. |
 | `--lantern-mark-bg`, `--lantern-mark-text` | The matched words. |
-| `--lantern-backdrop`, `--lantern-panel-border`, `--lantern-shadow`, `--lantern-radius` | The modal: what covers the page, and the edge of the panel. |
+| `--lantern-backdrop`, `--lantern-backdrop-filter`, `--lantern-panel-border`, `--lantern-shadow`, `--lantern-radius` | The modal: what covers the page, a filter on the page behind it such as `blur(4px)`, and the edge of the panel. |
 | `--lantern-width`, `--lantern-width-full` | The width of the modal, in its simple and its full mode. |
 | `--lantern-results-height` | The most height the result list takes. Default `50vh`. |
 | `--lantern-focus-ring` | The focus outline. |

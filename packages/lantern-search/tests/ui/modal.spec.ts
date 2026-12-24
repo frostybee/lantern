@@ -395,7 +395,12 @@ test.describe('the page around it', () => {
     await page.locator('lantern-modal').evaluate((modal: HTMLElement) => {
       modal.style.setProperty('--lantern-bg', 'rgb(1, 2, 3)');
       modal.style.setProperty('--lantern-mark-bg', 'rgb(4, 5, 6)');
+      modal.style.setProperty('--lantern-backdrop-filter', 'blur(4px)');
     });
+    const filter = await page
+      .locator('dialog')
+      .evaluate((dialog) => getComputedStyle(dialog, '::backdrop').backdropFilter);
+    expect(filter).toBe('blur(4px)');
     expect(await background()).toBe('rgb(1, 2, 3)');
     await search(page, 'install');
     const mark = page.locator('mark').first();
