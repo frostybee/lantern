@@ -1,0 +1,18 @@
+/* The page around the components, in a light and a dark theme. */
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  background: #14141c;
+  color: #e8e8f0;
+}
+body {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.tall {
+  height: 200vh;
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lantern: the blocks</title>
+    <link rel="stylesheet" href="./page.css" />
+    <style>
+      .columns {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The blocks</h1>
+      <!-- The blocks come before their settings on purpose: the order must not matter. -->
+      <section id="docs" aria-label="Search the docs">
+        <lantern-input></lantern-input>
+        <lantern-filters></lantern-filters>
+        <div class="columns">
+          <lantern-results></lantern-results>
+          <lantern-preview></lantern-preview>
+        </div>
+        <lantern-config
+          src="/fixtures/site.json"
+          stemmer="/dist/stemmers/en.js"
+          storage-key="lantern-test-blocks"
+          mode="full"
+        ></lantern-config>
+      </section>
+
+      <h2>A second search</h2>
+      <section id="blog" aria-label="Search the blog">
+        <lantern-config
+          instance="blog"
+          src="/fixtures/site.json"
+          filters='{"section":"blog"}'
+          storage-key="lantern-test-blog"
+        ></lantern-config>
+        <lantern-input instance="blog"></lantern-input>
+        <lantern-results instance="blog"></lantern-results>
+      </section>
+    </main>
+    <script type="module" src="./setup.js"></script>
+  </body>
+</html>

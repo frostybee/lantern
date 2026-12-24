@@ -54,16 +54,57 @@ export default tseslint.config(
     files: ['**/*.{ts,mjs}', 'packages/lantern-search/tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
+  // Code that runs in a browser: the components, and the scripts of the pages they are tested on.
+  {
+    files: [
+      'packages/lantern-search/src/ui/**/*.ts',
+      'packages/lantern-search/tests/ui/pages/*.js',
+    ],
+    languageOptions: { globals: globals.browser },
+  },
 
-  // Which way the parts of the library may import. The tokenizer stands alone, so that a site build
-  // could run it, and the display code does not depend on the ranking.
+  // Which way the parts of the library may import. The core never imports the components: a site
+  // that writes its own interface ships the core alone. The tokenizer stands alone, so that a site
+  // build could run it, and the display code does not depend on the ranking.
+  {
+    files: ['packages/lantern-search/src/**/*.ts'],
+    ignores: ['packages/lantern-search/src/ui/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['**/ui/*', '**/ui'] }] },
+  },
   {
     files: ['packages/lantern-search/src/tokenizer/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['../*'] }] },
   },
   {
     files: ['packages/lantern-search/src/display/**/*.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['**/ranking/*', '**/engine'] }] },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['**/ranking/*', '**/engine', '**/ui/*', '**/ui'] },
+      ],
+    },
+  },
+  // The components use the library as a site does, through its entry point. The build leaves that
+  // one import in the built file, pointing at the library's own file.
+  {
+    files: ['packages/lantern-search/src/ui/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/index/*', '**/ranking/*', '**/display/*', '**/tokenizer/*'],
+              message: 'Import from the entry point of the library, src/search.',
+            },
+            {
+              regex: '^(\\.\\./)+(engine|options|types)$',
+              message: 'Import from the entry point of the library, src/search.',
+            },
+          ],
+        },
+      ],
+    },
   },
 
   // The index is MiniSearch's code, copied without hand edits so that its behaviour stays what its

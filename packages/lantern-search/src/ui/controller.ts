@@ -1,0 +1,507 @@
+// The search of one instance: its documents, its query and what the views show. It has no DOM, so
+// that the same search can stand behind a modal or behind blocks placed on a page, and be tested
+// without a browser. Views subscribe to it and draw what it holds.
+import {
+  type Filters,
+  type LanguageData,
+  type MatchSpans,
+  type PageInfo,
+  type PageResult,
+  type Search,
+  type SearchDocument,
+  createSearch,
+} from '../search';
+import { type DocumentList, readDocumentList } from './documents';
+import { NO_SPANS } from './excerpts';
+import { type Recents, type RecentsStorage, createRecents } from './recents';
+import { type StringSettings, type Strings, createStrings } from './strings';
+
+/** What a site sets on `<lantern-modal>` or `<lantern-config>`. Plain data, but for `languageData`,
+ * which holds the stemmer function of a site that has it in memory. */
+export interface Settings {
+  /** The address of the document list. */
+  src: string;
+  /** The language of the documents, such as "en" or "pt-BR". */
+  lang: string;
+  /** The address of the stemmer module of the language. Without it, words are matched as written. */
+  stemmer: string;
+  /** What every search is limited to, such as `{ version: [''] }`. */
+  filters: Filters;
+  strings: StringSettings;
+  /** Where the recent searches are kept in `localStorage`. */
+  storageKey: string;
+  /** The URL parameter that result links carry the query in, such as "q". None when empty. */
+  queryParam: string;
+  /** The documents themselves, for a site that has them in memory. `src` is then not read. */
+  documents: SearchDocument[] | undefined;
+  /** The stemmer and stop words themselves. `stemmer` is then not read. */
+  languageData: LanguageData | undefined;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  src: '',
+  lang: '',
+  stemmer: '',
+  filters: {},
+  strings: {},
+  storageKey: 'lantern-recent-searches',
+  queryParam: '',
+  documents: undefined,
+  languageData: undefined,
+};
+
+/** "normal" lists each page with its matching sections. "full" lists one short row per page, for a
+ * layout that shows the selected page in a preview. */
+export type Mode = 'normal' | 'full';
+
+/** What the list shows: nothing typed yet, too little typed, a search under way, its pages, or none. */
+export type Phase = 'initial' | 'short' | 'searching' | 'results' | 'empty';
+
+/** One row of the result list. */
+export type Row =
+  | { kind: 'page' | 'compact'; group: PageResult; document: PageInfo }
+  | { kind: 'section'; group: PageResult; document: SearchDocument }
+  /** Stands for the sections of a page past the first three. */
+  | { kind: 'more'; group: PageResult; count: number };
+
+/** What changed, for a view to redraw only its part. With "rows", the number says from which row
+ * the list is new, when rows were only added at its end. */
+export type Change =
+  'all' | 'settings' | 'status' | 'sections' | 'results' | 'rows' | 'selection' | 'mode';
+
+export type Listener = (change: Change, from?: number) => void;
+
+/** What the controller reaches outside itself for, so that a test can give its own. */
+export interface Dependencies {
+  fetch: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+  importModule: (url: string) => Promise<unknown>;
+  storage?: RecentsStorage;
+}
+
+export const MIN_TERM_LENGTH = 2;
+const DEBOUNCE_MS = 120;
+const POLL_MS = 500;
+const GROUPS_PER_BATCH = 20;
+const SECTIONS_SHOWN = 3;
+
+const browser: Dependencies = {
+  fetch: (url) => globalThis.fetch(url),
+  // The address is known only when the page runs, so a bundler must leave this import as it is.
+  importModule: (url) => import(/* @vite-ignore */ /* webpackIgnore: true */ url),
+};
+
+export class SearchController {
+  settings: Settings = { ...DEFAULT_SETTINGS };
+  strings: Strings = createStrings();
+  recents: Recents;
+
+  /** The query, trimmed. */
+  term = '';
+  phase: Phase = 'initial';
+  mode: Mode = 'normal';
+  pages: PageResult[] = [];
+  /** The sections the documents have, sorted, and the one the search is limited to. */
+  sections: string[] = [];
+  section = '';
+  /** For the last query, how many pages each section has, whatever section is chosen. */
+  counts: Record<string, number> = {};
+  /** For the last query, how many pages it has in every section together. */
+  countAll = 0;
+  rows: Row[] = [];
+  /** The selected row, or -1. */
+  selected = -1;
+  /** The document list is still growing, and how many pages it has so far. */
+  building = false;
+  pageCount = 0;
+  /** The documents could not be loaded. */
+  unavailable = false;
+
+  private readonly deps: Dependencies;
+  private readonly listeners = new Set<Listener>();
+  private search: Search | null = null;
+  private ready: Promise<Search> | null = null;
+  private language: Promise<LanguageData> | null = null;
+  private revision: number | string | undefined;
+  /** The document list answers with a revision, so it is asked again each time search is opened. */
+  private live = false;
+  private active = false;
+  private users = 0;
+  private pollTimer: ReturnType<typeof setTimeout> | undefined;
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  private shown = GROUPS_PER_BATCH;
+  private expanded = new Set<string>();
+  private spanCache = new Map<string, MatchSpans>();
+
+  constructor(dependencies: Partial<Dependencies> = {}) {
+    this.deps = { ...browser, ...dependencies };
+    this.recents = createRecents(this.settings.storageKey, this.deps.storage);
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private emit(change: Change, from?: number): void {
+    for (const listener of [...this.listeners]) listener(change, from);
+  }
+
+  /** Changes settings. The documents are loaded again only when their source changed. */
+  configure(given: Partial<Settings>): void {
+    const before = this.settings;
+    const settings = { ...before, ...given };
+    this.settings = settings;
+    const changed = (...names: (keyof Settings)[]) =>
+      names.some((name) => before[name] !== settings[name]);
+
+    if (changed('strings', 'lang')) this.strings = createStrings(settings.strings, settings.lang);
+    if (changed('storageKey')) {
+      this.recents = createRecents(settings.storageKey, this.deps.storage);
+    }
+    if (changed('stemmer', 'languageData')) this.language = null;
+    const newSource = changed('src', 'documents', 'stemmer', 'languageData', 'lang');
+    if (newSource) {
+      this.dropIndex();
+      if (this.active) void this.load().catch(() => undefined);
+    }
+    this.emit('settings');
+    if (newSource || changed('filters')) this.rerun();
+  }
+
+  // --- The documents and the index ---
+
+  /** Says that search is in use: a modal is open, or a block is on the page. The documents are
+   * loaded, and a list that is still growing is asked for again until it is complete. Call the
+   * function it returns when search is no longer in use. */
+  use(): () => void {
+    if (++this.users === 1) this.setActive(true);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      if (--this.users === 0) this.setActive(false);
+    };
+  }
+
+  private setActive(active: boolean): void {
+    this.active = active;
+    clearTimeout(this.pollTimer);
+    // Without a source yet, the settings that bring one start the load (see configure).
+    if (!active || !this.hasSource) return;
+    if (this.live && this.search) void this.refresh().catch(() => undefined);
+    else void this.load().catch(() => undefined);
+  }
+
+  private get hasSource(): boolean {
+    return Boolean(this.settings.src || this.settings.documents);
+  }
+
+  /** Resolves to the search once the documents are indexed. Rejects when they cannot be loaded. */
+  load(): Promise<Search> {
+    this.ready ??= this.refresh().then(() => this.search!);
+    return this.ready;
+  }
+
+  private dropIndex(): void {
+    clearTimeout(this.pollTimer);
+    this.search = null;
+    this.ready = null;
+    this.revision = undefined;
+    this.live = false;
+    this.spanCache.clear();
+  }
+
+  private loadLanguage(): Promise<LanguageData> {
+    const { languageData, stemmer } = this.settings;
+    this.language ??= languageData
+      ? Promise.resolve(languageData)
+      : stemmer
+        ? // A stemmer module that does not load leaves a search that matches words as written.
+          this.deps.importModule(stemmer).then(
+            (module) => module as LanguageData,
+            () => ({}),
+          )
+        : Promise.resolve({});
+    return this.language;
+  }
+
+  private async fetchList(): Promise<DocumentList> {
+    const { documents, src } = this.settings;
+    if (documents) return { documents, building: false, revision: 0 };
+    if (!src) throw new Error('lantern-search: set "src" to the address of the document list');
+    const response = await this.deps.fetch(src);
+    if (!response.ok) throw new Error(`lantern-search: ${src} answered ${response.status}`);
+    const payload = await response.json();
+    this.live = !Array.isArray(payload);
+    return readDocumentList(payload);
+  }
+
+  // Fetches the documents and indexes them, unless they are the ones already indexed.
+  private async refresh(): Promise<void> {
+    const source = this.settings;
+    try {
+      const [language, list] = await Promise.all([this.loadLanguage(), this.fetchList()]);
+      // The source changed while this was loading. Whoever waits for this load gets the search of
+      // the new source.
+      if (!this.sameSource(source)) {
+        await this.load();
+        return;
+      }
+
+      this.unavailable = false;
+      this.building = list.building;
+      this.pageCount = list.documents.filter((doc) => doc.kind !== 'heading').length;
+      if (list.building && this.active) {
+        clearTimeout(this.pollTimer);
+        this.pollTimer = setTimeout(() => void this.refresh().catch(() => undefined), POLL_MS);
+      }
+      if (this.search && list.revision === this.revision) {
+        this.emit('status');
+        return;
+      }
+
+      const { stemmer, stopwords } = language;
+      this.search = await createSearch({
+        language: source.lang,
+        stemmer,
+        stopwords,
+        documents: list.documents,
+      });
+      this.ready = Promise.resolve(this.search);
+      const indexedBefore = this.revision !== undefined;
+      this.revision = list.revision;
+      this.spanCache.clear();
+
+      const sections = new Set<string>();
+      for (const doc of list.documents) if (doc.section) sections.add(doc.section);
+      this.sections = [...sections].sort();
+      if (this.section && !sections.has(this.section)) this.section = '';
+      this.emit('status');
+      this.emit('sections');
+      // The documents changed under a query that is on screen.
+      if (indexedBefore) this.rerun();
+    } catch (error) {
+      this.ready = null;
+      // An element that is on the page before its settings has no source yet. That is not a failure.
+      this.unavailable = this.hasSource;
+      this.building = false;
+      this.emit('status');
+      throw error;
+    }
+  }
+
+  private sameSource(other: Settings): boolean {
+    const now = this.settings;
+    return (
+      other.src === now.src &&
+      other.documents === now.documents &&
+      other.stemmer === now.stemmer &&
+      other.languageData === now.languageData &&
+      other.lang === now.lang
+    );
+  }
+
+  // --- The query ---
+
+  /** Sets what is typed. The search runs after a short wait, or at once with `immediate`. */
+  setTerm(text: string, immediate = false): void {
+    const term = text.trim();
+    this.term = term;
+    clearTimeout(this.debounceTimer);
+    if (term.length < MIN_TERM_LENGTH) {
+      this.clearResults(term ? 'short' : 'initial');
+      this.emit('results');
+      return;
+    }
+    if (immediate) void this.run(term);
+    else this.debounceTimer = setTimeout(() => void this.run(term), DEBOUNCE_MS);
+  }
+
+  /** Limits the search to one section, or to none with "". */
+  setSection(section: string): void {
+    this.section = section;
+    this.emit('sections');
+    this.rerun();
+  }
+
+  setMode(mode: Mode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.shown = GROUPS_PER_BATCH;
+    this.computeRows();
+    // The two modes list different rows, so the selection starts over.
+    this.selected = mode === 'full' && this.rows.length ? 0 : -1;
+    this.emit('mode');
+  }
+
+  /** Back to the state before anything was typed, as when a modal closes. */
+  reset(): void {
+    clearTimeout(this.debounceTimer);
+    this.term = '';
+    this.section = '';
+    this.mode = 'normal';
+    this.counts = {};
+    this.countAll = 0;
+    this.clearResults('initial');
+    this.emit('all');
+  }
+
+  private rerun(): void {
+    if (this.term.length >= MIN_TERM_LENGTH) {
+      clearTimeout(this.debounceTimer);
+      void this.run(this.term);
+    }
+  }
+
+  private clearResults(phase: Phase): void {
+    this.phase = phase;
+    this.pages = [];
+    this.rows = [];
+    this.selected = -1;
+    this.shown = GROUPS_PER_BATCH;
+    this.expanded.clear();
+    this.spanCache.clear();
+  }
+
+  private async run(term: string): Promise<void> {
+    this.clearResults('searching');
+    this.emit('results');
+    try {
+      const search = await this.load();
+      const filters = { ...this.settings.filters, ...(this.section && { section: this.section }) };
+      const found = await search.query(term, { filters, counts: ['section'] });
+      // With a section chosen, the total is that of the section. The "All" chip shows the other.
+      const everywhere = this.section
+        ? (await search.query(term, { filters: this.settings.filters, limit: 0 })).total
+        : found.total;
+      // A slower, older query must not replace the results of a newer one.
+      if (term !== this.term) return;
+      this.countAll = everywhere;
+      this.clearResults(found.pages.length ? 'results' : 'empty');
+      this.pages = found.pages;
+      this.counts = found.counts['section'] ?? {};
+      if (found.pages.length) this.recents.add(term);
+      this.computeRows();
+      if (this.mode === 'full' && this.rows.length) this.selected = 0;
+    } catch {
+      if (term !== this.term) return;
+      this.clearResults('empty');
+      this.counts = {};
+      this.countAll = 0;
+    }
+    this.emit('sections');
+    this.emit('results');
+  }
+
+  // --- The rows ---
+
+  private computeRows(): void {
+    const rows: Row[] = [];
+    for (const group of this.pages.slice(0, this.shown)) {
+      if (this.mode === 'full') {
+        rows.push({ kind: 'compact', group, document: group.page });
+        continue;
+      }
+      rows.push({ kind: 'page', group, document: group.page });
+      const all = this.expanded.has(group.url) || group.sections.length <= SECTIONS_SHOWN;
+      const sections = all ? group.sections : group.sections.slice(0, SECTIONS_SHOWN);
+      for (const section of sections) {
+        rows.push({ kind: 'section', group, document: section.document });
+      }
+      if (!all) rows.push({ kind: 'more', group, count: group.sections.length - SECTIONS_SHOWN });
+    }
+    this.rows = rows;
+  }
+
+  /** Whether pages were found that are not in the rows yet. */
+  get hasMore(): boolean {
+    return this.shown < this.pages.length;
+  }
+
+  /** Adds the next pages to the rows. */
+  showMore(): void {
+    if (!this.hasMore) return;
+    const from = this.rows.length;
+    this.shown += GROUPS_PER_BATCH;
+    this.computeRows();
+    this.emit('rows', from);
+  }
+
+  /** Puts the sections that a "more" row stands for in its place. A selection on that row is then
+   * on the first of them. */
+  expand(group: PageResult): void {
+    this.expanded.add(group.url);
+    this.computeRows();
+    this.emit('rows');
+  }
+
+  select(index: number): void {
+    const selected = Math.max(-1, Math.min(index, this.rows.length - 1));
+    if (selected === this.selected) return;
+    this.selected = selected;
+    this.emit('selection');
+  }
+
+  /** Moves the selection down (1) or up (-1), and brings in more pages near the end of the list. */
+  move(delta: 1 | -1): void {
+    if (!this.rows.length) return;
+    this.select(Math.max(0, this.selected + delta));
+    if (delta > 0 && this.selected >= this.rows.length - 3) this.showMore();
+  }
+
+  /** Acts on the selected row as Enter does: expands a "more" row, or gives the address to open. */
+  activate(): string | undefined {
+    const row = this.rows[this.selected];
+    if (!row) return undefined;
+    if (row.kind === 'more') {
+      this.expand(row.group);
+      return undefined;
+    }
+    return this.link(row.document.url);
+  }
+
+  // --- For the views ---
+
+  /** The parts of a text to highlight for the query. The texts of one query are scanned once. */
+  spans(text: string | undefined): MatchSpans {
+    if (!text || !this.search || !this.term) return NO_SPANS;
+    let spans = this.spanCache.get(text);
+    if (!spans) {
+      spans = this.search.highlight(text, this.term);
+      this.spanCache.set(text, spans);
+    }
+    return spans;
+  }
+
+  /** How many highlighted parts a page has in its own text and in that of its matching sections. */
+  matchCount(group: PageResult): number {
+    let count = this.spans(group.page.content).length;
+    for (const section of group.sections) count += this.spans(section.document.content).length;
+    return count;
+  }
+
+  /** The address of a result. With `queryParam`, it carries the query before any `#fragment`, for a
+   * page that highlights what was searched for. */
+  link(url: string): string {
+    const { queryParam } = this.settings;
+    if (!url || !queryParam || !this.term) return url;
+    const hashAt = url.indexOf('#');
+    const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
+    const hash = hashAt >= 0 ? url.slice(hashAt) : '';
+    if (new RegExp(`[?&]${queryParam}=`).test(base)) return url;
+    const join = base.includes('?') ? '&' : '?';
+    return `${base}${join}${queryParam}=${encodeURIComponent(this.term)}${hash}`;
+  }
+}
+
+const controllers = new Map<string, SearchController>();
+
+/** The search of an instance, by name. Elements with the same name share it. */
+export function controllerFor(instance: string): SearchController {
+  let controller = controllers.get(instance);
+  if (!controller) {
+    controller = new SearchController();
+    controllers.set(instance, controller);
+  }
+  return controller;
+}

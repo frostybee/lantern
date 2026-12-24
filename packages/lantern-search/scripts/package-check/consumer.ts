@@ -30,3 +30,20 @@ export async function run(): Promise<SearchResult> {
 }
 
 export const names: string[] = [language, stemmerModule('pt-BR')];
+
+// The components, as a page with a bundler uses them.
+import { type LanternModal, type Settings, defineElements } from 'lantern-search/ui';
+import { type SearchBinding, bindSearch } from 'lantern-search/ui/loader';
+
+export function bind(modal: LanternModal): SearchBinding {
+  modal.filters = { version: [''] };
+  modal.strings = { search: 'Rechercher' };
+  modal.documents = documents;
+  modal.languageData = { stemmer, stopwords };
+  modal.storageKey = 'my-site';
+  defineElements();
+  return bindSearch({ load: () => import('lantern-search/ui'), modal });
+}
+
+export const querySettings: Partial<Settings> = { src: '/search-index.en.json', queryParam: 'q' };
+export const sameElement: LanternModal = document.createElement('lantern-modal');

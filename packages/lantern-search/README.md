@@ -121,6 +121,112 @@ const quote = parts.map(({ start, end }) => document.content.slice(start, end)).
 
 `snippet` returns several stretches when the query words are far apart in the text, and none when the text has no query word.
 
+## Search components
+
+The package also has a search interface as web components: a modal, and the blocks it is made of. They are a second entry point, `lantern-search/ui`, and need a browser. A site that writes its own interface does not load them.
+
+### Add the modal to a page
+
+Put one `<lantern-modal>` on the page, with the address of the document list, and a button that opens it:
+
+```html
+<button type="button" data-lantern-trigger>Search</button>
+
+<lantern-modal
+  src="/search-index.en.json"
+  lang="en"
+  stemmer="/assets/lantern/stemmers/en.js"
+></lantern-modal>
+```
+
+Then bind the button. The loader is under 1 KB gzipped. It loads the components, the documents and the stemmer when the reader first clicks the button or presses Ctrl+K (Command+K on a Mac):
+
+```js
+import { bindSearch } from 'lantern-search/ui/loader';
+
+bindSearch({ load: () => import('lantern-search/ui') });
+```
+
+In the modal, the arrow keys move through the results, Enter opens one, and Escape closes it. Ctrl+Space switches to the full search, which lists one row for each page and previews the selected page.
+
+`bindSearch` takes these options:
+
+| Option | Default | Effect |
+|---|---|---|
+| `load` | required | Loads the components. Called once. |
+| `triggers` | `'[data-lantern-trigger]'` | A selector for the buttons that open the modal. A button that is `disabled` in the markup is enabled. |
+| `modal` | the first `lantern-modal` | The modal, or a selector that finds it. |
+| `shortcut` | `true` | Whether Ctrl+K and Command+K open and close the modal. |
+
+To open the modal from your own code, load `lantern-search/ui` and call `open()`, `close()` or `toggle()` on the element.
+
+### Settings
+
+Set these attributes on `<lantern-modal>`:
+
+| Attribute | Use |
+|---|---|
+| `src` | The address of the document list. |
+| `lang` | The language of the documents. Default: the language of the page around the element. |
+| `stemmer` | The address of the stemmer module of the language. Without it, words are matched as written. |
+| `filters` | JSON. What every search is limited to, for example `{"version":[""]}`. |
+| `strings` | JSON. Your text for the interface, by key. A key you leave out is shown in English. |
+| `plural-languages` | JSON. For a plural key, the language whose rules choose its form, when it is not the language of the page. |
+| `storage-key` | Where the recent searches are kept in `localStorage`. Give each site of one origin its own. Default: `lantern-recent-searches`. |
+| `query-param` | A URL parameter, for example `q`, that result links carry the query in. Use it with a script that highlights the query on the page that opens. |
+| `instance` | A name, for a page with more than one search. |
+
+`filters` and `strings` are also properties that take an object. Two more properties are for a page that has the data in memory: `documents` (the document list itself, in place of `src`) and `languageData` (an object with `stemmer` and `stopwords`, in place of `stemmer`). A page built with a bundler sets `languageData` from an import of `lantern-search/stemmers/<code>`.
+
+The address in `src` answers with the document list. It can also answer with `{ "documents": [...], "building": true, "revision": 12 }` while a site is still collecting its pages, as a development server does. The modal then asks again every half second while it is open, and builds its index again only when `revision` changes.
+
+### Strings
+
+`DEFAULT_STRINGS`, exported from `lantern-search/ui`, has every key with its English text. `{count}`, `{term}` and `{min}` are filled in. A key that ends in `_one` or `_other` is a plural form: add the other forms of your language the same way, for example `resultsCount_few`.
+
+```js
+const modal = document.querySelector('lantern-modal');
+modal.strings = {
+  search: 'Rechercher',
+  resultsCount_one: '{count} résultat pour « {term} »',
+  resultsCount_other: '{count} résultats pour « {term} »',
+};
+```
+
+### Theme
+
+Each component draws in a shadow root, so the rules of your style sheet do not reach inside it. Set these variables on the element, or on any element around it:
+
+| Variable | What it colours or sizes |
+|---|---|
+| `--lantern-font`, `--lantern-font-size` | The typeface, and the size every other size follows. Default: inherited, and `1rem`. |
+| `--lantern-bg`, `--lantern-text`, `--lantern-text-muted`, `--lantern-border` | The panel and its text. |
+| `--lantern-surface` | A row that is selected or under the pointer. |
+| `--lantern-accent`, `--lantern-accent-bg` | The "more sections" row, the selected row of the full search, and links. |
+| `--lantern-mark-bg`, `--lantern-mark-text` | The matched words. |
+| `--lantern-backdrop`, `--lantern-panel-border`, `--lantern-shadow`, `--lantern-radius` | The modal: what covers the page, and the edge of the panel. |
+| `--lantern-width`, `--lantern-width-full` | The width of the modal, in its simple and its full mode. |
+| `--lantern-results-height` | The most height the result list takes. Default `50vh`. |
+| `--lantern-focus-ring` | The focus outline. |
+
+Without them, the components are light or dark as the page's `color-scheme` is. The parts `panel`, `input`, `result` and `mark` can be styled with `::part()`. Text reads right to left on a page that does.
+
+### Blocks for a search page
+
+To lay out a search page yourself, place the blocks and one `<lantern-config>` with the settings. Blocks with the same `instance` share one search:
+
+```html
+<lantern-config src="/search-index.en.json" lang="en" mode="full"></lantern-config>
+<lantern-input></lantern-input>
+<lantern-filters></lantern-filters>
+<lantern-results></lantern-results>
+<lantern-preview></lantern-preview>
+```
+
+`<lantern-config>` takes the attributes of the modal, and `mode`. Set `mode="full"` on a page with `<lantern-preview>`: the list then has one row for each page, and the first is selected.
+
+In the modal, a screen reader is told which result is selected through the search field, as a combobox does. An element cannot refer to one in another shadow root, so `<lantern-input>` announces the title of the selected result instead.
+
 ## Licence and credits
 
-MIT. The index started as a copy of [MiniSearch](https://github.com/lucaong/minisearch) 7.2.0, and the stemmers are generated from [Snowball](https://snowballstem.org/) 3.2.1. The `NOTICE` file in the package lists every included source with its licence.
+MIT. The index started as a copy of [MiniSearch](https://github.com/lucaong/minisearch) 7.2.0, the stemmers are generated from [Snowball](https://snowballstem.org/) 3.2.1, and the icons of the components are from [Lucide](https://lucide.dev). The `NOTICE` file in the package lists every included source with its licence.

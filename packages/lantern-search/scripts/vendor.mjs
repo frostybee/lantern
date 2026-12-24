@@ -3,10 +3,17 @@
 //
 //   node scripts/vendor.mjs <folder>
 //
-// It writes <folder>/lantern-search.js, which is the minified build, and one module per language in
-// <folder>/stemmers/. A stemmer module of the folder that the build no longer has is reported and
+// It writes <folder>/lantern-search.js, which is the minified build, the components next to it as
+// lantern-ui.js and lantern-ui-loader.js, and one module per language in <folder>/stemmers/. A stemmer module of the folder that the build no longer has is reported and
 // left where it is. Run `pnpm build` first.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -32,6 +39,20 @@ console.log(banner);
 console.log(
   `lantern-search.js: ${kb(readFileSync(library).length)}, ${kb(gzipped(library))} gzipped`,
 );
+
+// The components import the library by the name of its minified file. Here that file has the name
+// without ".min", so the import is rewritten. A build that no longer has it stops the copy.
+for (const name of ['lantern-ui', 'lantern-ui-loader']) {
+  const built = join(dist, `${name}.min.js`);
+  let code = readFileSync(built, 'utf8');
+  if (name === 'lantern-ui') {
+    const from = '"./lantern-search.min.js"';
+    if (!code.includes(from)) throw new Error(`${name}.min.js does not import ${from}`);
+    code = code.replaceAll(from, '"./lantern-search.js"');
+  }
+  writeFileSync(join(folder, `${name}.js`), code);
+  console.log(`${name}.js: ${kb(code.length)}, ${kb(gzipSync(code, { level: 9 }).length)} gzipped`);
+}
 
 const built = readdirSync(join(dist, 'stemmers')).filter((name) => name.endsWith('.js'));
 let total = 0;

@@ -1,0 +1,331 @@
+// The body of a search: the recent searches before anything is typed, then the pages found, each
+// with its matching sections, or what to try when nothing is found.
+import type { PageInfo, PageResult, SearchDocument } from '../../search';
+import { type Change, MIN_TERM_LENGTH, type Row, type SearchController } from '../controller';
+import { excerpt, showsQuery } from '../excerpts';
+import { CHEVRON_DOWN, CHEVRON_RIGHT, HASH, HISTORY, PAGE, SEARCH, SEARCH_X } from '../icons';
+import { breadcrumb, capitalized, clear, el, icon, marked, quoted } from './dom';
+import { rowId } from './input';
+
+export interface ResultsOptions {
+  /** The browser is following the link of a result. */
+  followed?: () => void;
+  /** Puts the focus back in the search field, after a row that was clicked is gone. */
+  focusInput?: () => void;
+  /** The id of the list, when a search field in the same shadow root refers to it. The list is then
+   * a listbox whose rows are options, reached with the arrow keys from the field. Without it the
+   * rows are plain links. */
+  listId?: string;
+}
+
+/** How near its end, in pixels, the list brings in more pages. */
+const SCROLL_MARGIN = 200;
+
+export class ResultsView {
+  readonly element = el('div', 'body');
+  private readonly status = el('p', 'status');
+  private readonly initial = el('div', 'initial');
+  private readonly count = el('div', 'count');
+  private readonly list = el('ul', 'results');
+  private readonly loading = el('div', 'loading');
+  private readonly empty = el('div', 'empty');
+  private rowElements: HTMLElement[] = [];
+  private readonly unsubscribe: () => void;
+
+  constructor(
+    private readonly controller: SearchController,
+    private readonly options: ResultsOptions = {},
+  ) {
+    const { list, status, count, loading } = this;
+    status.setAttribute('role', 'status');
+    count.setAttribute('role', 'status');
+    loading.setAttribute('role', 'status');
+    loading.append(el('div', 'spinner'));
+    if (options.listId) {
+      list.id = options.listId;
+      list.setAttribute('role', 'listbox');
+    }
+    this.element.append(status, this.initial, count, list, loading, this.empty);
+
+    list.addEventListener('scroll', () => {
+      const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+      if (left < SCROLL_MARGIN) controller.showMore();
+    });
+    this.unsubscribe = controller.subscribe((change, from) => this.update(change, from));
+    this.update('all');
+  }
+
+  destroy(): void {
+    this.unsubscribe();
+  }
+
+  private update(change: Change, from?: number): void {
+    if (change === 'sections') return;
+    if (change === 'selection') this.showSelection();
+    else if (change === 'status') this.showStatus();
+    else if (change === 'rows') this.showRows(from);
+    else this.render();
+  }
+
+  // --- The whole body, for the phase the search is in ---
+
+  private render(): void {
+    const { controller, list, count, loading, empty, initial } = this;
+    const { phase, strings } = controller;
+    this.showStatus();
+    list.setAttribute('aria-label', strings.text('results'));
+    loading.setAttribute('aria-label', strings.text('loading'));
+
+    initial.hidden = phase !== 'initial' && phase !== 'short';
+    loading.hidden = phase !== 'searching';
+    list.hidden = phase !== 'results';
+    count.hidden = phase !== 'results';
+    empty.hidden = phase !== 'empty';
+
+    clear(list);
+    this.rowElements = [];
+    clear(empty);
+    count.textContent = '';
+
+    if (phase === 'initial') this.showInitial();
+    else if (phase === 'short') {
+      this.showHint(strings.text('minLength', { min: MIN_TERM_LENGTH }));
+    } else if (phase === 'results') {
+      const pages = controller.pages.length;
+      count.textContent = strings.plural('resultsCount', pages, { term: controller.term });
+      this.showRows();
+    } else if (phase === 'empty') this.showEmpty();
+  }
+
+  private showStatus(): void {
+    const { controller, status } = this;
+    const text = controller.unavailable
+      ? controller.strings.text('indexUnavailable')
+      : controller.building
+        ? controller.strings.text('indexing', { count: controller.pageCount })
+        : '';
+    status.textContent = text;
+    status.hidden = !text;
+  }
+
+  private showHint(text: string): void {
+    const hint = el('div', 'hint');
+    hint.append(icon(SEARCH), el('p', '', text));
+    this.initial.replaceChildren(hint);
+  }
+
+  // Before anything is typed: the recent searches, or an invitation to type.
+  private showInitial(): void {
+    const { controller, initial } = this;
+    const { strings, recents } = controller;
+    const terms = recents.list();
+    if (!terms.length) {
+      this.showHint(strings.text('typeToSearch'));
+      return;
+    }
+    clear(initial);
+    const header = el('div', 'recent-header');
+    const clearButton = el('button', 'recent-clear', strings.text('clear'));
+    clearButton.type = 'button';
+    clearButton.addEventListener('click', () => {
+      recents.clear();
+      this.showInitial();
+      this.options.focusInput?.();
+    });
+    header.append(el('span', '', strings.text('recent')), clearButton);
+    initial.append(header);
+    for (const term of terms) {
+      const button = el('button', 'recent');
+      button.type = 'button';
+      button.append(icon(HISTORY), el('span', '', term));
+      button.addEventListener('click', () => {
+        controller.setTerm(term, true);
+        this.options.focusInput?.();
+      });
+      initial.append(button);
+    }
+  }
+
+  private showEmpty(): void {
+    const { controller, empty } = this;
+    const { strings } = controller;
+    const tips = el('ul', 'empty-tips');
+    tips.append(el('li', '', strings.text('tipTypos')), el('li', '', strings.text('tipKeywords')));
+    empty.append(
+      icon(SEARCH_X, 'empty-icon'),
+      el('p', 'empty-title', strings.text('noResults')),
+      tips,
+    );
+    if (controller.section) {
+      const action = el('button', 'empty-action', strings.text('tryAllSections'));
+      action.type = 'button';
+      action.addEventListener('click', () => {
+        controller.setSection('');
+        this.options.focusInput?.();
+      });
+      empty.append(action);
+    }
+  }
+
+  // --- The rows ---
+
+  // Draws the rows from index `from`, which are new at the end of the list, or all of them.
+  private showRows(from?: number): void {
+    const { controller, list } = this;
+    if (from === undefined) {
+      // A "more" row was opened: the list is drawn again where it was scrolled to.
+      const top = list.scrollTop;
+      clear(list);
+      this.rowElements = [];
+      from = 0;
+      this.append(from);
+      list.scrollTop = top;
+    } else {
+      this.append(from);
+    }
+    this.showSelection();
+    // The first rows may not fill the list, and then it cannot be scrolled to ask for more.
+    const { clientHeight } = list;
+    if (controller.hasMore && clientHeight > 0 && list.scrollHeight <= clientHeight) {
+      controller.showMore();
+    }
+  }
+
+  private append(from: number): void {
+    const { controller, list } = this;
+    const listId = this.options.listId;
+    controller.rows.slice(from).forEach((row, offset) => {
+      const index = from + offset;
+      const element = this.buildRow(row, index);
+      const item = el('li');
+      if (listId) {
+        item.setAttribute('role', 'presentation');
+        element.id = rowId(listId, index);
+        element.setAttribute('role', 'option');
+        element.setAttribute('aria-selected', 'false');
+        // The rows are reached with the arrow keys from the field, not one by one with Tab.
+        element.tabIndex = -1;
+      }
+      item.append(element);
+      list.append(item);
+      this.rowElements.push(element);
+    });
+  }
+
+  private showSelection(): void {
+    const { controller } = this;
+    this.rowElements.forEach((element, index) => {
+      const selected = index === controller.selected;
+      element.classList.toggle('selected', selected);
+      if (this.options.listId) element.setAttribute('aria-selected', String(selected));
+      if (selected) element.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  private buildRow(row: Row, index: number): HTMLElement {
+    if (row.kind === 'more') return this.buildMore(row.group, row.count);
+    if (row.kind === 'compact') return this.buildCompact(row.group, index);
+    return this.buildResult(row.document, row.group, row.kind === 'section');
+  }
+
+  // The row of a page, or of one of its matching sections.
+  private buildResult(
+    doc: PageInfo | SearchDocument,
+    group: PageResult,
+    isSection: boolean,
+  ): HTMLElement {
+    const { controller } = this;
+    const row = el('a', isSection ? 'result section' : 'result');
+    row.part.add('result');
+    row.href = controller.link(doc.url) || '#';
+    row.addEventListener('click', () => this.options.followed?.());
+
+    const lead = el('span', 'result-icon');
+    lead.append(icon(isSection ? HASH : PAGE));
+    const content = el('div', 'result-content');
+    const title = el('div', 'result-title');
+    const name = doc.title || doc.url || '';
+    title.append(marked(name, controller.spans(name)));
+    content.append(title);
+
+    const crumbs = isSection ? '' : doc.breadcrumb || doc.section || '';
+    if (crumbs) {
+      const trail = el('div', 'result-breadcrumb');
+      trail.append(breadcrumb(crumbs, (part) => controller.spans(part), CHEVRON_RIGHT));
+      content.append(trail);
+    }
+
+    // A page row above its sections shows an excerpt only when the page's own text has every word
+    // of the query: the section rows carry the other excerpts.
+    const text = doc.content ?? '';
+    const description = doc.description ?? '';
+    const alone = isSection || !group.sections.length;
+    const quote = el('div', 'result-excerpt');
+    if (text && (alone || showsQuery(controller.spans(text)))) {
+      const spans = controller.spans(text);
+      quote.append(quoted(text, spans, excerpt(spans, text.length)));
+    } else if (description && (alone || showsQuery(controller.spans(description)))) {
+      quote.append(marked(description, controller.spans(description)));
+    }
+    if (quote.hasChildNodes()) content.append(quote);
+
+    const arrow = el('span', 'result-arrow');
+    arrow.append(icon(CHEVRON_RIGHT));
+    row.append(lead, content, arrow);
+    return row;
+  }
+
+  // The row that stands for a page's sections past the first three. Opening it puts those
+  // sections in its place.
+  private buildMore(group: PageResult, count: number): HTMLElement {
+    const row = el('button', 'result more');
+    row.type = 'button';
+    const lead = el('span', 'result-icon');
+    lead.append(icon(CHEVRON_DOWN));
+    row.append(
+      lead,
+      el('span', 'more-label', this.controller.strings.plural('moreSections', count)),
+    );
+    row.addEventListener('click', () => {
+      this.controller.expand(group);
+      this.options.focusInput?.();
+    });
+    return row;
+  }
+
+  // The short row of a page, for a layout with a preview that shows its sections.
+  private buildCompact(group: PageResult, index: number): HTMLElement {
+    const { controller } = this;
+    const doc = group.page;
+    const row = el('a', 'result compact');
+    row.part.add('result');
+    row.href = controller.link(doc.url) || '#';
+    // A click shows the page in the preview. Enter, or the link in the preview, opens it.
+    row.addEventListener('click', (event) => {
+      event.preventDefault();
+      controller.select(index);
+      this.options.focusInput?.();
+    });
+
+    const titleRow = el('div', 'compact-title-row');
+    const title = el('span', 'result-title');
+    const name = doc.title || doc.url || '';
+    title.append(marked(name, controller.spans(name)));
+    titleRow.append(title);
+    const matches = controller.matchCount(group);
+    if (group.fuzzy) {
+      const badge = el('span', 'badge fuzzy', '~');
+      badge.title = controller.strings.text('fuzzyMatch');
+      badge.setAttribute('aria-label', badge.title);
+      titleRow.append(badge);
+    } else if (matches > 0) {
+      titleRow.append(el('span', 'badge', String(matches)));
+    }
+
+    const meta = el('div', 'compact-meta');
+    meta.append(el('span', 'compact-path', doc.url));
+    if (doc.section) meta.append(el('span', 'compact-section', capitalized(doc.section)));
+    row.append(titleRow, meta);
+    return row;
+  }
+}

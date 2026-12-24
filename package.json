@@ -25,6 +25,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -F lantern-search test",
+    "test:ui": "pnpm -F lantern-search test:ui",
+    "ui:dev": "pnpm -F lantern-search ui:dev",
     "bench": "pnpm -F lantern-search bench",
     "stemmers:generate": "pnpm -F lantern-search stemmers:generate",
     "vendor": "pnpm -F lantern-search vendor",

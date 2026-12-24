@@ -5,14 +5,19 @@
   "description": "Client-side search for documentation sites.",
   "author": "frostybee",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/lantern-ui.js",
+    "./dist/lantern-ui.min.js"
+  ],
   "keywords": [
     "search",
     "full-text",
     "documentation",
     "client-side",
     "stemmer",
-    "static-site"
+    "static-site",
+    "web-components",
+    "search-modal"
   ],
   "exports": {
     ".": {
@@ -22,6 +27,14 @@
     "./stemmers/*": {
       "types": "./dist/types/stemmers/*.d.ts",
       "default": "./dist/stemmers/*.js"
+    },
+    "./ui": {
+      "types": "./dist/types/ui/index.d.ts",
+      "default": "./dist/lantern-ui.js"
+    },
+    "./ui/loader": {
+      "types": "./dist/types/ui/loader.d.ts",
+      "default": "./dist/lantern-ui-loader.js"
     },
     "./package.json": "./package.json"
   },
@@ -36,6 +49,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:ui": "node scripts/build.mjs && playwright test",
+    "ui:dev": "node scripts/build.mjs && vite --config tests/ui/vite.config.ts --open /tests/ui/pages/demo.html",
     "bench": "node bench/compare-engines.mjs",
     "stemmers:generate": "node scripts/stemmers/generate.mjs",
     "vendor": "node scripts/vendor.mjs",
@@ -47,12 +62,15 @@
     "access": "public"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@orama/stemmers": "3.1.18",
     "@orama/stopwords": "3.1.18",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "fast-check": "^3.0.0",
     "typescript": "^6.0.3",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "homepage": "https://github.com/frostybee/lantern",

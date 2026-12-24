@@ -7,6 +7,7 @@
 // does. That is how the library and a stemmer module are loaded here and in package-check/.
 import assert from 'node:assert/strict';
 import { execFileSync, execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -30,7 +31,15 @@ assert.deepEqual(
   found.pages.map((page) => page.url),
   ['/a/'],
 );
-console.log('exports: "lantern-search" and "lantern-search/stemmers/en" load and search');
+// The components need a browser, so they are not loaded here: tests/ui/ runs them in one. The
+// loader imports nothing and touches the page only when it is called.
+const loader = await import('lantern-search/ui/loader');
+assert.equal(typeof loader.bindSearch, 'function');
+const uiPath = fileURLToPath(import.meta.resolve('lantern-search/ui'));
+assert.match(readFileSync(uiPath, 'utf8'), /from "\.\/lantern-search\.js"/);
+console.log(
+  'exports: "lantern-search", "lantern-search/stemmers/en", "lantern-search/ui" and its loader',
+);
 
 // 2. A consumer's TypeScript compiles against the declarations.
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
@@ -55,6 +64,12 @@ const expected = [
   'dist/types/search.d.ts',
   'dist/stemmers/en.js',
   'dist/types/stemmers/en.d.ts',
+  'dist/lantern-ui.js',
+  'dist/lantern-ui.min.js',
+  'dist/lantern-ui-loader.js',
+  'dist/lantern-ui-loader.min.js',
+  'dist/types/ui/index.d.ts',
+  'dist/types/ui/loader.d.ts',
 ];
 const missing = expected.filter((file) => !files.includes(file));
 assert.deepEqual(missing, [], 'files missing from the package');

@@ -3,16 +3,19 @@
 //   node scripts/build.mjs
 //
 // The library: dist/lantern-search.js, and a minified copy, which is the file whose size is recorded.
+// The components: dist/lantern-ui.js, which imports the library from the file next to it, and
+// dist/lantern-ui-loader.js, the small part a page loads at once. Each has a minified copy.
 // Its type declarations: dist/types/, written by tsc from tsconfig.build.json.
 // The index alone, dist/lantern-index.js, is for bench/compare-engines.mjs.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { sourceCommit } from './source-commit.mjs';
 import { ORAMA_VERSION, SNOWBALL, languages } from './stemmers/languages.mjs';
 
@@ -33,7 +36,7 @@ const shared = {
 };
 
 // The minified copy keeps this comment, and with it the copyright lines the two licences ask for.
-function libraryBanner() {
+function libraryBanner(credit) {
   const { name, version } = JSON.parse(readFileSync(path('package.json'), 'utf8'));
   const commit = sourceCommit();
   return [
@@ -42,6 +45,7 @@ function libraryBanner() {
     ' * MIT licence. Copyright (c) 2026 FrostyBee.',
     ' * The index started as a copy of MiniSearch 7.2.0 (tag v7.2.0, commit 3d239d1): MIT licence,',
     ' * Copyright 2022 Luca Ongaro.',
+    ...(credit ? [credit] : []),
     ' * Licence texts: LICENSE and NOTICE in https://github.com/frostybee/lantern',
     ' */',
   ].join('\n');
@@ -56,6 +60,70 @@ const index = {
 };
 await build(index);
 await build({ ...index, minify: true, entryNames: '[name].min' });
+
+// The components import the library through its entry point only. That import is left in the built
+// file, pointing at the library's own built file, so that a page with both loads the library once.
+function libraryStaysOutside(file) {
+  const entry = path('src/search');
+  return {
+    name: 'library-stays-outside',
+    setup(setup) {
+      setup.onResolve({ filter: /(^|\/)search$/ }, (args) =>
+        fileURLToPath(new URL(args.path, pathToFileURL(`${args.resolveDir}/`))) === entry
+          ? { path: file, external: true }
+          : undefined,
+      );
+    },
+  };
+}
+
+// A style sheet is imported as its text, which the components give to their shadow roots.
+function styleSheetAsText(minify) {
+  return {
+    name: 'style-sheet-as-text',
+    setup(setup) {
+      setup.onLoad({ filter: /\.css$/ }, async (args) => {
+        const css = await readFile(args.path, 'utf8');
+        const { code } = await transform(css, { loader: 'css', minify });
+        return { contents: code, loader: 'text' };
+      });
+    },
+  };
+}
+
+// The loader is the part a page loads at once. It has none of the copied code, and a short banner.
+function loaderBanner() {
+  const { name, version } = JSON.parse(readFileSync(path('package.json'), 'utf8'));
+  return `/** ${name} ${version}, the loader of its components. MIT licence. Copyright (c) 2026 FrostyBee. */`;
+}
+
+const uiEntryPoints = {
+  'lantern-ui': 'src/ui/index.ts',
+  'lantern-ui-loader': 'src/ui/loader.ts',
+};
+for (const minify of [false, true]) {
+  const ui = {
+    ...shared,
+    target: 'es2022',
+    outdir: 'dist',
+    minify,
+    entryNames: minify ? '[name].min' : '[name]',
+  };
+  await build({
+    ...ui,
+    entryPoints: { 'lantern-ui': uiEntryPoints['lantern-ui'] },
+    banner: { js: libraryBanner(' * Icons from Lucide (https://lucide.dev): ISC licence.') },
+    plugins: [
+      libraryStaysOutside(minify ? './lantern-search.min.js' : './lantern-search.js'),
+      styleSheetAsText(minify),
+    ],
+  });
+  await build({
+    ...ui,
+    entryPoints: { 'lantern-ui-loader': uiEntryPoints['lantern-ui-loader'] },
+    banner: { js: loaderBanner() },
+  });
+}
 
 // The declarations of every source file, the entry point's and one per stemmer module among them.
 // The folder is emptied first, so that it has no declaration of a file that is gone.
@@ -104,7 +172,7 @@ await Promise.all(
 const kb = (bytes) => `${(bytes / 1000).toFixed(1)} KB`;
 const gzipped = (bytes) => gzipSync(bytes, { level: 9 }).length;
 
-for (const name of Object.keys(entryPoints)) {
+for (const name of [...Object.keys(entryPoints), ...Object.keys(uiEntryPoints)]) {
   const plain = readFileSync(path(`dist/${name}.js`));
   const minified = readFileSync(path(`dist/${name}.min.js`));
   console.log(
