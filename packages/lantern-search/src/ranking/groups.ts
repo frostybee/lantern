@@ -18,9 +18,24 @@ import {
 type Draft = Omit<PageGroup, 'page'> & { page: PageInfo | null };
 
 export function passesFilters(doc: SearchDocument, filters?: Filters): boolean {
-  if (filters && filters.version && doc.version !== filters.version) return false;
-  if (filters && filters.section && doc.section !== filters.section) return false;
+  for (const field in filters) {
+    const wanted = filters[field];
+    if (!wanted?.length) continue;
+    const values = fieldValues(doc, field);
+    const some =
+      typeof wanted === 'string'
+        ? values.includes(wanted)
+        : wanted.some((value) => values.includes(value));
+    if (!some) return false;
+  }
   return true;
+}
+
+/** The values a document has for a filter field, as text. */
+export function fieldValues(doc: PageInfo, field: string): string[] {
+  const value = doc[field];
+  if (value === undefined || value === null || value === '') return [];
+  return (Array.isArray(value) ? value : [value]).map(String);
 }
 
 export function emptyGroup(url: string, page: PageInfo, order: number): PageGroup {
@@ -198,10 +213,11 @@ export function rankGroups(
   exactUrls: Record<string, boolean>,
   query: string,
   tokenizer: Tokenizer,
+  exactAccents = true,
 ): PageGroup[] {
   const words = tokenizer.words(query);
   const titleFactor = titleTester(query, tokenizer);
-  const hasAccents = accentTester(query, tokenizer);
+  const hasAccents = exactAccents ? accentTester(query, tokenizer) : null;
   let scanned = 0;
   // In the sorted URLs, the pages under a page come right after it.
   const urls = groups.map((g) => g.url).sort();

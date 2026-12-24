@@ -10,7 +10,7 @@ const search = async (documents: Partial<SearchDocument>[], query: string) => {
     return { id: `${i}`, url: `/${i}/`, title: 'Page', content: '', kind: 'page', ...doc };
   });
   const found = await (await createSearch({ language: 'en', documents: filled })).query(query);
-  return found.map((g) => g.url);
+  return found.pages.map((g) => g.url);
 };
 
 test('a title that is the query comes first, stop words aside', async () => {
@@ -84,9 +84,10 @@ test('the weight of a page covers its sections, and a heading can have its own',
     heading('/now/', 1, { weight: 0.5 }),
     heading('/now/', 2),
   ];
-  const found = await (await createSearch({ language: 'en', documents: documents })).query('cors');
+  const search = await createSearch({ language: 'en', documents: documents });
+  const { pages: found } = await search.query('cors');
   expect(found.map((g) => g.url)).toEqual(['/now/', '/old/']);
-  expect(found[0].sections.map((s) => s.doc.title)).toEqual(['Part 2', 'Part 1']);
+  expect(found[0].sections.map((s) => s.document.title)).toEqual(['Part 2', 'Part 1']);
 });
 
 test('a query of more than five words lists the pages that hold them all', async () => {

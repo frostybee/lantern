@@ -1,10 +1,8 @@
 // The boosts and limits of the ranking. They are tuned together on the benchmark.
 
-// The fields of a document that are searched, and how many times more a
-// match in a field counts than a match in the text.
-export const SEARCH_FIELDS = ['title', 'content', 'description', 'tags'];
-
-export const FIELD_BOOST = { title: 5, tags: 2.5, description: 2 };
+// The fields of a document that are searched, and how many times more a match in a field counts than
+// a match in the text.
+export const FIELD_WEIGHTS = { title: 5, content: 1, description: 2, tags: 2.5 };
 
 // A page that holds every query word as a whole word, not as the start of
 // a longer one, scores this many times higher.

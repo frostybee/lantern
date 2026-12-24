@@ -19,10 +19,15 @@ export interface SearchDocument {
    * archive or a page in another language, and above 1 promoted. A page's weight covers its
    * sections. */
   weight?: number;
+  /** Fields of the consumer's own, to search, to filter on, or only to get back with a result. */
+  [field: string]: unknown;
 }
 
 /** The page of a group. It has no id when the index holds only headings of that page. */
-export type PageInfo = Omit<SearchDocument, 'id'> & { id?: string };
+export interface PageInfo extends Partial<SearchDocument> {
+  url: string;
+  title: string;
+}
 
 /** The documents of a site, as the ranking reads them. */
 export interface SiteIndex {
@@ -31,11 +36,9 @@ export interface SiteIndex {
   headings: SearchDocument[];
 }
 
-/** What a search is limited to. */
-export interface Filters {
-  version?: string | undefined;
-  section?: string | undefined;
-}
+/** What a search is limited to: the value a document must have, by field. With a list, any of its
+ * values will do. An empty value does not limit. A document field that is a list has each value. */
+export type Filters = Record<string, string | readonly string[] | undefined>;
 
 /** A document that matches a query. */
 export interface Hit {
@@ -58,6 +61,14 @@ export interface SearchHow {
 /** What the ranking searches through. Hits are given best first. */
 export interface Engine {
   search(query: string, how?: SearchHow): Hit[];
+}
+
+/** Which pages a query finds and how, beyond its words. See the options of the same names. */
+export interface SearchRules {
+  match: 'auto' | 'all' | 'any';
+  whole: boolean;
+  typos: boolean;
+  exactAccents: boolean;
 }
 
 /** A matching section of a page. */

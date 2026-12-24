@@ -1,5 +1,14 @@
 import { phrasePattern } from '../display/phrase';
-import type { Engine, Filters, Hit, PageGroup, SearchHow, SiteIndex, Tokenizer } from '../types';
+import type {
+  Engine,
+  Filters,
+  Hit,
+  PageGroup,
+  SearchHow,
+  SearchRules,
+  SiteIndex,
+  Tokenizer,
+} from '../types';
 import { FUZZY_BELOW, MAX_COVERAGE_TERMS } from './constants';
 import { rankByCoverage, wordCoverage, wordsClose } from './coverage';
 import { infixMatches, longWords, swapVariants, titleMatches } from './fallbacks';
@@ -16,17 +25,24 @@ export function wordHits(
   hits: Hit[],
   words: string[],
   tokenizer: Tokenizer,
-  filters?: Filters,
+  how: SearchHow = {},
 ): Hit[][] {
   const known = new Set(tokenizer.tokenize(query, true));
   return words.map((word) => {
     const tokens = tokenizer.tokenize(word, true);
     if (!tokens.length || !tokens.every((token) => known.has(token))) {
-      return engine.search(word, { filters });
+      return engine.search(word, how);
     }
     return hits.filter((hit) => hit.terms.some((term) => tokens.includes(term)));
   });
 }
+
+const DEFAULT_RULES: SearchRules = {
+  match: 'auto',
+  whole: false,
+  typos: true,
+  exactAccents: true,
+};
 
 // searchPages runs a search and returns its page groups, best first. index holds the page
 // documents by URL (pages) and the heading documents (headings). Two queries always run: a broad
@@ -46,33 +62,53 @@ export function wordHits(
 // word of a title or a heading, pages that spell a name of the query as separate words, then,
 // marked fuzzy, the pages of a query that allows one typo and of the query with two neighbouring
 // letters swapped.
+//
+// rules changes this. match "any" also lists the pages with only some of the words when others have
+// them all, and "all" never lists those. whole matches no word beginnings and no part of a word.
+// Without typos the last sources are left out.
 export function searchPages(
   engine: Engine,
   term: string,
   index: SiteIndex,
   tokenizer: Tokenizer,
   filters?: Filters,
+  rules: SearchRules = DEFAULT_RULES,
 ): PageGroup[] {
+  const { match, whole } = rules;
   const run = (text: string, how: SearchHow) =>
-    groupHits(engine.search(text, { ...how, filters }), index.pages);
+    groupHits(engine.search(text, { whole, ...how, filters }), index.pages);
 
   let terms = tokenizer.terms(term);
+  const every = match === 'all' && terms.length > 1;
   if (terms.length < 2 || terms.length > MAX_COVERAGE_TERMS) terms = [];
-  const phrase = phrasePattern(term);
+  const phrase = phrasePattern(term, whole);
 
-  const broad = engine.search(term, { filters });
+  const broad = engine.search(term, { whole, filters });
   const exactUrls: Record<string, boolean> = {};
   for (const g of run(term, { whole: true, words: 'all' })) exactUrls[g.url] = true;
 
-  let groups = rankGroups(groupHits(broad, index.pages), exactUrls, term, tokenizer);
+  let groups = rankGroups(
+    groupHits(broad, index.pages),
+    exactUrls,
+    term,
+    tokenizer,
+    rules.exactAccents,
+  );
   if (terms.length) {
-    const cover = wordCoverage(wordHits(engine, term, broad, terms, tokenizer, filters));
-    groups = rankByCoverage(groups, cover, terms.length, (doc) =>
-      wordsClose(doc, term, tokenizer, phrase),
+    const cover = wordCoverage(wordHits(engine, term, broad, terms, tokenizer, { whole, filters }));
+    groups = rankByCoverage(
+      groups,
+      cover,
+      terms.length,
+      (doc) => wordsClose(doc, term, tokenizer, phrase),
+      match === 'any',
     );
+    if (every) groups = groups.filter((g) => g.words === terms.length);
     // Pages that hold every word: they are the result.
-    if (groups[0]?.words === terms.length) return groups;
+    if (match !== 'any' && groups[0]?.words === terms.length) return groups;
   } else if (phrase) {
+    // More words than coverage counts: the pages with them all in one document.
+    if (every) groups = groups.filter((g) => exactUrls[g.url]);
     groups = rankByPhrase(groups, phrase);
   }
   if (groups.length >= FUZZY_BELOW) return groups;
@@ -89,13 +125,13 @@ export function searchPages(
   }
   add(titleMatches(term, index.pages, filters, seen, tokenizer), false);
   add(phraseMatches(phrase, index, filters, seen), false);
-  add(infixMatches(term, index, filters, seen, tokenizer), false);
+  if (!whole) add(infixMatches(term, index, filters, seen, tokenizer), false);
   // A name written apart: "client-side" also finds "client side".
   const apart = term.replace(/[_.-]+/g, ' ');
   if (apart !== term) add(run(apart, { words: 'all' }), false);
 
-  if (!longWords(term)) return groups;
-  add(run(term, { typos: 1 }), true);
+  if (!rules.typos || !longWords(term)) return groups;
+  add(run(term, { typos: 1, words: every ? 'all' : 'any' }), true);
   if (groups.length >= FUZZY_BELOW) return groups;
   for (const variant of swapVariants(term)) add(run(variant, { words: 'all' }), true);
   return groups;

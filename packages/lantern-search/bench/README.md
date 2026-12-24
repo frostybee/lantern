@@ -11,7 +11,9 @@ Lantern's index started as a copy of MiniSearch 7.2.0. Until the index is change
 
 `compare-stemmers.mjs` keeps the engine fixed and changes the stemmer modules: Sarde's own against Lantern's in `dist/stemmers/`. For English it also runs Lantern's stemmer without Sarde's `consistentStem` wrapper. It prints the benchmark score of each run and every query whose first page changed.
 
-`parity.mjs` checks that Lantern gives exactly what Sarde's search runtime gives: ranked pages and sections with their scores, highlights, snippets, and tokens in every language. It exits with code 1 on any difference, and says when Sarde's ranking code has changed since it was ported.
+`parity.mjs` checks that Lantern gives exactly what Sarde's search runtime gives: highlights, snippets, and tokens in every language. With `--ranking` it also compares the ranked pages and sections, which differ on purpose since Phase 2b. It exits with code 1 on any difference, and says when Sarde's ranking code has changed since it was ported.
+
+`compare-builds.mjs` compares two builds of Lantern: their scores, speed, and every query whose first page changed. Copy `dist/` to a folder in `.cache/` before a change, and give it as `--before`.
 
 `score.mjs` scores Lantern alone on a query list with expected pages, and reports index build and query time.
 
@@ -51,6 +53,7 @@ Check parity, score a site, and measure typos:
 
 ```sh
 node bench/parity.mjs <search-index.json> <queries.json> --sarde=<path to Sarde>
+node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]
 node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path]
 node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses]
 ```
@@ -64,7 +67,7 @@ The scripts print to the terminal and write no files.
 | Site | Index | Queries |
 |---|---|---|
 | php-book, 11 pages | `dist/search-index.en.json` in php-book | `bench/queries-php-book.json` (52) |
-| Sarde docs, 142 pages | `docs/dist/search-index.en.json` in Sarde, built with `go run ./cmd/sarde build docs` | `bench/queries-sarde-docs.json` (62) |
+| Sarde docs, 142 pages | `docs/dist/search-index.en.json` in Sarde, built with `go run ./cmd/sarde build docs` | `bench/queries-sarde-docs.json` (62, 58 with expected pages) |
 | MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `bench/queries-mdn.json` (65, with expected pages), a copy of `score/queries.json` in sarde-benchmark |
 
 ## Files

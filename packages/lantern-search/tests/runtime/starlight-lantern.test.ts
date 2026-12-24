@@ -25,7 +25,7 @@ const urls = async (
   filters?: { version?: string; section?: string },
 ) => {
   const search = await createSearch({ language: 'en', documents });
-  return (await search.query(query, filters ? { filters } : {})).map((g) => g.url);
+  return (await search.query(query, filters ? { filters } : {})).pages.map((g) => g.url);
 };
 
 describe('foldAccents', () => {
@@ -89,9 +89,9 @@ describe('tags and filters', () => {
       language: 'en',
       documents: [...documents, page('guide', { tags: ['guide'] })],
     });
-    const groups = await search.query('api');
-    expect(groups).toHaveLength(9);
-    for (const g of groups) expect(g.score).toBeGreaterThan(0);
+    const { pages } = await search.query('api', { detail: true });
+    expect(pages).toHaveLength(9);
+    for (const g of pages) expect(g.score).toBeGreaterThan(0);
   });
 
   test('limits the results to a section or a version', async () => {

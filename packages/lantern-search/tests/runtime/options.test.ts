@@ -1,0 +1,213 @@
+// The options a consumer sets: what each one changes, and what a query gives without it.
+import {
+  type QueryOptions,
+  type SearchDocument,
+  type SearchOptions,
+  createSearch,
+} from '../../src/search';
+
+const page = (url: string, title: string, content: string, more = {}): SearchDocument => ({
+  id: url,
+  url,
+  title,
+  content,
+  kind: 'page',
+  ...more,
+});
+const heading = (url: string, title: string, content: string, more = {}): SearchDocument => ({
+  ...page(url, title, content, more),
+  kind: 'heading',
+});
+
+const documents = [
+  page('/install/', 'Install', 'Get the program on Windows.', { section: 'guides', os: ['win'] }),
+  heading('/install/#a', 'Setup file', 'Install it from the setup file.'),
+  heading('/install/#b', 'Installer', 'The installer needs Windows.'),
+  heading('/install/#c', 'Remove', 'Install again later.'),
+  page('/keys/', 'Windows keys', 'Keys that work in every window.', {
+    section: 'reference',
+    os: ['win', 'mac'],
+    icon: 'key.svg',
+  }),
+  page('/linux/', 'Linux', 'Install the package.', { section: 'guides', os: ['linux'] }),
+];
+
+const open = (options: Partial<SearchOptions> = {}) =>
+  createSearch({ language: 'en', documents, ...options });
+const urls = async (text: string, options: QueryOptions, search: Partial<SearchOptions> = {}) =>
+  (await (await open(search)).query(text, options)).pages.map((p) => p.url);
+
+describe('match', () => {
+  test('auto lists the pages with every word when there are any, else those with some', async () => {
+    expect(await urls('install windows', {})).toEqual(['/install/']);
+    expect(await urls('install zebra', {})).toEqual(['/install/', '/linux/']);
+  });
+
+  test('any lists the pages with some of the words too, after those with all', async () => {
+    const found = await urls('install windows', { match: 'any' });
+    expect(found[0]).toBe('/install/');
+    expect(found.slice(1).sort()).toEqual(['/keys/', '/linux/']);
+  });
+
+  test('all lists only pages with every word', async () => {
+    expect(await urls('install windows', { match: 'all' })).toEqual(['/install/']);
+    expect(await urls('install zebra', { match: 'all' })).toEqual([]);
+    expect(await urls('install', { match: 'all' })).toHaveLength(2);
+  });
+});
+
+test('whole leaves out words that only begin with a query word, and parts of words', async () => {
+  const pages = [page('/a/', 'Corsets', 'Corsets here.'), page('/b/', 'Sharing', 'About CORS.')];
+  expect(await urls('cors', {}, { documents: pages })).toHaveLength(2);
+  expect(await urls('cors', { whole: true }, { documents: pages })).toEqual(['/b/']);
+  expect(await urls('orset', {}, { documents: pages })).toEqual(['/a/']);
+  expect(await urls('orset', { whole: true, typos: false }, { documents: pages })).toEqual([]);
+  // Of a phrase too: "it is" is only stop words in English, and is found in the text.
+  const stops = { documents: [page('/c/', 'One', 'So it isnt.')], stopwords: ['it', 'is'] };
+  expect(await urls('it is', {}, stops)).toEqual(['/c/']);
+  expect(await urls('it is', { whole: true }, stops)).toEqual([]);
+});
+
+test('typos can be turned off', async () => {
+  const search = await open();
+  const { pages } = await search.query('windwos');
+  expect(pages.length).toBeGreaterThan(0);
+  expect(pages.every((p) => p.fuzzy)).toBe(true);
+  expect((await search.query('windwos', { typos: false })).pages).toEqual([]);
+});
+
+test('exactAccents ranks the spelling as typed first, and can be turned off', async () => {
+  const pages = [page('/a/', 'Plain', 'A cafe in town.'), page('/b/', 'Other', 'A café in town.')];
+  expect(await urls('café', {}, { documents: pages })).toEqual(['/b/', '/a/']);
+  expect(await urls('café', { exactAccents: false }, { documents: pages })).toEqual(['/a/', '/b/']);
+  expect(await urls('cafe', {}, { documents: pages })).toEqual(['/a/', '/b/']);
+});
+
+test('limit and sections cut the lists, not the totals', async () => {
+  const search = await open();
+  const all = await search.query('install');
+  expect(all.pages).toHaveLength(2);
+  expect(all.pages[0].sections).toHaveLength(3);
+  const some = await search.query('install', { limit: 1, sections: 1 });
+  expect(some.pages.map((p) => p.url)).toEqual(['/install/']);
+  expect(some.pages[0].sections).toHaveLength(1);
+  expect(some.pages[0].sectionTotal).toBe(3);
+  expect(some.total).toBe(2);
+  expect((await search.query('install', { limit: 0 })).total).toBe(2);
+});
+
+describe('fields', () => {
+  test('a field of the consumer is searched when it is given a weight', async () => {
+    const pages = [
+      page('/i18n/', 'Internationalization', 'Several languages.', { keywords: ['l10n'] }),
+      page('/other/', 'Other', 'Nothing.'),
+    ];
+    expect(await urls('l10n', {}, { documents: pages })).toEqual([]);
+    const fields = [{ name: 'keywords', weight: 3 }];
+    expect(await urls('l10n', {}, { documents: pages, fields })).toEqual(['/i18n/']);
+    // The other fields are still searched.
+    expect(await urls('languages', {}, { documents: pages, fields })).toEqual(['/i18n/']);
+  });
+
+  test('the weight of a field changes the order, and 0 leaves it out', async () => {
+    const pages = [
+      page('/tag/', 'One', '', { tags: ['deploy'] }),
+      page('/text/', 'Two', 'deploy'),
+      page('/none/', 'Three', 'nothing'),
+    ];
+    const order = (weight: number) =>
+      urls('deploy', {}, { documents: pages, fields: [{ name: 'tags', weight }] });
+    expect(await urls('deploy', {}, { documents: pages })).toEqual(['/tag/', '/text/']);
+    expect(await order(0.2)).toEqual(['/text/', '/tag/']);
+    expect(await order(0)).toEqual(['/text/']);
+  });
+});
+
+describe('filters and counts', () => {
+  const filterFields = ['section', 'os'];
+
+  test('a filter takes one value or any of a list, on a field that may be a list', async () => {
+    const find = (filters: QueryOptions['filters']) =>
+      urls('install windows', { match: 'any', filters: filters! }, { filterFields });
+    expect(await find({ section: 'reference' })).toEqual(['/keys/']);
+    expect(await find({ os: 'mac' })).toEqual(['/keys/']);
+    expect((await find({ os: ['mac', 'linux'] })).sort()).toEqual(['/keys/', '/linux/']);
+    expect(await find({ os: 'win', section: 'guides' })).toEqual(['/install/']);
+    expect(await find({ os: '' })).toHaveLength(3);
+    expect(await find({ os: 'bsd' })).toEqual([]);
+  });
+
+  test('a heading has the filter value of its page', async () => {
+    const search = await open({ filterFields });
+    const { pages } = await search.query('setup', { filters: { os: 'win' } });
+    expect(pages[0].sections[0].document.title).toBe('Setup file');
+  });
+
+  test('counts give the pages of each value, whatever the filter on that field', async () => {
+    const search = await open({ filterFields, match: 'any' });
+    const counts = async (options: QueryOptions) =>
+      (await search.query('install windows', { counts: filterFields, ...options })).counts;
+    const all = { section: { guides: 2, reference: 1 }, os: { win: 2, linux: 1, mac: 1 } };
+    expect(await counts({})).toEqual(all);
+    expect(await counts({ limit: 1 })).toEqual(all);
+    expect(await counts({ filters: { section: 'reference' } })).toEqual({
+      section: { guides: 2, reference: 1 },
+      os: { win: 1, mac: 1 },
+    });
+    expect((await search.query('install')).counts).toEqual({});
+  });
+});
+
+test('detail adds scores and the words matched, and nothing is added without it', async () => {
+  const search = await open();
+  const [plain] = (await search.query('install windows')).pages;
+  expect(Object.keys(plain).sort()).toEqual(['fuzzy', 'page', 'sectionTotal', 'sections', 'url']);
+  expect(Object.keys(plain.sections[0])).toEqual(['document']);
+
+  const { pages } = await search.query('install windows', { detail: true, match: 'any' });
+  expect(pages[0].score).toBeGreaterThan(0);
+  expect(pages[0].words).toEqual(['install', 'windows']);
+  expect(pages.find((p) => p.url === '/linux/')!.words).toEqual(['install']);
+  // A page with a section that has every word lists only such sections.
+  expect(pages[0].sections.map((s) => [s.document.title, s.words])).toEqual([
+    ['Installer', ['install', 'windows']],
+  ]);
+});
+
+test('every field of a document comes back', async () => {
+  const [found] = (await (await open()).query('keys')).pages;
+  expect(found.page['icon']).toBe('key.svg');
+});
+
+test('an option given to createSearch is the default of every query', async () => {
+  const search = await open({ limit: 1, match: 'any' });
+  expect((await search.query('install windows')).pages).toHaveLength(1);
+  expect((await search.query('install windows', { limit: 5 })).pages).toHaveLength(3);
+});
+
+test('options and results are plain data, as a Web Worker needs', async () => {
+  const options = { limit: 2, filters: { section: ['guides'] }, counts: ['section'], detail: true };
+  const search = await open();
+  const result = await search.query('install', structuredClone(options));
+  expect(structuredClone(result)).toEqual(result);
+  expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+});
+
+test.each<[string, object, RegExp]>([
+  ['an option', { typo: false }, /unknown query option "typo"/],
+  ['a filter field', { filters: { platform: 'x' } }, /unknown filter field "platform"/],
+  ['a field to count', { counts: ['platform'] }, /unknown filter field "platform"/],
+  ['a match', { match: 'some' }, /"match" is/],
+  ['a limit', { limit: -1 }, /"limit" is a whole number/],
+  ['a switch', { typos: 'no' }, /"typos" is true or false/],
+])('a query rejects %s it does not know', async (_, options, message) => {
+  await expect((await open()).query('x', options)).rejects.toThrow(message);
+});
+
+test.each<[object, RegExp]>([
+  [{ boost: {} }, /unknown option "boost"/],
+  [{ filters: {} }, /unknown option "filters"/],
+  [{ fields: [{ name: 'title', weight: -1 }] }, /weight of 0 or more/],
+])('createSearch rejects %o', async (options, message) => {
+  await expect(open(options)).rejects.toThrow(message);
+});

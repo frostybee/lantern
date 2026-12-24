@@ -74,7 +74,7 @@ export function coverSections(sections: Section[], have: number): Section[] {
 // many sections that repeat one of the words outranks the one page that
 // has them all.
 //
-// When no page holds every word, all the pages are returned, those with
+// When no page holds every word, or with partial, all the pages are returned, those with
 // the most words first. The sections of a page that has no document with
 // every word are ordered so that the first ones show the most different
 // words (see coverSections).
@@ -87,6 +87,7 @@ export function rankByCoverage(
   cover: Coverage,
   count: number,
   closeness: (doc: PageInfo) => number,
+  partial = false,
 ): PageGroup[] {
   function byScore(
     a: { score: number; order: number },
@@ -109,7 +110,7 @@ export function rankByCoverage(
   const complete = groups.filter(function (g) {
     return g.words === count;
   });
-  const ranked = complete.length ? complete : groups;
+  const ranked = complete.length && !partial ? complete : groups;
   ranked.sort(function (a, b) {
     return b.words - a.words || b.together - a.together || byScore(a, b);
   });
