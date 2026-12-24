@@ -164,7 +164,7 @@ test('several words: when no page holds them all, the pages with the most words 
   assert.deepEqual(await search('install windosw'), ['Install', 'Windows shortcuts']);
 });
 
-test('several words: stop words do not count, and a long query is ranked as before', async () => {
+test('several words: stop words do not count, and a long query is ranked the same way', async () => {
   const search = await site('en', [
     ['Loops', 'Repeat a block of code.', [['The for loop', 'A for loop counts.']]],
     [
@@ -181,11 +181,9 @@ test('several words: stop words do not count, and a long query is ranked as befo
   assert.deepEqual(await search('the for loop'), ['Loops']);
   // Five words: only the page that holds them all.
   assert.deepEqual(await search('alpha beta gamma delta epsilon'), ['Everything']);
-  // Six words: pages with some of the words are listed too.
-  assert.deepEqual((await search('alpha beta gamma delta epsilon zeta')).sort(), [
-    'Alpha',
-    'Everything',
-  ]);
+  // Six words: the same. Sarde's test expected the pages with some of the words too, from when
+  // only five were counted.
+  assert.deepEqual(await search('alpha beta gamma delta epsilon zeta'), ['Everything']);
 });
 
 test('several words: pages are ordered by how close together the words are', async () => {

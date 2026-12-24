@@ -1,8 +1,14 @@
+import { foldAccents } from '../tokenizer/fold';
 import type { Tokenizer } from '../tokenizer/tokenizer';
 import type { Filters, Hit, PageGroup, PageInfo, SearchDocument } from '../types';
 import {
+  ACCENT_BOOST,
+  AS_TYPED_BOOST,
   EXACT_BOOST,
+  HEADING_SHARE,
+  NEAR_SCAN,
   PARENT_BOOST,
+  TITLE_EQUAL_BOOST,
   TITLE_PHRASE_BOOST,
   TITLE_PREFIX_BOOST,
   TITLE_TERMS_BOOST,
@@ -82,7 +88,7 @@ export function groupHits(hits: Hit[], pages: Record<string, SearchDocument>): P
     g.sections.sort(function (a, b) {
       return b.score - a.score || a.order - b.order;
     });
-    g.score = Math.max(g.best, 2 * g.pageScore) + 0.3 * (g.sum - g.best);
+    g.score = groupScore(g);
   });
   groups.sort(function (a, b) {
     return b.score - a.score || a.order - b.order;
@@ -90,13 +96,103 @@ export function groupHits(hits: Hit[], pages: Record<string, SearchDocument>): P
   return groups as PageGroup[];
 }
 
-// rankGroups re-scores page groups by how closely they match the query as
-// typed, then orders them. exactUrls holds the pages with every query word
-// as a whole word. The title tests use the query before stop words are
-// dropped, which is what finds a page titled "x is not a function". A
-// page in exactUrls whose title has every query word, and whose URL begins
-// the URL of another page found, is the parent of that page and scores
-// higher (see PARENT_BOOST).
+// groupScore is the score of a page from the scores of its documents (see groupHits).
+function groupScore(g: Pick<PageGroup, 'best' | 'pageScore' | 'sum'>): number {
+  return Math.max(g.best, 2 * g.pageScore) + 0.3 * (g.sum - g.best);
+}
+
+interface TitleWords {
+  /** The words in their first form, stop words included, each between spaces, and as a set. */
+  line: string;
+  words: Set<string>;
+  /** The words as written, in lower case without accents, after a space, and as a set. */
+  folded: string;
+  written: Set<string>;
+  /** The tokens the title is indexed by, which leave the stop words out. */
+  main: string;
+}
+
+// The words of the titles seen, for each tokenizer. A search compares the title of every page and
+// section it finds with the query, and splitting them each time took as long as the search.
+const titleCache = new WeakMap<Tokenizer, Map<string, TitleWords>>();
+
+function titleWordsOf(title: string, tokenizer: Tokenizer): TitleWords {
+  let titles = titleCache.get(tokenizer);
+  if (!titles) titleCache.set(tokenizer, (titles = new Map<string, TitleWords>()));
+  let found = titles.get(title);
+  if (!found) {
+    const words = tokenizer.words(title);
+    const folded = tokenizer.fold(title);
+    found = {
+      line: ` ${words.join(' ')} `,
+      words: new Set(words),
+      folded: ` ${folded}`,
+      written: new Set(folded.split(' ')),
+      main: tokenizer.tokenize(title, false).join(' '),
+    };
+    titles.set(title, found);
+  }
+  return found;
+}
+
+// titleTester makes the function that says how many times more a title counts for the way it holds the query. The tiers,
+// best first:
+//   1. the title is the query, stop words aside: "the tabs" and "Tabs";
+//   2. the title has the query as typed;
+//   3. the title has every word of a query of two or more words;
+//   4. the title has a word that begins with the query as typed ("deploy" in "Deployment").
+// The second and fourth compare the query before stop words are dropped, which is what finds a page
+// titled "x is not a function".
+function titleTester(query: string, tokenizer: Tokenizer): (title: string) => number {
+  const words = tokenizer.words(query);
+  const phrase = words.join(' ');
+  const typed = tokenizer.fold(query);
+  const main = tokenizer.tokenize(query, false).join(' ');
+  // The words that count, as they are typed, a name as its parts.
+  const spelled = tokenizer.terms(query).flatMap((term) => tokenizer.fold(term).split(' '));
+
+  function tier(title: TitleWords): number {
+    if (main && title.main === main) return TITLE_EQUAL_BOOST;
+    if (phrase && title.line.includes(` ${phrase} `)) return TITLE_PHRASE_BOOST;
+    if (words.length > 1 && words.every((word) => title.words.has(word))) return TITLE_TERMS_BOOST;
+    return typed && title.folded.includes(` ${typed}`) ? TITLE_PREFIX_BOOST : 1;
+  }
+
+  return (text) => {
+    const title = titleWordsOf(text, tokenizer);
+    const factor = tier(title);
+    if (factor === 1 || !spelled.length) return factor;
+    return spelled.every((word) => title.written.has(word)) ? factor * AS_TYPED_BOOST : factor;
+  };
+}
+
+// accentTester makes the function that says whether a document has a word of the query spelled with
+// the accents it was typed with. It is null for a query without accents: many people leave them
+// out, so such a query says nothing about the spelling meant.
+function accentTester(query: string, tokenizer: Tokenizer): ((doc: PageInfo) => boolean) | null {
+  const accented = new Set(
+    tokenizer
+      .spans(query.normalize('NFC'))
+      .map((s) => s.word)
+      .filter((word) => foldAccents(word) !== word),
+  );
+  if (!accented.size) return null;
+  return (doc) =>
+    [doc.title, doc.content, doc.description].some(
+      (text) => !!text && tokenizer.spans(text.normalize('NFC')).some((s) => accented.has(s.word)),
+    );
+}
+
+/** What the weight of a document leaves of a closeness (see wordsClose). A weight above 1 leaves it. */
+export function weigh(near: number, doc: { weight?: number }): number {
+  return near * Math.min(1, doc.weight ?? 1);
+}
+
+// rankGroups re-scores page groups by how closely they match the query as typed, then orders them.
+// exactUrls holds the pages with every query word as a whole word. A page in exactUrls whose title
+// has every query word, and whose URL begins the URL of another page found, is the parent of that
+// page and scores higher (see PARENT_BOOST). The weight of a page multiplies its score, and that of
+// a heading the score of its section.
 export function rankGroups(
   groups: PageGroup[],
   exactUrls: Record<string, boolean>,
@@ -104,44 +200,35 @@ export function rankGroups(
   tokenizer: Tokenizer,
 ): PageGroup[] {
   const words = tokenizer.words(query);
-  const phrase = words.join(' ');
-  const typed = tokenizer.fold(query);
+  const titleFactor = titleTester(query, tokenizer);
+  const hasAccents = accentTester(query, tokenizer);
+  let scanned = 0;
   // In the sorted URLs, the pages under a page come right after it.
-  const urls = groups
-    .map(function (g) {
-      return g.url;
-    })
-    .sort();
-  const at: Record<string, number> = {};
-  urls.forEach(function (url, i) {
-    at[url] = i;
-  });
-  groups.forEach(function (g) {
-    let factor = exactUrls[g.url] ? EXACT_BOOST : 1;
-    const titleWords = tokenizer.words(g.page.title);
-    const inTitle: Record<string, boolean> = {};
-    titleWords.forEach(function (w) {
-      inTitle[w] = true;
-    });
-    const titled =
-      words.length > 0 &&
-      words.every(function (w) {
-        return inTitle[w] === true;
-      });
-    if (phrase && (' ' + titleWords.join(' ') + ' ').indexOf(' ' + phrase + ' ') !== -1) {
-      factor *= TITLE_PHRASE_BOOST;
-    } else if (typed && (' ' + tokenizer.fold(g.page.title)).indexOf(' ' + typed) !== -1) {
-      factor *= TITLE_PREFIX_BOOST;
-    } else if (words.length > 1 && titled) {
-      factor *= TITLE_TERMS_BOOST;
+  const urls = groups.map((g) => g.url).sort();
+  const at = new Map(urls.map((url, i) => [url, i]));
+  for (const g of groups) {
+    g.best = g.pageScore;
+    g.sum = g.pageScore;
+    for (const s of g.sections) {
+      s.score *= (1 + HEADING_SHARE * (titleFactor(s.doc.title) - 1)) * (s.doc.weight ?? 1);
+      g.sum += s.score;
+      if (s.score > g.best) g.best = s.score;
     }
-    const next = urls[at[g.url] + 1];
-    if (titled && exactUrls[g.url] && next !== undefined && next.indexOf(g.url) === 0)
-      factor *= PARENT_BOOST;
-    g.score *= factor;
-  });
-  groups.sort(function (a, b) {
-    return b.score - a.score || a.order - b.order;
-  });
+    g.sections.sort((a, b) => b.score - a.score || a.order - b.order);
+    g.score = groupScore(g);
+    let factor = exactUrls[g.url] ? EXACT_BOOST : 1;
+    factor *= titleFactor(g.page.title);
+    const inTitle = titleWordsOf(g.page.title, tokenizer).words;
+    const titled = words.length > 0 && words.every((word) => inTitle.has(word));
+    const next = urls[at.get(g.url)! + 1];
+    if (titled && exactUrls[g.url] && next?.startsWith(g.url)) factor *= PARENT_BOOST;
+    if (hasAccents && scanned < NEAR_SCAN) {
+      const docs = [...(g.pageMatched ? [g.page] : []), ...g.sections.map((s) => s.doc)];
+      scanned += docs.length;
+      if (docs.some(hasAccents)) factor *= ACCENT_BOOST;
+    }
+    g.score *= factor * (g.page.weight ?? 1);
+  }
+  groups.sort((a, b) => b.score - a.score || a.order - b.order);
   return groups;
 }

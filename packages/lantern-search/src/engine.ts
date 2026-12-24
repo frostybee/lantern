@@ -1,5 +1,5 @@
 import MiniSearch from './index/index';
-import { FIELD_BOOST, SEARCH_FIELDS } from './ranking/constants';
+import { FIELD_BOOST, FUZZY_WEIGHT, PREFIX_WEIGHT, SEARCH_FIELDS } from './ranking/constants';
 import { passesFilters } from './ranking/groups';
 import type { Engine, SearchDocument, Tokenizer } from './types';
 
@@ -28,6 +28,7 @@ export function createEngine(tokenizer: Tokenizer, docs: SearchDocument[]): Engi
       const results = index.search(query, {
         boost: FIELD_BOOST,
         prefix: !how.whole,
+        weights: { prefix: PREFIX_WEIGHT, fuzzy: FUZZY_WEIGHT },
         fuzzy: how.typos ? 1 : false,
         combineWith: how.words === 'all' ? 'AND' : 'OR',
         filter: (result) => passesFilters(byId.get(result.id as string)!, how.filters),

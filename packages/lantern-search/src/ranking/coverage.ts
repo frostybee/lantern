@@ -3,6 +3,7 @@ import { countBits, matchSpans, shortestStretch } from '../display/spans';
 import type { Tokenizer } from '../tokenizer/tokenizer';
 import type { Hit, PageGroup, PageInfo, Section } from '../types';
 import { CLOSE_STRETCH, NEAR_SCAN, NEAR_SLACK } from './constants';
+import { weigh } from './groups';
 
 /** The words of a query that each document (by id) and each page (by URL) holds, as bits. */
 export interface Coverage {
@@ -128,11 +129,16 @@ export function rankByCoverage(
       if (s.near > g.near) g.near = s.near;
     });
     g.sections.sort(function (a, b) {
-      return b.near - a.near || byScore(a, b);
+      return weigh(b.near, b.doc) - weigh(a.near, a.doc) || byScore(a, b);
     });
   });
   ranked.sort(function (a, b) {
-    return b.words - a.words || b.near - a.near || b.together - a.together || byScore(a, b);
+    return (
+      b.words - a.words ||
+      weigh(b.near, b.page) - weigh(a.near, a.page) ||
+      b.together - a.together ||
+      byScore(a, b)
+    );
   });
   return ranked;
 }

@@ -10,19 +10,27 @@ export const FIELD_BOOST = { title: 5, tags: 2.5, description: 2 };
 // a longer one, scores this many times higher.
 export const EXACT_BOOST = 2;
 
-// A page whose title contains the query as typed scores this many times
-// higher.
+// How many times more a title counts for the way it holds the query (see titleTester): it is the
+// query, it has the query as typed, it has a word that begins with the query as typed ("deploy" in
+// "Deployment"), it has every word of a query of two or more words. The third covers a query still
+// being typed and words the stemmer splits apart.
+export const TITLE_EQUAL_BOOST = 4;
 export const TITLE_PHRASE_BOOST = 3;
-
-// Otherwise, a page whose title has words that begin with the query as
-// typed ("deploy" in "Deployment") scores this many times higher. It covers
-// a query still being typed and words the stemmer splits apart.
 export const TITLE_PREFIX_BOOST = 1.5;
-
-// Otherwise, a page whose title contains every word of a query of two or
-// more words scores this many times higher.
 export const TITLE_TERMS_BOOST = 2;
-
+// A title in one of these tiers that has every query word spelled as in the query, and not only
+// another form of it, scores this many times higher: "Tabs" comes before "Tab" for "tabs".
+export const AS_TYPED_BOOST = 1.15;
+// The share of the title boosts that the title of a section gets. A section is one of many in a
+// page, and a heading such as "Plugins" is in many pages.
+export const HEADING_SHARE = 0.25;
+// A document word that only begins with a query word counts this much of a whole word.
+export const PREFIX_WEIGHT = 0.3;
+// A document word one letter from a query word counts this much of it.
+export const FUZZY_WEIGHT = 0.45;
+// A page with a word of the query spelled with the accents it was typed with scores this many
+// times higher. It is small, to decide between pages that are otherwise alike.
+export const ACCENT_BOOST = 1.1;
 // A page whose title has every query word, and whose URL is the beginning
 // of the URL of another page found, scores this many times higher: the
 // guide to a subject comes before the shorter pages filed under it. A
@@ -34,9 +42,9 @@ export const PARENT_BOOST = 1.5;
 // query as typed, and they are listed after those pages.
 export const FUZZY_BELOW = 5;
 
-// A query of more words than this (stop words not counted) is not ranked
-// by the words each page holds: that takes one more search per word.
-export const MAX_COVERAGE_TERMS = 5;
+// A query of more words than this (stop words not counted) is not ranked by the words each page
+// holds: they are kept as the bits of one number.
+export const MAX_COVERAGE_TERMS = 30;
 
 // The words of a query are next to each other in a text when the shortest
 // stretch that holds them all is at most this many characters longer, for

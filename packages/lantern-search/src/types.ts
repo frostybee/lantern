@@ -15,6 +15,10 @@ export interface SearchDocument {
   breadcrumb?: string;
   kind?: 'page' | 'heading';
   anchor?: string;
+  /** How much the document counts next to others, 1 when absent. Below 1 it is demoted, as for an
+   * archive or a page in another language, and above 1 promoted. A page's weight covers its
+   * sections. */
+  weight?: number;
 }
 
 /** The page of a group. It has no id when the index holds only headings of that page. */

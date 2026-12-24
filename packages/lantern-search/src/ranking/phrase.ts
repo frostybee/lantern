@@ -1,7 +1,7 @@
 import { hasPhrase } from '../display/phrase';
 import type { Filters, PageGroup, PageInfo, SiteIndex } from '../types';
 import { MAX_INFIX, PHRASE_SCAN } from './constants';
-import { emptyGroup, passesFilters } from './groups';
+import { emptyGroup, passesFilters, weigh } from './groups';
 
 // rankByPhrase moves the pages that have the query as typed before the
 // others, and in each page the sections that have it before the others,
@@ -21,11 +21,11 @@ export function rankByPhrase(groups: PageGroup[], phrase: RegExp): PageGroup[] {
       if (s.near > g.near) g.near = s.near;
     });
     g.sections.sort(function (a, b) {
-      return b.near - a.near || b.score - a.score || a.order - b.order;
+      return weigh(b.near, b.doc) - weigh(a.near, a.doc) || b.score - a.score || a.order - b.order;
     });
   });
   groups.sort(function (a, b) {
-    return b.near - a.near || b.score - a.score || a.order - b.order;
+    return weigh(b.near, b.page) - weigh(a.near, a.page) || b.score - a.score || a.order - b.order;
   });
   return groups;
 }
