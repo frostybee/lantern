@@ -1,0 +1,32 @@
+Lantern
+Copyright (c) 2026 FrostyBee
+
+Lantern is released under the MIT licence (see LICENSE). It includes code from the
+projects listed below, each under its own licence.
+
+--------------------------------------------------------------------------------
+
+MiniSearch 7.2.0
+https://github.com/lucaong/minisearch
+Tag v7.2.0, commit 3d239d1c3ae7aef1bf5d8945dd7b5f0709f646f5
+
+The index in packages/lantern-search/src/index/ and its tests in
+packages/lantern-search/tests/index/ started as copies of MiniSearch's src/ folder.
+packages/lantern-search/bench/reference/minisearch-7.2.0.js is MiniSearch built
+without changes, kept as the reference the benchmark compares against.
+
+MIT licence:
+
+Copyright 2022 Luca Ongaro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+Phase 1 of the roadmap adds stemmers generated from Snowball (BSD-3-Clause),
+stop-word lists from Orama (Apache-2.0) and stopwords-iso (MIT). Each is listed
+here when its files are added.
