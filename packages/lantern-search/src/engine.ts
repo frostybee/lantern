@@ -6,14 +6,16 @@ import type { Engine, SearchDocument, Tokenizer } from './types';
 // createEngine indexes docs and returns the engine the ranking searches through. Tokens are in
 // lower case, without accents and stemmed, so a whole word is one in any letter case and in any of
 // its forms: "cors" counts on a page that writes "CORS", and "deploy" on one that says "deploying".
-// weights has the fields to search, each with its weight.
+// weights has the fields to search, each with its weight. Index is the class of the index: the
+// library's own, or for the bench another build of it or the MiniSearch it started as.
 export function createEngine(
   tokenizer: Tokenizer,
   docs: SearchDocument[],
   weights: Record<string, number> = FIELD_WEIGHTS,
+  Index: typeof MiniSearch = MiniSearch,
 ): Engine {
   const byId = new Map(docs.map((doc) => [doc.id, doc]));
-  const index = new MiniSearch<SearchDocument>({
+  const index = new Index<SearchDocument>({
     fields: Object.keys(weights),
     idField: 'id',
     // tags is a list of strings.

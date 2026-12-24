@@ -3,6 +3,7 @@
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { createEngine } from '../../src/engine';
+import MiniSearch from '../../src/index/index';
 import { wordCoverage } from '../../src/ranking/coverage';
 import { wordHits } from '../../src/ranking/search-pages';
 import type { SearchDocument } from '../../src/types';
@@ -45,4 +46,26 @@ test('the tokenizer imports nothing from outside its folder', async () => {
     (path) => !path.startsWith('src/tokenizer/'),
   );
   expect(outside).toEqual([]);
+});
+
+// The bench gives the engine MiniSearch as it was copied, to check that the index still answers
+// as it does.
+test('the engine searches through the index class it is given', async () => {
+  const tokenizer = await tokenizerFor('en');
+  const docs = ['Install it on Windows.', 'Installing.', 'A window.'].map(
+    (content, i): SearchDocument => ({ id: `${i}`, url: `/${i}/`, title: 'Page', content }),
+  );
+  let made = 0;
+  class Counted<T> extends MiniSearch<T> {
+    constructor(...args: ConstructorParameters<typeof MiniSearch<T>>) {
+      super(...args);
+      made++;
+    }
+  }
+  const given = createEngine(tokenizer, docs, undefined, Counted);
+  expect(made).toBe(1);
+  expect(given.search('install windows')).toEqual(
+    createEngine(tokenizer, docs).search('install windows'),
+  );
+  expect(made).toBe(1);
 });

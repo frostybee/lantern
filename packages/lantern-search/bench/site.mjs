@@ -16,18 +16,15 @@ export function parseArgs(argv) {
 /** A folder path as a URL that ends with a slash, so that file names resolve inside it. */
 export const folderUrl = (path) => pathToFileURL(resolve(path) + "/");
 
-// The stemmer and stop words of a language, from a folder of <code>.js modules. As in Sarde's
-// runtime, a regional code uses its base language, and Bokmål and Nynorsk use the Norwegian
-// module. When Sarde's runtime still has consistentStem, the English stemmer is wrapped in it
-// unless told otherwise. A language without a module gives an empty object.
-export async function loadLanguage(runtime, folder, lang, { consistentStem = true } = {}) {
+// The stemmer and stop words of a language, from a folder of <code>.js modules. A regional code
+// uses its base language, and Bokmål and Nynorsk use the Norwegian module. A language without a
+// module gives an empty object.
+export async function loadLanguage(folder, lang) {
   let base = lang.toLowerCase().split(/[-_]/)[0];
   if (base === "nb" || base === "nn") base = "no";
   try {
     const mod = await import(new URL(`${base}.js`, folder));
-    const wrap = base === "en" && consistentStem && runtime.consistentStem;
-    const stemmer = wrap ? runtime.consistentStem(mod.stemmer) : mod.stemmer;
-    return { stemmer, stopwords: mod.stopwords };
+    return { stemmer: mod.stemmer, stopwords: mod.stopwords };
   } catch (error) {
     if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
     return {};
@@ -61,13 +58,14 @@ export function loadSite(indexPath, queriesPath, base) {
   };
 }
 
-// Runs every query of a site on one engine. Resolves to the page list of each query, the
-// benchmark score of each query set that has expected pages, and the query times.
-export async function runQueries(runtime, engine, tokenizer, site) {
+// Runs every query of a site on one engine, with the ranking of a build of the library (the
+// module of dist/lantern-search.js). Resolves to the page list of each query, the benchmark
+// score of each query set that has expected pages, and the query times.
+export async function runQueries(lantern, engine, tokenizer, site) {
   const lists = {}, sets = {}, times = [];
   for (const { query, expect, set = "tuned" } of site.queries) {
     const t = performance.now();
-    const groups = await runtime.searchPages(engine, query, site.index, tokenizer, {});
+    const groups = lantern.searchPages(engine, query, site.index, tokenizer, {});
     times.push(performance.now() - t);
     lists[query] = groups.map((g) => g.url);
     if (!expect) continue;

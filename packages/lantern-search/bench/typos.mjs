@@ -21,7 +21,7 @@ if (!positional[0]) throw new Error("usage: node typos.mjs <search-index.json> [
 const titleCount = Number(flag("titles", 300)), wordCount = Number(flag("words", 400));
 
 const { docs, pages, index } = loadDocuments(positional[0]);
-const language = await loadLanguage(lantern, new URL("../dist/stemmers/", import.meta.url), "en");
+const language = await loadLanguage(new URL("../dist/stemmers/", import.meta.url), "en");
 const tokenizer = lantern.createTokenizer("en", language);
 const engine = lantern.createEngine(tokenizer, docs);
 const search = (query) => lantern.searchPages(engine, query, index, tokenizer, {});

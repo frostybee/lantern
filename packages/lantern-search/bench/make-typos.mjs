@@ -1,4 +1,4 @@
-// Typos made the same way on every run, for typos.mjs and parity.mjs. The design follows
+// Typos made the same way on every run, for typos.mjs. The design follows
 // YetiSearch's benchmarks/typo-accuracy.php (ideas only, no code).
 
 /** A seeded random generator (mulberry32). below(n) gives a whole number from 0 to n - 1. */

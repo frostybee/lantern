@@ -6,6 +6,7 @@
 // The index alone, dist/lantern-index.js, is for bench/compare-engines.mjs.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -28,7 +29,45 @@ const shared = {
   logLevel: 'warning',
 };
 
-const index = { ...shared, entryPoints, target: 'es2020', outdir: 'dist' };
+// The commit the build was made from, with "-dirty" when files differ from it, so that a copy of
+// the library in another repository says what it is a copy of. Empty outside a git checkout.
+function sourceCommit() {
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: path('.'),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  try {
+    const commit = git('rev-parse', '--short', 'HEAD').trim();
+    return git('status', '--porcelain').trim() ? `${commit}-dirty` : commit;
+  } catch {
+    return '';
+  }
+}
+
+// The minified copy keeps this comment, and with it the copyright lines the two licences ask for.
+function libraryBanner() {
+  const { name, version } = JSON.parse(readFileSync(path('package.json'), 'utf8'));
+  const commit = sourceCommit();
+  return [
+    '/**',
+    ` * ${name} ${version}${commit ? `, built from commit ${commit}` : ''}. Built file; do not edit.`,
+    ' * MIT licence. Copyright (c) 2026 FrostyBee.',
+    ' * The index started as a copy of MiniSearch 7.2.0 (tag v7.2.0, commit 3d239d1): MIT licence,',
+    ' * Copyright 2022 Luca Ongaro.',
+    ' * Licence texts: LICENSE and NOTICE in https://github.com/frostybee/lantern',
+    ' */',
+  ].join('\n');
+}
+
+const index = {
+  ...shared,
+  entryPoints,
+  target: 'es2020',
+  outdir: 'dist',
+  banner: { js: libraryBanner() },
+};
 await build(index);
 await build({ ...index, minify: true, entryNames: '[name].min' });
 

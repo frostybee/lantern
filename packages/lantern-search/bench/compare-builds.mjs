@@ -16,7 +16,7 @@ const after = new URL("../dist/", import.meta.url);
 const runs = [];
 for (const [name, folder] of [["before", folderUrl(flag("before", ""))], ["after", after]]) {
   const lantern = await import(new URL("lantern-search.js", folder));
-  const tokenizer = lantern.createTokenizer("en", await loadLanguage(lantern, new URL("stemmers/", after), "en"));
+  const tokenizer = lantern.createTokenizer("en", await loadLanguage(new URL("stemmers/", after), "en"));
   const t = performance.now();
   const engine = lantern.createEngine(tokenizer, site.docs);
   const buildMs = performance.now() - t;

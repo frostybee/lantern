@@ -1,7 +1,7 @@
-// From the runtime tests of Sarde (internal/plugin/testdata/search/runtime.test.mjs), assertions
-// unchanged.
+// From the runtime tests of Sarde as they were before it took the library, assertions unchanged.
+// The last test, of spanWords, was written here.
 import assert from 'node:assert/strict';
-import { bestWindow, snippetWindows } from '../../src/display/snippet';
+import { bestWindow, snippetWindows, spanWords } from '../../src/display/snippet';
 import { matchSpans } from '../../src/display/spans';
 import { marked, tokenizerFor } from './site';
 
@@ -88,4 +88,23 @@ test('a snippet quotes each place when the words of the query are far apart', as
   assert.equal(one.length, 1);
   assert.ok(one[0].start <= text.indexOf('type') && one[0].end >= text.indexOf('type') + 4);
   assert.deepEqual(snippetWindows(matchSpans(text, 'zebra', en), text.length, 120), []);
+});
+
+test('spanWords scores a place by the different query words it shows', async () => {
+  const en = await tokenizerFor('en');
+  const text = 'A type here. Far later, a separate type of value, and one more type.';
+  const spans = matchSpans(text, 'separate type', en);
+  assert.deepEqual(
+    spans.map((s) => text.slice(s.start, s.end)),
+    ['type', 'separate type', 'type'],
+  );
+
+  // The first "type" alone: one word, and the stretch ends with it.
+  assert.deepEqual(spanWords(spans, 0, 10, 0), { score: 1, mask: 2, end: spans[0].end });
+  // The query as typed counts far more than its two words.
+  assert.equal(spanWords(spans, 1, 40, 0).score, 102);
+  // A stretch long enough to reach the phrase from the first span has it too.
+  assert.equal(spanWords(spans, 0, text.length, 0).score, 102);
+  // Words that another place shows already do not count.
+  assert.equal(spanWords(spans, 2, 10, spans.all).score, 0);
 });

@@ -18,7 +18,8 @@ export interface MatchWindow extends TextWindow {
 // of them, and a score: how many those words are, and far more when one
 // of the spans is the query as typed and have is empty, so that the place
 // that says "one is" is quoted and not the first place that says "one".
-function spanWords(
+// A modal that lists several places of a text ranks them by this score.
+export function spanWords(
   spans: MatchSpan[],
   i: number,
   length: number,

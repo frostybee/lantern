@@ -15,7 +15,7 @@ if (!indexPath) throw new Error("usage: node score.mjs <search-index.json> [quer
 const lang = flag("lang", "en");
 
 const site = loadSite(indexPath, queriesPath, flag("base", "") || undefined);
-const tokenizer = lantern.createTokenizer(lang, await loadLanguage(lantern, new URL("../dist/stemmers/", import.meta.url), lang));
+const tokenizer = lantern.createTokenizer(lang, await loadLanguage(new URL("../dist/stemmers/", import.meta.url), lang));
 const t = performance.now();
 const engine = lantern.createEngine(tokenizer, site.docs);
 const buildMs = performance.now() - t;
