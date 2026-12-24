@@ -3,14 +3,17 @@
 //   node scripts/build.mjs
 //
 // The library: dist/lantern-search.js, and a minified copy, which is the file whose size is recorded.
+// Its type declarations: dist/types/, written by tsc from tsconfig.build.json.
 // The index alone, dist/lantern-index.js, is for bench/compare-engines.mjs.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { sourceCommit } from './source-commit.mjs';
 import { ORAMA_VERSION, SNOWBALL, languages } from './stemmers/languages.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -28,23 +31,6 @@ const shared = {
   format: 'esm',
   logLevel: 'warning',
 };
-
-// The commit the build was made from, with "-dirty" when files differ from it, so that a copy of
-// the library in another repository says what it is a copy of. Empty outside a git checkout.
-function sourceCommit() {
-  const git = (...args) =>
-    execFileSync('git', args, {
-      cwd: path('.'),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-  try {
-    const commit = git('rev-parse', '--short', 'HEAD').trim();
-    return git('status', '--porcelain').trim() ? `${commit}-dirty` : commit;
-  } catch {
-    return '';
-  }
-}
 
 // The minified copy keeps this comment, and with it the copyright lines the two licences ask for.
 function libraryBanner() {
@@ -70,6 +56,15 @@ const index = {
 };
 await build(index);
 await build({ ...index, minify: true, entryNames: '[name].min' });
+
+// The declarations of every source file, the entry point's and one per stemmer module among them.
+// The folder is emptied first, so that it has no declaration of a file that is gone.
+rmSync(path('dist/types'), { recursive: true, force: true });
+const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+execFileSync(process.execPath, [tsc, '-p', 'tsconfig.build.json'], {
+  cwd: path('.'),
+  stdio: 'inherit',
+});
 
 function stemmerBanner(language) {
   const stemmer = language.stemmer.snowball

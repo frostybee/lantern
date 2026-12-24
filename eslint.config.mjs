@@ -17,6 +17,9 @@ export default tseslint.config(
       'packages/lantern-search/src/stemmers/',
       // Downloaded sources.
       'packages/lantern-search/.cache/',
+      // A consumer's file, which reads the declarations of the build. Linting runs before the
+      // build, and scripts/check-package.mjs compiles the file after it.
+      'packages/lantern-search/scripts/package-check/',
     ],
   },
 

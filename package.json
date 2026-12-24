@@ -28,6 +28,7 @@
     "bench": "pnpm -F lantern-search bench",
     "stemmers:generate": "pnpm -F lantern-search stemmers:generate",
     "vendor": "pnpm -F lantern-search vendor",
+    "check:package": "pnpm -F lantern-search check:package",
     "ci-version": "changeset version && pnpm install --no-frozen-lockfile",
     "ci-publish": "changeset publish"
   },

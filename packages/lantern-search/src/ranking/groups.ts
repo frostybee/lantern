@@ -22,10 +22,11 @@ export function passesFilters(doc: SearchDocument, filters?: Filters): boolean {
     const wanted = filters[field];
     if (!wanted?.length) continue;
     const values = fieldValues(doc, field);
+    // In a list, an empty string stands for a document that has no value.
     const some =
       typeof wanted === 'string'
         ? values.includes(wanted)
-        : wanted.some((value) => values.includes(value));
+        : wanted.some((value) => (value === '' ? !values.length : values.includes(value)));
     if (!some) return false;
   }
   return true;

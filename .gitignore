@@ -12,6 +12,10 @@ dist/
 # packed packages (pnpm pack)
 *.tgz
 
+# copied from the repository root when the package is packed
+packages/lantern-search/LICENSE
+packages/lantern-search/NOTICE
+
 # tool caches
 .eslintcache
 .vite/

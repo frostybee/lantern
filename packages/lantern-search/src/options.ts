@@ -34,7 +34,8 @@ export interface QueryDefaults {
 }
 
 export interface QueryOptions extends QueryDefaults {
-  /** The values a page must have, by filter field. With a list, any of its values will do. */
+  /** The values a page must have, by filter field. With a list, any of its values will do, and an
+   * empty string in it stands for a page without a value. */
   filters?: Filters;
 }
 

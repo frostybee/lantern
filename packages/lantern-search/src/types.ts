@@ -37,7 +37,9 @@ export interface SiteIndex {
 }
 
 /** What a search is limited to: the value a document must have, by field. With a list, any of its
- * values will do. An empty value does not limit. A document field that is a list has each value. */
+ * values will do. An empty value, or an empty list, does not limit. An empty string in a list stands
+ * for a document without a value, so `['']` keeps only those. A document field that is a list has
+ * each value. */
 export type Filters = Record<string, string | readonly string[] | undefined>;
 
 /** A document that matches a query. */

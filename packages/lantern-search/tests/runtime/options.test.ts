@@ -137,6 +137,24 @@ describe('filters and counts', () => {
     expect(await find({ os: 'bsd' })).toEqual([]);
   });
 
+  test('an empty string in a list keeps the documents without a value', async () => {
+    const pages = [
+      page('/now/', 'Now', 'A guide.', { version: '' }),
+      page('/bare/', 'Bare', 'A guide.'),
+      heading('/bare/#a', 'Part', 'More of the guide.'),
+      page('/one/', 'One', 'A guide.', { version: '1.0' }),
+      page('/old/', 'Old', 'A guide.', { version: '0.9' }),
+    ];
+    const find = async (version: string | string[]) =>
+      (await urls('guide', { filters: { version } }, { documents: pages })).sort();
+    expect(await find([''])).toEqual(['/bare/', '/now/']);
+    expect(await find(['', '1.0'])).toEqual(['/bare/', '/now/', '/one/']);
+    expect(await find(['1.0'])).toEqual(['/one/']);
+    // Not in a list, an empty value does not limit, and neither does an empty list.
+    expect(await find('')).toHaveLength(4);
+    expect(await find([])).toHaveLength(4);
+  });
+
   test('a heading has the filter value of its page', async () => {
     const search = await open({ filterFields });
     const { pages } = await search.query('setup', { filters: { os: 'win' } });
