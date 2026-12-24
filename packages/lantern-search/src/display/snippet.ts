@@ -69,8 +69,9 @@ export function bestWindow(spans: MatchSpan[], maxLen: number, have = 0): MatchW
 // text of the given length: one stretch when it can show every query word
 // the text has, otherwise up to SNIPPET_PARTS shorter ones, each around
 // words the others do not show, so that a result shows every word it was
-// found by. It returns the stretches in the order of the text, as
-// { start, end }, and none when the text has no query word.
+// found by. A stretch does not begin or end inside a span. It returns the
+// stretches in the order of the text, as { start, end }, and none when the
+// text has no query word.
 export function snippetWindows(spans: MatchSpan[], length: number, maxLen: number): TextWindow[] {
   let all = 0;
   spans.forEach(function (s) {
@@ -91,11 +92,16 @@ export function snippetWindows(spans: MatchSpan[], length: number, maxLen: numbe
     if (have === all) break;
   }
   const windows = picked.map(function (win) {
-    const start = Math.max(
-      0,
-      win.start - Math.floor(Math.max(0, size - (win.end - win.start)) / 2),
-    );
-    return { start: start, end: Math.min(length, Math.max(start + size, win.end)) };
+    let start = Math.max(0, win.start - Math.floor(Math.max(0, size - (win.end - win.start)) / 2));
+    let end = Math.min(length, Math.max(start + size, win.end));
+    // An edge inside a match would quote half of a highlighted word. The stretch then stops short
+    // of that match, and stays within its length. The spans it was chosen for are kept whole.
+    for (const span of spans) {
+      if (span.start >= end) break;
+      if (span.start < start && start < span.end) start = Math.min(span.end, win.start);
+      if (span.start < end && end < span.end) end = Math.max(span.start, win.end);
+    }
+    return { start: start, end: end };
   });
   windows.sort(function (a, b) {
     return a.start - b.start;

@@ -108,3 +108,41 @@ test('spanWords scores a place by the different query words it shows', async () 
   // Words that another place shows already do not count.
   assert.equal(spanWords(spans, 2, 10, spans.all).score, 0);
 });
+
+// Written here. The place quoted is padded to the length asked for, and the padding can reach
+// another match of the query.
+test('a snippet does not begin or end inside a highlighted word', async () => {
+  const en = await tokenizerFor('en');
+  const cut = (text: string, query: string, length: number) => {
+    const spans = matchSpans(text, query, en);
+    const windows = snippetWindows(spans, text.length, length);
+    for (const w of windows) {
+      assert.ok(w.end - w.start <= length, `"${text.slice(w.start, w.end)}" is too long`);
+      for (const s of spans) {
+        assert.ok(
+          !(s.start < w.start && w.start < s.end),
+          `begins inside "${text.slice(s.start, s.end)}"`,
+        );
+        assert.ok(
+          !(s.start < w.end && w.end < s.end),
+          `ends inside "${text.slice(s.start, s.end)}"`,
+        );
+      }
+    }
+    return windows.map((w) => text.slice(w.start, w.end));
+  };
+
+  // The stretch is around "plugin. Install", and its padding ends in the second "install".
+  const after = 'It is a plugin. Install it by running the following command now: npm install it';
+  assert.deepEqual(cut(after, 'install plugin', 70), [
+    'It is a plugin. Install it by running the following command now: npm ',
+  ]);
+  // The same before the place quoted: the padding begins in the first "installing".
+  const before = `Keep installing. ${'More words here. '.repeat(3)}Then install the plugin today.`;
+  const [quote] = cut(before, 'install plugin', 60);
+  assert.ok(quote.includes('install the plugin'));
+  assert.ok(!quote.includes('installing') && !/^\w*ing\b/.test(quote));
+  // Every length gives whole matches, on a text with many of them.
+  const many = 'install the plugin, then '.repeat(12);
+  for (let length = 20; length <= 160; length += 7) cut(many, 'install plugin', length);
+});
