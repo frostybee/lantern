@@ -1,12 +1,14 @@
-// Checks that Lantern gives exactly what Sarde's search runtime gives, scores included. The
+// Checks that Lantern gives exactly what Sarde's search runtime gives. The
 // reference is the ranking block of Sarde's static-search.js on the unmodified MiniSearch 7.2.0
 // bundle. Both sides use the stemmers of dist/stemmers/. Needs a build (`pnpm build`).
 //
-//   node parity.mjs <search-index.json> <queries.json> --sarde=<path to the Sarde repository>
+//   node parity.mjs <search-index.json> <queries.json> --sarde=<path to the Sarde repository> [--ranking]
 //
-// It compares the ranked pages and sections of the query list and of queries made from the site
-// (titles, titles with a typo, stop words, names in code, searches in one section), the highlighted
-// parts and the snippets of the first results, and the tokens of sample words in every language.
+// It compares the highlighted parts and the snippets of the first results, and the tokens of sample
+// words in every language. With --ranking it also compares the ranked pages and sections, which
+// were the same when the code was ported and differ since Phase 2b changed the ranking on purpose.
+// The queries are the list and some made from the site: titles, titles with a typo, stop words,
+// names in code, searches in one section.
 // It lists the differences and exits with code 1 when there are any.
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -19,7 +21,7 @@ import { loadLanguage, loadSite, parseArgs } from "./site.mjs";
 // The ranking block that Lantern's code was taken from (Sarde commit ba7b63a).
 const PORTED = "187c580e7b63f04601babb9ee3705494a7fdd63fde64cae63ff1c0ef5f92a7d2";
 
-const { positional, flag } = parseArgs(process.argv.slice(2));
+const { positional, flag, has } = parseArgs(process.argv.slice(2));
 const [indexPath, queriesPath] = positional;
 if (!indexPath || !queriesPath || !flag("sarde", "")) throw new Error("usage: node parity.mjs <search-index.json> <queries.json> --sarde=<path to the Sarde repository>");
 
@@ -68,7 +70,7 @@ for (const [query, filters] of cases) {
   t = performance.now();
   const ours = lantern.searchPages(engine, query, site.index, tokenizer, filters);
   lanternMs += performance.now() - t;
-  same(`results of ${name}`, outline(reference), outline(ours));
+  if (has("ranking")) same(`results of ${name}`, outline(reference), outline(ours));
   for (const g of reference.slice(0, 5)) {
     for (const d of [g.page, ...g.sections.slice(0, 3).map((s) => s.doc)]) {
       for (const text of [d.title, d.content]) {

@@ -1,0 +1,40 @@
+// Compares two builds of Lantern on a site: the scores of both, and every query whose first page
+// changed. Both use the stemmers of the current build.
+//
+//   node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]
+//
+// --verbose also lists the queries whose top five changed. Keep a copy of dist/ in .cache/, which
+// git ignores, before changing the ranking.
+import { compareLists, folderUrl, loadLanguage, loadSite, parseArgs, runQueries, scoreLines } from "./site.mjs";
+
+const { positional, flag, has } = parseArgs(process.argv.slice(2));
+const [indexPath, queriesPath] = positional;
+if (!indexPath || !queriesPath || !flag("before", "")) throw new Error("usage: node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]");
+
+const site = loadSite(indexPath, queriesPath);
+const after = new URL("../dist/", import.meta.url);
+const runs = [];
+for (const [name, folder] of [["before", folderUrl(flag("before", ""))], ["after", after]]) {
+  const lantern = await import(new URL("lantern-search.js", folder));
+  const tokenizer = lantern.createTokenizer("en", await loadLanguage(lantern, new URL("stemmers/", after), "en"));
+  const t = performance.now();
+  const engine = lantern.createEngine(tokenizer, site.docs);
+  const buildMs = performance.now() - t;
+  // Once to warm up, so that the build measured first is not the slower one for it.
+  await runQueries(lantern, engine, tokenizer, site);
+  const run = await runQueries(lantern, engine, tokenizer, site);
+  runs.push(run);
+  console.log(`${name}: index build ${buildMs.toFixed(0)} ms; query time median ${run.median.toFixed(1)} ms, slowest ${run.slowest.toFixed(0)} ms, all queries ${run.total.toFixed(0)} ms`);
+  for (const line of scoreLines(run)) console.log(line);
+}
+
+const [a, b] = runs;
+const same = compareLists(site, a, b);
+console.log(`same first page ${same.first}/${same.n}; same top five in the same order ${same.top5}/${same.n}; same full list ${same.all}/${same.n}`);
+const show = (run, query, n) => run.lists[query].slice(0, n).map((url) => `${site.title(url)} (${url})`).join(" | ") || "(nothing)";
+for (const { query } of site.queries) {
+  const first = same.differing.includes(query);
+  if (!first && !(has("verbose") && show(a, query, 5) !== show(b, query, 5))) continue;
+  const n = first ? 3 : 5;
+  console.log(`  "${query}"${first ? "" : " (same first page)"}\n     before: ${show(a, query, n)}\n     after:  ${show(b, query, n)}`);
+}
