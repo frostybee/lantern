@@ -47,10 +47,10 @@ export class PreviewView {
   private link(className: string, url: string): HTMLAnchorElement {
     const href = this.controller.link(url);
     const link = el('a', className);
-    link.href = href;
+    link.href = href || '#';
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      this.options.navigate(href);
+      if (href) this.options.navigate(href);
     });
     return link;
   }

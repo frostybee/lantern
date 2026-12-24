@@ -481,9 +481,11 @@ export class SearchController {
   }
 
   /** The address of a result. With `queryParam`, it carries the query before any `#fragment`, for a
-   * page that highlights what was searched for. */
+   * page that highlights what was searched for. Empty for an address that is not one of a web
+   * page, such as `javascript:`, which would run as code when it is opened. */
   link(url: string): string {
     const { queryParam } = this.settings;
+    if (!isWebAddress(url)) return '';
     if (!url || !queryParam || !this.term) return url;
     const hashAt = url.indexOf('#');
     const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
@@ -491,6 +493,15 @@ export class SearchController {
     if (new RegExp(`[?&]${queryParam}=`).test(base)) return url;
     const join = base.includes('?') ? '&' : '?';
     return `${base}${join}${queryParam}=${encodeURIComponent(this.term)}${hash}`;
+  }
+}
+
+// The base stands for the page, for an address that is relative to it.
+function isWebAddress(url: string): boolean {
+  try {
+    return /^https?:$/.test(new URL(url, 'https://page.invalid/').protocol);
+  } catch {
+    return false;
   }
 }
 

@@ -1,5 +1,5 @@
 // The switches of the demo page. Each one is a link to the page with another parameter, which
-// setup.js applies. A document list on this machine can be given as /@fs/<its absolute path>.
+// setup.js applies. "Your own index" is the file that the LANTERN_DEMO_INDEX variable names.
 const params = new URLSearchParams(location.search);
 
 const french = {
@@ -38,6 +38,8 @@ const french = {
 };
 
 const switches = [
+  ['Made-up site', { src: null }],
+  ['Your own index', { src: '/fixtures/own.json' }],
   ['Light', { theme: null }],
   ['Dark', { theme: 'dark' }],
   ['Left to right', { dir: null }],
@@ -71,10 +73,4 @@ for (const [label, changes] of switches) {
   list.append(item);
 }
 
-const source = document.getElementById('src');
-source.value = params.get('src') ?? '/fixtures/site.json';
-document.getElementById('source').addEventListener('submit', (event) => {
-  event.preventDefault();
-  location.href = address({ src: source.value || null });
-});
 document.getElementById('blocks').href = `blocks.html${location.search}`;

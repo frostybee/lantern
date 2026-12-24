@@ -339,6 +339,21 @@ describe('for the views', () => {
     expect(controller.link('')).toBe('');
   });
 
+  test('only an address of a web page is a link', async () => {
+    const { controller } = setup([
+      { id: '1', url: 'javascript:alert(1)', title: 'Install', content: 'Install it.' },
+    ]);
+    await search(controller, 'install');
+    controller.select(0);
+    expect(controller.activate()).toBeFalsy();
+    for (const url of ['JavaScript:alert(1)', ' java\nscript:alert(1)', 'data:text/html,x']) {
+      expect(controller.link(url)).toBe('');
+    }
+    for (const url of ['/a/#b', '../a/', '#b', 'https://example.com/a/', '//example.com/a/']) {
+      expect(controller.link(url)).toBe(url);
+    }
+  });
+
   test('gives the parts to highlight, and counts them for a page and its sections', async () => {
     const { controller } = setup();
     await search(controller, 'install');
