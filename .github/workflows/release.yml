@@ -1,0 +1,42 @@
+name: Release
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+
+# One release run at a time, so that two pushes cannot publish the same version twice.
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release:
+    name: Release
+    if: ${{ github.repository_owner == 'frostybee' }}
+    runs-on: ubuntu-latest
+    permissions:
+      # The release pull request, the git tags and the GitHub releases.
+      contents: write
+      pull-requests: write
+      # npm trusted publishing (OIDC): the job proves to npm which workflow it is, and no npm
+      # token is stored. The package's trusted publisher on npmjs.com names this file.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Installs pnpm and Node.js from devEngines in package.json, then runs pnpm install.
+      # No cache here: a job that publishes does not restore files that another run saved.
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          require-lockfile: true
+
+      # With changesets on main, this opens or updates the release pull request. Without any, it
+      # publishes the packages whose version is not on npm yet, and tags them.
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        with:
+          version-script: pnpm run ci-version
+          publish-script: pnpm run ci-publish
+          commit-message: '[ci] release'
+          pr-title: '[ci] release'
