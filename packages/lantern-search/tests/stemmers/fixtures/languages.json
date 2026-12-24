@@ -1,0 +1,298 @@
+[
+  {
+    "code": "ar",
+    "language": "arabic",
+    "stemmer": "snowball:arabic",
+    "vocabulary": 9196214,
+    "sample": "stop-word source",
+    "stopwords": 480
+  },
+  {
+    "code": "bg",
+    "language": "bulgarian",
+    "stemmer": "orama:bulgarian",
+    "vocabulary": 0,
+    "sample": "none",
+    "stopwords": 259
+  },
+  {
+    "code": "ca",
+    "language": "catalan",
+    "stemmer": "snowball:catalan",
+    "vocabulary": 48897,
+    "sample": "stop-word source",
+    "stopwords": 278
+  },
+  {
+    "code": "cs",
+    "language": "czech",
+    "stemmer": "snowball:czech",
+    "vocabulary": 58137,
+    "sample": "stop-word source",
+    "stopwords": 423
+  },
+  {
+    "code": "da",
+    "language": "danish",
+    "stemmer": "snowball:danish",
+    "vocabulary": 23868,
+    "sample": "snowball-data",
+    "stopwords": 94
+  },
+  {
+    "code": "de",
+    "language": "german",
+    "stemmer": "snowball:german",
+    "vocabulary": 35053,
+    "sample": "snowball-data",
+    "stopwords": 231
+  },
+  {
+    "code": "el",
+    "language": "greek",
+    "stemmer": "snowball:greek",
+    "vocabulary": 90727,
+    "sample": "stop-word source",
+    "stopwords": 75
+  },
+  {
+    "code": "en",
+    "language": "english",
+    "stemmer": "snowball:english",
+    "vocabulary": 42649,
+    "sample": "snowball-data",
+    "stopwords": 180
+  },
+  {
+    "code": "eo",
+    "language": "esperanto",
+    "stemmer": "snowball:esperanto",
+    "vocabulary": 84456,
+    "sample": "stop-word source",
+    "stopwords": 173
+  },
+  {
+    "code": "es",
+    "language": "spanish",
+    "stemmer": "snowball:spanish",
+    "vocabulary": 28378,
+    "sample": "snowball-data",
+    "stopwords": 577
+  },
+  {
+    "code": "et",
+    "language": "estonian",
+    "stemmer": "snowball:estonian",
+    "vocabulary": 57537,
+    "sample": "stop-word source",
+    "stopwords": 35
+  },
+  {
+    "code": "eu",
+    "language": "basque",
+    "stemmer": "snowball:basque",
+    "vocabulary": 21386,
+    "sample": "stop-word source",
+    "stopwords": 98
+  },
+  {
+    "code": "fa",
+    "language": "persian",
+    "stemmer": "snowball:persian",
+    "vocabulary": 104268,
+    "sample": "stop-word source",
+    "stopwords": 0
+  },
+  {
+    "code": "fi",
+    "language": "finnish",
+    "stemmer": "snowball:finnish",
+    "vocabulary": 84399,
+    "sample": "stop-word source",
+    "stopwords": 235
+  },
+  {
+    "code": "fr",
+    "language": "french",
+    "stemmer": "snowball:french",
+    "vocabulary": 21653,
+    "sample": "stop-word source",
+    "stopwords": 165
+  },
+  {
+    "code": "ga",
+    "language": "irish",
+    "stemmer": "snowball:irish",
+    "vocabulary": 186280,
+    "sample": "snowball-data",
+    "stopwords": 109
+  },
+  {
+    "code": "hi",
+    "language": "indian",
+    "stemmer": "snowball:hindi",
+    "vocabulary": 65118,
+    "sample": "stop-word source",
+    "stopwords": 163
+  },
+  {
+    "code": "hu",
+    "language": "hungarian",
+    "stemmer": "snowball:hungarian",
+    "vocabulary": 29881,
+    "sample": "snowball-data",
+    "stopwords": 781
+  },
+  {
+    "code": "hy",
+    "language": "armenian",
+    "stemmer": "snowball:armenian",
+    "vocabulary": 101780,
+    "sample": "stop-word source",
+    "stopwords": 45
+  },
+  {
+    "code": "id",
+    "language": "indonesian",
+    "stemmer": "snowball:indonesian",
+    "vocabulary": 64586,
+    "sample": "stop-word source",
+    "stopwords": 355
+  },
+  {
+    "code": "it",
+    "language": "italian",
+    "stemmer": "snowball:italian",
+    "vocabulary": 37426,
+    "sample": "stop-word source",
+    "stopwords": 279
+  },
+  {
+    "code": "lt",
+    "language": "lithuanian",
+    "stemmer": "snowball:lithuanian",
+    "vocabulary": 86109,
+    "sample": "stop-word source",
+    "stopwords": 507
+  },
+  {
+    "code": "ne",
+    "language": "nepali",
+    "stemmer": "snowball:nepali",
+    "vocabulary": 4000,
+    "sample": "snowball-data",
+    "stopwords": 280
+  },
+  {
+    "code": "nl",
+    "language": "dutch",
+    "stemmer": "snowball:dutch",
+    "vocabulary": 45670,
+    "sample": "snowball-data",
+    "stopwords": 101
+  },
+  {
+    "code": "no",
+    "language": "norwegian",
+    "stemmer": "snowball:norwegian",
+    "vocabulary": 20913,
+    "sample": "snowball-data",
+    "stopwords": 176
+  },
+  {
+    "code": "pl",
+    "language": "polish",
+    "stemmer": "snowball:polish",
+    "vocabulary": 62576,
+    "sample": "stop-word source",
+    "stopwords": 329
+  },
+  {
+    "code": "pt",
+    "language": "portuguese",
+    "stemmer": "snowball:portuguese",
+    "vocabulary": 32016,
+    "sample": "snowball-data",
+    "stopwords": 203
+  },
+  {
+    "code": "ro",
+    "language": "romanian",
+    "stemmer": "snowball:romanian",
+    "vocabulary": 87642,
+    "sample": "snowball-data",
+    "stopwords": 282
+  },
+  {
+    "code": "ru",
+    "language": "russian",
+    "stemmer": "snowball:russian",
+    "vocabulary": 49785,
+    "sample": "snowball-data",
+    "stopwords": 159
+  },
+  {
+    "code": "sa",
+    "language": "sanskrit",
+    "stemmer": "orama:sanskrit",
+    "vocabulary": 0,
+    "sample": "none",
+    "stopwords": 32
+  },
+  {
+    "code": "sr",
+    "language": "serbian",
+    "stemmer": "snowball:serbian",
+    "vocabulary": 29996,
+    "sample": "stop-word source",
+    "stopwords": 133
+  },
+  {
+    "code": "st",
+    "language": "sesotho",
+    "stemmer": "snowball:sesotho",
+    "vocabulary": 9848,
+    "sample": "stop-word source",
+    "stopwords": 31
+  },
+  {
+    "code": "sv",
+    "language": "swedish",
+    "stemmer": "snowball:swedish",
+    "vocabulary": 30738,
+    "sample": "snowball-data",
+    "stopwords": 114
+  },
+  {
+    "code": "ta",
+    "language": "tamil",
+    "stemmer": "snowball:tamil",
+    "vocabulary": 443271,
+    "sample": "stop-word source",
+    "stopwords": 125
+  },
+  {
+    "code": "tr",
+    "language": "turkish",
+    "stemmer": "snowball:turkish",
+    "vocabulary": 96325,
+    "sample": "snowball-data",
+    "stopwords": 279
+  },
+  {
+    "code": "uk",
+    "language": "ukrainian",
+    "stemmer": "snowball:ukrainian",
+    "vocabulary": 58021,
+    "sample": "stop-word source",
+    "stopwords": 28
+  },
+  {
+    "code": "yi",
+    "language": "yiddish",
+    "stemmer": "snowball:yiddish",
+    "vocabulary": 99996,
+    "sample": "none",
+    "stopwords": 0
+  }
+]

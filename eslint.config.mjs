@@ -13,6 +13,10 @@ export default tseslint.config(
       'my-docs/',
       // A built bundle, kept as the fixed reference the bench compares against.
       'packages/lantern-search/bench/reference/',
+      // Written by scripts/stemmers/generate.mjs: Snowball's generated code and thin wrappers.
+      'packages/lantern-search/src/stemmers/',
+      // Downloaded sources.
+      'packages/lantern-search/.cache/',
     ],
   },
 

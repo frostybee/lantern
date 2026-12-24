@@ -12,3 +12,10 @@ my-docs/
 
 # Recorded data: query lists and the reference bundle the bench compares against.
 packages/lantern-search/bench/
+
+# Written by scripts/stemmers/generate.mjs and record-sarde.mjs, and downloaded sources.
+packages/lantern-search/src/stemmers/
+packages/lantern-search/tests/stemmers/samples/
+packages/lantern-search/tests/stemmers/fixtures/
+packages/lantern-search/scripts/stemmers/sources.lock.json
+packages/lantern-search/.cache/

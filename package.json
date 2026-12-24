@@ -26,6 +26,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -F lantern-search test",
     "bench": "pnpm -F lantern-search bench",
+    "stemmers:generate": "pnpm -F lantern-search stemmers:generate",
     "ci-version": "changeset version && pnpm install --no-frozen-lockfile",
     "ci-publish": "changeset publish"
   },

@@ -9,10 +9,12 @@
 
 Lantern's index started as a copy of MiniSearch 7.2.0. Until the index is changed on purpose, the "Lantern index" row must report the same full list as "MiniSearch" for every query.
 
+`compare-stemmers.mjs` keeps the engine fixed and changes the stemmer modules: Sarde's own against Lantern's in `dist/stemmers/`. For English it also runs Lantern's stemmer without Sarde's `consistentStem` wrapper. It prints the benchmark score of each run and every query whose first page changed.
+
 ## Requirements
 
 - A checkout of the Sarde repository. The script reads the ranking code, Orama and the stemmers from its `internal/plugin/search_assets/` folder. This requirement ends when that code moves to Lantern in Phase 2a of the roadmap.
-- A built `dist/lantern-index.js`. Run `pnpm build` first.
+- A build: `dist/lantern-index.js` and `dist/stemmers/`. Run `pnpm build` first.
 - A `search-index.<lang>.json` file from a built Sarde site.
 
 ## Run a comparison
@@ -25,9 +27,19 @@ node bench/compare-engines.mjs <search-index.json> <queries.json> --sarde=<path 
 
 `<queries.json>` is a list of query strings, or a list of `{ query, expect, set }` objects as in sarde-benchmark's `score/queries.json`. With the second form the script also reports how often an expected page comes first or in the top five.
 
+`--stemmers=<dir>` uses the stemmer modules of another folder, such as `dist/stemmers`. Without it, Sarde's own are used.
+
 `--base` is put before the expected URLs. Without it, the script takes the shortest page URL in the index. `--verbose` lists every query whose first page differs, not only the first 12.
 
-The script prints to the terminal and writes no files.
+Compare stemmers with the same positional arguments:
+
+```sh
+node bench/compare-stemmers.mjs <search-index.json> <queries.json> --sarde=<path to Sarde> [--engine=orama|minisearch] [--stemmers=<dir>] [--lang=en] [--verbose]
+```
+
+`--engine` is `orama` by default, the engine Sarde ships. `--stemmers` is the folder compared with Sarde's, `dist/stemmers` by default.
+
+Both scripts print to the terminal and write no files.
 
 ## Query lists
 
@@ -39,5 +51,6 @@ The script prints to the terminal and writes no files.
 
 ## Files
 
+- `sarde-runtime.mjs` holds what both scripts share: loading Sarde's ranking code, a stemmer module, a site's index and a query list, and running the queries.
 - `compare-engines.mjs` and `minisearch-engine.mjs` began as Sarde's `internal/plugin/testdata/search/trial/` files. `minisearch-engine.mjs` puts a MiniSearch-compatible index behind the engine interface of Sarde's `static-search.js`.
 - `reference/minisearch-7.2.0.js` is MiniSearch 7.2.0 built without changes. Do not edit or rebuild it: it is the fixed point the index is compared with.
