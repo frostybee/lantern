@@ -52,6 +52,17 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
 
+  // Which way the parts of the library may import. The tokenizer stands alone, so that a site build
+  // could run it, and the display code does not depend on the ranking.
+  {
+    files: ['packages/lantern-search/src/tokenizer/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['../*'] }] },
+  },
+  {
+    files: ['packages/lantern-search/src/display/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['**/ranking/*', '**/engine'] }] },
+  },
+
   // The index is MiniSearch's code, copied without hand edits so that its behaviour stays what its
   // own tests pin. These are the rules it fails as copied. Turn one back on when the code it flags
   // is changed anyway.

@@ -2,7 +2,8 @@
 //
 //   node scripts/build.mjs
 //
-// The index: dist/lantern-index.js, and a minified copy, which is the file whose size is recorded.
+// The library: dist/lantern-search.js, and a minified copy, which is the file whose size is recorded.
+// The index alone, dist/lantern-index.js, is for bench/compare-engines.mjs.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
 import { readFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ const path = (relative) => fileURLToPath(new URL(relative, root));
 
 // Output name, without extension, to source file.
 const entryPoints = {
+  'lantern-search': 'src/search.ts',
   'lantern-index': 'src/index/index.ts',
 };
 

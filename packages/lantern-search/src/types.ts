@@ -1,0 +1,92 @@
+// The types shared by the engine, the ranking and the consumers.
+export type { LanguageData, Matcher, Tokenizer, WordSpan } from './tokenizer/tokenizer';
+
+/** A document of a site: a page, or one heading of a page with the text under it. */
+export interface SearchDocument {
+  id: string;
+  /** For a heading, the URL of its page followed by `#` and its anchor. */
+  url: string;
+  title: string;
+  content?: string;
+  description?: string;
+  section?: string;
+  tags?: string[];
+  version?: string;
+  breadcrumb?: string;
+  kind?: 'page' | 'heading';
+  anchor?: string;
+}
+
+/** The page of a group. It has no id when the index holds only headings of that page. */
+export type PageInfo = Omit<SearchDocument, 'id'> & { id?: string };
+
+/** The documents of a site, as the ranking reads them. */
+export interface SiteIndex {
+  /** The page documents, by URL. */
+  pages: Record<string, SearchDocument>;
+  headings: SearchDocument[];
+}
+
+/** What a search is limited to. */
+export interface Filters {
+  version?: string | undefined;
+  section?: string | undefined;
+}
+
+/** A document that matches a query. */
+export interface Hit {
+  document: SearchDocument;
+  score: number;
+  /** The tokens of the query that the document matched. */
+  terms: string[];
+}
+
+export interface SearchHow {
+  /** "any" (the default) for documents with one of the query words, "all" for every one. */
+  words?: 'any' | 'all';
+  /** Whole words only. Otherwise a document word that begins with a query word matches too. */
+  whole?: boolean;
+  /** 1 to also match a word one letter away. */
+  typos?: 0 | 1;
+  filters?: Filters | undefined;
+}
+
+/** What the ranking searches through. Hits are given best first. */
+export interface Engine {
+  search(query: string, how?: SearchHow): Hit[];
+}
+
+/** A matching section of a page. */
+export interface Section {
+  doc: SearchDocument;
+  score: number;
+  order: number;
+  /** The query words it holds, one bit each, and how many. Set for a query of several words. */
+  mask: number;
+  words: number;
+  /** How close together it has the query words, from 0 to 3 (see wordsClose). */
+  near: number;
+}
+
+/** A page found by a query, with its matching sections. */
+export interface PageGroup {
+  url: string;
+  page: PageInfo;
+  /** The page's own document matched, not only its sections. */
+  pageMatched: boolean;
+  sections: Section[];
+  score: number;
+  best: number;
+  pageScore: number;
+  sum: number;
+  order: number;
+  /** For a query of several words: the words its page holds, those of its own document as bits, and
+   * the most that one of its documents holds. */
+  words: number;
+  mask: number;
+  together: number;
+  /** The closeness of the document that has the query words closest (see wordsClose). */
+  near: number;
+  /** Found only by allowing a typo. */
+  fuzzy?: boolean;
+}

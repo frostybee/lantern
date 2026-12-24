@@ -1,0 +1,91 @@
+// From the runtime tests of Sarde (internal/plugin/testdata/search/runtime.test.mjs), assertions
+// unchanged.
+import assert from 'node:assert/strict';
+import { bestWindow, snippetWindows } from '../../src/display/snippet';
+import { matchSpans } from '../../src/display/spans';
+import { marked, tokenizerFor } from './site';
+
+test('results highlight each word of the query', async () => {
+  const en = await tokenizerFor('en');
+  const cases: [string, string, string][] = [
+    [
+      'It is a separate type, and null is the only value of that type.',
+      'separate type',
+      'It is a [separate type], and null is the only value of that [type].',
+    ],
+    [
+      'Two values separated by a comma: the type name.',
+      'separate type',
+      'Two values [separated] by a comma: the [type] name.',
+    ],
+    ['A typed property and its types.', 'type', 'A [typed] property and its [types].'],
+    ['Stays separate.', 'sep', 'Stays [separate].'],
+    ['The prototype chain.', 'type', 'The proto[type] chain.'],
+    // Stop words of the query are not highlighted, unless it has no other word.
+    ['Not a function of the loop.', 'is not a function', 'Not a [function] of the loop.'],
+    ['Use for of here.', 'for of', 'Use [for of] here.'],
+    // A name is highlighted as written, not word by word.
+    [
+      'Call var_dump($x), then dump the variable.',
+      'var_dump',
+      'Call [var_dump]($x), then dump the variable.',
+    ],
+    [
+      'Call var_dump($x) to see its type.',
+      'var_dump type',
+      'Call [var_dump]($x) to see its [type].',
+    ],
+    [
+      'Put declare(strict_types=1); first.',
+      'strict types',
+      'Put declare([strict_types]=1); first.',
+    ],
+    ['Nothing here.', 'separate type', 'Nothing here.'],
+  ];
+  for (const [text, query, want] of cases)
+    assert.equal(marked(text, query, en), want, `query "${query}"`);
+
+  const fr = await tokenizerFor('fr');
+  assert.equal(
+    marked('La sécurité des données.', 'securite donnee', fr),
+    'La [sécurité] des [données].',
+  );
+  const zh = await tokenizerFor('zh');
+  assert.equal(marked('静态网站生成器', '网站', zh), '静态[网站]生成器');
+  // Without a tokenizer, the query is found as typed.
+  assert.equal(marked('One Type, two types.', 'type', null), 'One [Type], two [type]s.');
+});
+
+test('a snippet is taken where the most words of the query are, closest together', async () => {
+  const en = await tokenizerFor('en');
+  const filler = 'Nothing to see in this sentence at all. '.repeat(5);
+  const text = `Every value has a type. ${filler}Each echo is separated by a comma, and much later comes a type. ${filler}It is a separate type.`;
+  const spans = matchSpans(text, 'separate type', en);
+  const win = bestWindow(spans, 120)!;
+  assert.equal(text.slice(win.start, win.end), 'separate type');
+  // One word: the first place it is found.
+  const first = bestWindow(matchSpans(text, 'type', en), 120)!;
+  assert.equal(first.start, text.indexOf('type'));
+  assert.equal(bestWindow(matchSpans(text, 'zebra', en), 120), null);
+});
+
+test('a snippet quotes each place when the words of the query are far apart', async () => {
+  const en = await tokenizerFor('en');
+  const filler = 'Nothing to see in this sentence at all. '.repeat(6);
+  const text = `The result of this script is printed. ${filler}Each value has a type.`;
+  const spans = matchSpans(text, 'result type', en);
+  const windows = snippetWindows(spans, text.length, 120);
+  assert.equal(windows.length, 2);
+  assert.match(text.slice(windows[0].start, windows[0].end), /result/);
+  assert.match(text.slice(windows[1].start, windows[1].end), /type/);
+  assert.ok(windows.every((w) => w.end - w.start <= 60));
+
+  // Close enough: one place shows both words.
+  const near = '10 divided by 4 is not a whole number, so the result is a float type.';
+  assert.equal(snippetWindows(matchSpans(near, 'result type', en), near.length, 120).length, 1);
+  // One word: one place, the first.
+  const one = snippetWindows(matchSpans(text, 'type', en), text.length, 120);
+  assert.equal(one.length, 1);
+  assert.ok(one[0].start <= text.indexOf('type') && one[0].end >= text.indexOf('type') + 4);
+  assert.deepEqual(snippetWindows(matchSpans(text, 'zebra', en), text.length, 120), []);
+});
