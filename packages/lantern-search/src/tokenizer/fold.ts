@@ -27,6 +27,35 @@ export const MARKS = /\p{M}/gu;
 export const UNSPACED =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
+// A stretch of text in those scripts, with its marks. Script_Extensions keeps
+// the characters several of them share inside it, such as the long vowel
+// mark of katakana.
+export const UNSPACED_RUN =
+  /(?:[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}]\p{M}*)+/gu;
+
+// Full-width digits and letters and half-width kana: characters that exist
+// in a second width.
+export const WIDTH_FORMS = /[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff66-\uff9f]+/g;
+
+// What lower-casing makes of the Turkish dotted capital I: an "i" and a
+// combining dot.
+const DOTTED_I = /i\u0307/g;
+
+// normalizeText gives text in lower case and in one form, so that a word
+// is the same string however it was typed or stored: characters of another
+// width become the usual ones, and a letter followed by its combining
+// accents becomes the single character (NFC). The result can differ in
+// length from text.
+export function normalizeText(text: string): string {
+  return text
+    .replace(WIDTH_FORMS, function (run: string) {
+      return run.normalize('NFKC');
+    })
+    .toLowerCase()
+    .replace(DOTTED_I, 'i')
+    .normalize('NFC');
+}
+
 // Latin letters that Unicode does not decompose into a letter and an accent.
 export const UNDECOMPOSED: Record<string, string> = {
   '\u0142': 'l',

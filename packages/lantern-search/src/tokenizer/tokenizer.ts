@@ -7,8 +7,10 @@ import {
   NAME_EDGES,
   SPAN_WORD,
   UNSPACED,
+  UNSPACED_RUN,
   WORD_BREAK,
   foldAccents,
+  normalizeText,
 } from './fold';
 
 /** The stemmer and the stop words of a language: what a module of src/stemmers/ exports. */
@@ -24,10 +26,49 @@ export interface WordSpan {
   word: string;
 }
 
-/** A name in a query, such as "var_dump", with its bit. */
+/** A name in a query, such as "var_dump", with its bit. `parts` has its words without accents and
+ * `seps` what is written between them. */
 export interface QueryName {
   name: string;
   bit: number;
+  parts: string[];
+  seps: string[];
+}
+
+interface Run {
+  text: string;
+  at: number;
+  unspaced: boolean;
+}
+
+// runs cuts text into its stretches in a script written without spaces and
+// the stretches between them, in order, each with its offset in text.
+function runs(text: string): Run[] {
+  const out: Run[] = [];
+  const re = new RegExp(UNSPACED_RUN.source, 'gu');
+  let last = 0;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index), at: last, unspaced: false });
+    out.push({ text: m[0], at: m.index, unspaced: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), at: last, unspaced: false });
+  return out;
+}
+
+// wordSegmenter gives the Intl.Segmenter of a language, that of the default
+// locale when the tag is rejected, and null where there is none: words are
+// then split on spaces and punctuation alone.
+function wordSegmenter(lang: string): Intl.Segmenter | null {
+  for (const tag of [lang.replace(/_/g, '-') || undefined, undefined]) {
+    try {
+      return new Intl.Segmenter(tag, { granularity: 'word' });
+    } catch {
+      // The next one is tried.
+    }
+  }
+  return null;
 }
 
 interface QueryWord {
@@ -68,41 +109,53 @@ export interface Tokenizer {
 export function createTokenizer(lang: string, language: LanguageData = {}): Tokenizer {
   const stemmer = language.stemmer;
   const stopwords = new Set(language.stopwords || []);
+  // The stop words that have an accent, as they are typed without it.
+  const foldedStops = new Set<string>();
+  stopwords.forEach(function (word) {
+    const folded = foldAccents(word);
+    if (folded !== word && !stopwords.has(folded)) foldedStops.add(folded);
+  });
   const formsCache = new Map<string, string[]>();
   const foldCache = new Map<string, string>();
-  let segmenter: Intl.Segmenter | null = null;
-  try {
-    segmenter = new Intl.Segmenter(lang || undefined, { granularity: 'word' });
-  } catch {
-    // No Intl.Segmenter, or a language tag it rejects: words are split on
-    // spaces and punctuation alone.
+  const segmenter = wordSegmenter(lang);
+
+  // segments gives the words Intl.Segmenter finds in a stretch of text in
+  // an unspaced script, each with its offset in it.
+  function segments(text: string): { text: string; at: number }[] {
+    const out: { text: string; at: number }[] = [];
+    const it = segmenter!.segment(text)[Symbol.iterator]();
+    for (let step = it.next(); !step.done; step = it.next()) {
+      if (step.value.isWordLike) out.push({ text: step.value.segment, at: step.value.index });
+    }
+    return out;
   }
 
   // split returns the lower-case words of text, in order. names says what
   // a name made of several words, such as "var_dump", gives: "parts" its
   // words, "both" its words and then the name, "whole" the name alone.
+  // Only the stretches in an unspaced script go to Intl.Segmenter, which
+  // would break a name next to them at its hyphens.
   function split(text: string, names: 'parts' | 'both' | 'whole'): string[] {
-    const lower = text.toLowerCase().replace(MIDDLE_DOT, '$1');
-    let parts = [lower];
-    if (segmenter && UNSPACED.test(lower)) {
-      parts = [];
-      const it = segmenter.segment(lower)[Symbol.iterator]();
-      for (let step = it.next(); !step.done; step = it.next()) {
-        if (step.value.isWordLike) parts.push(step.value.segment);
-      }
-    }
+    const lower = normalizeText(text).replace(MIDDLE_DOT, '$1');
     const words: string[] = [];
-    parts.forEach(function (part) {
-      part.split(NAME_BREAK).forEach(function (name) {
-        name = name.replace(NAME_EDGES, '');
-        if (!name) return;
-        const inName = name.split(WORD_BREAK).filter(Boolean);
-        const isName = inName.length > 1;
-        if (!isName || names !== 'whole')
-          inName.forEach(function (word) {
-            words.push(word);
-          });
-        if (isName && names !== 'parts') words.push(name);
+    function add(name: string): void {
+      name = name.replace(NAME_EDGES, '');
+      if (!name) return;
+      const inName = name.split(WORD_BREAK).filter(Boolean);
+      const isName = inName.length > 1;
+      if (!isName || names !== 'whole')
+        inName.forEach(function (word) {
+          words.push(word);
+        });
+      if (isName && names !== 'parts') words.push(name);
+    }
+    lower.split(NAME_BREAK).forEach(function (piece) {
+      if (!segmenter || !UNSPACED.test(piece)) return add(piece);
+      runs(piece).forEach(function (run) {
+        if (!run.unspaced) return add(run.text);
+        segments(run.text).forEach(function (seg) {
+          add(seg.text);
+        });
       });
     });
     return words;
@@ -130,54 +183,64 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
     return f;
   }
 
-  // spans returns the words of text in order, each in lower case with its
-  // place in text: start is the offset of its first character and end the
-  // offset after its last. It splits a name into its words, as split does
-  // with "parts".
+  // spans returns the words of text in order, each in the form split gives
+  // it, with its place in text: start is the offset of its first character
+  // and end the offset after its last. It splits a name into its words, as
+  // split does with "parts".
   function spans(text: string): WordSpan[] {
     const out: WordSpan[] = [];
+    function add(raw: string, at: number): void {
+      out.push({
+        start: at,
+        end: at + raw.length,
+        word: normalizeText(raw).replace(MIDDLE_DOT, '$1'),
+      });
+    }
     const re = new RegExp(SPAN_WORD.source, 'gu');
     let m;
     while ((m = re.exec(text)) !== null) {
       const raw = m[0],
         at = m.index;
-      if (segmenter && UNSPACED.test(raw)) {
-        const it = segmenter.segment(raw)[Symbol.iterator]();
-        for (let step = it.next(); !step.done; step = it.next()) {
-          const seg = step.value;
-          if (!seg.isWordLike) continue;
-          out.push({
-            start: at + seg.index,
-            end: at + seg.index + seg.segment.length,
-            word: seg.segment.toLowerCase(),
-          });
-        }
-      } else {
-        out.push({
-          start: at,
-          end: at + raw.length,
-          word: raw.toLowerCase().replace(MIDDLE_DOT, '$1'),
-        });
+      if (!segmenter || !UNSPACED.test(raw)) {
+        add(raw, at);
+        continue;
       }
+      runs(raw).forEach(function (run) {
+        if (!run.unspaced) return add(run.text, at + run.at);
+        segments(run.text).forEach(function (seg) {
+          add(seg.text, at + run.at + seg.at);
+        });
+      });
     }
     return out;
   }
 
-  // queryWords gives the words of a query that say what it is about, each
-  // with its forms: a name stays whole, stop words are left out, and so is
-  // a single letter next to longer words, which begins too many words to
-  // tell pages apart. A word given twice counts once. With orStops, a
-  // query made only of stop words gives those.
-  function queryWords(query: string, orStops: boolean): QueryWord[] {
+  // queryKept gives the words of a query that say what it is about: a
+  // name stays whole and stop words are left out. So is a stop word typed
+  // without its accent, which the index does not hold with it, and a single
+  // letter, which begins too many words to tell pages apart, each when
+  // other words remain. With orStops, a query made only of stop words
+  // gives those.
+  function queryKept(query: string, orStops: boolean): string[] {
     let words = split(query || '', 'whole');
     const kept = words.filter(function (word) {
       return !stopwords.has(word);
     });
     if (kept.length || !orStops) words = kept;
+    const meant = words.filter(function (word) {
+      return !foldedStops.has(word);
+    });
+    if (meant.length) words = meant;
     const longer = words.filter(function (word) {
       return Array.from(word).length > 1 || /\p{N}/u.test(word) || UNSPACED.test(word);
     });
-    if (longer.length) words = longer;
+    return longer.length ? longer : words;
+  }
+
+  // queryWords gives the words of queryKept, each with its forms. A word
+  // given twice counts once.
+  function queryWords(query: string, orStops: boolean): QueryWord[] {
+    const words = queryKept(query, orStops);
     const out: QueryWord[] = [];
     const seen = new Set<string>();
     words.forEach(function (word) {
@@ -191,7 +254,8 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
 
   function tokenize(text: string, forQuery: boolean): string[] {
     const tokens = new Set<string>();
-    split(text, forQuery ? 'whole' : 'both').forEach(function (word) {
+    const words = forQuery ? queryKept(text, false) : split(text, 'both');
+    words.forEach(function (word) {
       if (stopwords.has(word)) return;
       forms(word).forEach(function (form) {
         tokens.add(form);
@@ -205,7 +269,8 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
     // searched by when forQuery is true: the forms of its words, each once,
     // without the stop words. A name in a text gives its words and itself;
     // in a query it stands for itself alone, so that "max_content_length"
-    // does not bring every page that says "content".
+    // does not bring every page that says "content". A query is searched
+    // by the words of queryKept, which the ranking counts too.
     tokenize: tokenize,
     // words gives the first form of every word of text, in order, stop
     // words included: the words a title and a query are compared by.
@@ -233,7 +298,8 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
     // matches the accented word. The query words are those of terms, or
     // its stop words when the query has nothing else. A name in the query,
     // such as "var_dump", is not matched word by word: the function's
-    // names lists each with its bit, to be looked for as written. Its all
+    // names lists each with its bit, to be looked for as written, and with
+    // its words, to be looked for without their accents. Its all
     // has the bits of every query word, and its stopsOnly says that the
     // query has only stop words.
     matcher: function (query) {
@@ -242,7 +308,13 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
       const names: QueryName[] = [];
       words.forEach(function (q, i) {
         const bit = 1 << Math.min(i, 30);
-        if (WORD_BREAK.test(q.word)) names.push({ name: q.word, bit: bit });
+        if (WORD_BREAK.test(q.word))
+          names.push({
+            name: q.word,
+            bit: bit,
+            parts: q.word.split(WORD_BREAK).map(foldAccents),
+            seps: q.word.match(new RegExp(WORD_BREAK.source, 'gu')) || [],
+          });
         else single.push({ forms: q.forms, bit: bit });
       });
       const known = new Map<string, number>();

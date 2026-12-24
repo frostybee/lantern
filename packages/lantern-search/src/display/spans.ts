@@ -1,4 +1,5 @@
-import type { Tokenizer } from '../tokenizer/tokenizer';
+import { foldAccents } from '../tokenizer/fold';
+import type { QueryName, Tokenizer, WordSpan } from '../tokenizer/tokenizer';
 import { phrasePattern } from './phrase';
 
 /** A part of a text to highlight, with one bit in mask for each query word it shows. */
@@ -27,7 +28,7 @@ export function countBits(mask: number): number {
 // and without overlaps, each as { start, end, mask }, where mask has one
 // bit for each query word the part shows (see the tokenizer's matcher). A
 // part is a word of the text that matches a query word, a name of the
-// query as written, or the query as typed: a query of several words where
+// query as written or with other accents, or the query as typed: a query of several words where
 // phrasePattern finds it, which sets the part's phrase, and a query of one
 // word wherever it is, also inside a longer word. The query as typed shows
 // every query word. Parts that touch, or that only
@@ -52,6 +53,21 @@ export function matchSpans(
       found.push({ start: m.index, end: m.index + m[0].length, mask: mask });
     }
   }
+  // named finds a name of the query the way the index does: its words
+  // without their accents, the last one also as the beginning of a longer
+  // word, with the same characters between them.
+  function named(words: WordSpan[], name: QueryName): void {
+    const last = name.parts.length - 1;
+    for (let i = 0; i + last < words.length; i++) {
+      let j = 0;
+      for (; j <= last; j++) {
+        const word = foldAccents(words[i + j].word);
+        if (j < last ? word !== name.parts[j] : !word.startsWith(name.parts[j])) break;
+        if (j && source.slice(words[i + j - 1].end, words[i + j].start) !== name.seps[j - 1]) break;
+      }
+      if (j > last) found.push({ start: words[i].start, end: words[i + last].end, mask: name.bit });
+    }
+  }
   const typed = query.trim();
   const phrase = phrasePattern(typed);
   let all = 1;
@@ -61,12 +77,14 @@ export function matchSpans(
     // Several stop words, such as "it is", are highlighted where they are
     // together, not each "it" and each "is" of the text.
     if (!(phrase && matches.stopsOnly)) {
-      tokenizer.spans(text).forEach(function (s) {
+      const words = tokenizer.spans(text);
+      words.forEach(function (s) {
         const mask = matches(s.word);
         if (mask) found.push({ start: s.start, end: s.end, mask: mask });
       });
       matches.names.forEach(function (n) {
         literal(n.name, n.bit);
+        named(words, n);
       });
     }
   }
