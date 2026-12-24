@@ -1,0 +1,30 @@
+{
+  "name": "lantern-search",
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "Client-side search for documentation sites.",
+  "author": "frostybee",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bench": "node bench/compare-engines.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "fast-check": "^3.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "homepage": "https://github.com/frostybee/lantern",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/frostybee/lantern.git",
+    "directory": "packages/lantern-search"
+  },
+  "bugs": "https://github.com/frostybee/lantern/issues"
+}

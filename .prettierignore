@@ -1,0 +1,14 @@
+# Generated files
+pnpm-lock.yaml
+dist/
+test-results/
+playwright-report/
+
+# Prose is written by hand.
+*.md
+
+# Local notes, not tracked in git.
+my-docs/
+
+# Recorded data: query lists and the reference bundle the bench compares against.
+packages/lantern-search/bench/
