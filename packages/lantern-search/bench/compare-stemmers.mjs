@@ -19,7 +19,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { createMiniSearchEngine } from "./minisearch-engine.mjs";
-import { compareLists, folderUrl, loadLanguage, loadSardeRuntime, loadSite, parseArgs, runQueries, scoreLines } from "./sarde-runtime.mjs";
+import { loadSardeRuntime } from "./sarde-runtime.mjs";
+import { compareLists, folderUrl, loadLanguage, loadSite, parseArgs, runQueries, scoreLines } from "./site.mjs";
 
 const { positional, flag, has } = parseArgs(process.argv.slice(2));
 const [indexPath, queriesPath] = positional;

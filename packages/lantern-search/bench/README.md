@@ -11,6 +11,14 @@ Lantern's index started as a copy of MiniSearch 7.2.0. Until the index is change
 
 `compare-stemmers.mjs` keeps the engine fixed and changes the stemmer modules: Sarde's own against Lantern's in `dist/stemmers/`. For English it also runs Lantern's stemmer without Sarde's `consistentStem` wrapper. It prints the benchmark score of each run and every query whose first page changed.
 
+`parity.mjs` checks that Lantern gives exactly what Sarde's search runtime gives: ranked pages and sections with their scores, highlights, snippets, and tokens in every language. It exits with code 1 on any difference, and says when Sarde's ranking code has changed since it was ported.
+
+`score.mjs` scores Lantern alone on a query list with expected pages, and reports index build and query time.
+
+`typos.mjs` makes mistyped queries from a site's own titles and words, the same ones on every run, and reports how often they find what was meant. Its `words` set is judged by the first page, and a common word can be right by chance, so compare two versions and not the number alone.
+
+`score.mjs` and `typos.mjs` need a build and a site's index, and no Sarde checkout.
+
 ## Requirements
 
 - A checkout of the Sarde repository. The script reads the ranking code, Orama and the stemmers from its `internal/plugin/search_assets/` folder. This requirement ends when that code moves to Lantern in Phase 2a of the roadmap.
@@ -39,7 +47,17 @@ node bench/compare-stemmers.mjs <search-index.json> <queries.json> --sarde=<path
 
 `--engine` is `orama` by default, the engine Sarde ships. `--stemmers` is the folder compared with Sarde's, `dist/stemmers` by default.
 
-Both scripts print to the terminal and write no files.
+Check parity, score a site, and measure typos:
+
+```sh
+node bench/parity.mjs <search-index.json> <queries.json> --sarde=<path to Sarde>
+node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path]
+node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses]
+```
+
+`score.mjs` uses `queries-mdn.json` when no query list is given. `--misses` lists the titles that were not found.
+
+The scripts print to the terminal and write no files.
 
 ## Query lists
 
@@ -47,10 +65,10 @@ Both scripts print to the terminal and write no files.
 |---|---|---|
 | php-book, 11 pages | `dist/search-index.en.json` in php-book | `bench/queries-php-book.json` (52) |
 | Sarde docs, 142 pages | `docs/dist/search-index.en.json` in Sarde, built with `go run ./cmd/sarde build docs` | `bench/queries-sarde-docs.json` (62) |
-| MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `score/queries.json` in sarde-benchmark (65, with expected pages) |
+| MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `bench/queries-mdn.json` (65, with expected pages), a copy of `score/queries.json` in sarde-benchmark |
 
 ## Files
 
-- `sarde-runtime.mjs` holds what both scripts share: loading Sarde's ranking code, a stemmer module, a site's index and a query list, and running the queries.
+- `site.mjs` holds what the scripts share: loading a stemmer module, a site's index and a query list, running the queries, and comparing runs. `sarde-runtime.mjs` loads Sarde's ranking code. `make-typos.mjs` makes the mistyped queries.
 - `compare-engines.mjs` and `minisearch-engine.mjs` began as Sarde's `internal/plugin/testdata/search/trial/` files. `minisearch-engine.mjs` puts a MiniSearch-compatible index behind the engine interface of Sarde's `static-search.js`.
 - `reference/minisearch-7.2.0.js` is MiniSearch 7.2.0 built without changes. Do not edit or rebuild it: it is the fixed point the index is compared with.
