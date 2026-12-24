@@ -25,23 +25,25 @@ export async function loadSardeRuntime(sarde) {
   const source = readFileSync(new URL("static-search.js", assets), "utf8");
   const from = source.indexOf("// --- ranking:"), to = source.indexOf("// --- end ranking ---");
   if (from < 0 || to < 0) throw new Error(`no ranking block in static-search.js under ${sarde}`);
-  const runtime = new Function(
-    `${source.slice(from, to)}\nreturn { FIELD_BOOST, SEARCH_FIELDS, createOramaEngine, createTokenizer, consistentStem, searchPages };`,
-  )();
+  // Sarde wrapped its English stemmer in consistentStem until it took Lantern's stemmers.
+  const names = ["FIELD_BOOST", "SEARCH_FIELDS", "createOramaEngine", "createTokenizer", "searchPages"];
+  if (source.includes("function consistentStem(")) names.push("consistentStem");
+  const runtime = new Function(`${source.slice(from, to)}\nreturn { ${names.join(", ")} };`)();
   const orama = await import(new URL("orama.esm.js", assets));
   return { assets, runtime, orama };
 }
 
 // The stemmer and stop words of a language, from a folder of <code>.js modules. As in Sarde's
-// runtime, a regional code uses its base language, Bokmål and Nynorsk use the Norwegian module,
-// and the English stemmer is wrapped in consistentStem unless told otherwise. A language without
-// a module gives an empty object.
+// runtime, a regional code uses its base language, and Bokmål and Nynorsk use the Norwegian
+// module. When Sarde's runtime still has consistentStem, the English stemmer is wrapped in it
+// unless told otherwise. A language without a module gives an empty object.
 export async function loadLanguage(runtime, folder, lang, { consistentStem = true } = {}) {
   let base = lang.toLowerCase().split(/[-_]/)[0];
   if (base === "nb" || base === "nn") base = "no";
   try {
     const mod = await import(new URL(`${base}.js`, folder));
-    const stemmer = base === "en" && consistentStem ? runtime.consistentStem(mod.stemmer) : mod.stemmer;
+    const wrap = base === "en" && consistentStem && runtime.consistentStem;
+    const stemmer = wrap ? runtime.consistentStem(mod.stemmer) : mod.stemmer;
     return { stemmer, stopwords: mod.stopwords };
   } catch (error) {
     if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;

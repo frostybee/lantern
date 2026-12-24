@@ -8,10 +8,11 @@
 // the folder compared with Sarde's (Lantern's built modules by default).
 // --engine is Orama by default, the engine Sarde ships.
 //
-// For English, Sarde wraps its stemmer in consistentStem, which makes the
-// stem of a word agree with the stem of its -ment form. Lantern's English
-// stemmer is run both with and without that wrapper, to show whether it is
-// still needed.
+// Until it took Lantern's stemmers, Sarde wrapped its English stemmer in
+// consistentStem, which made the stem of a word agree with the stem of its
+// -ment form. Against a Sarde that still has the wrapper, Lantern's English
+// stemmer is run both with and without it, to show whether it is still
+// needed.
 //
 // It prints the benchmark score of each run when the queries have expected
 // pages, and every query whose first page changed.
@@ -48,7 +49,7 @@ const variants = [
   ["Sarde's stemmers", before, {}],
   ["Lantern's stemmers", after, {}],
 ];
-if (base === "en") variants.push(["Lantern's stemmers, without consistentStem", after, { consistentStem: false }]);
+if (base === "en" && runtime.consistentStem) variants.push(["Lantern's stemmers, without consistentStem", after, { consistentStem: false }]);
 
 const runs = [];
 for (const [name, folder, options] of variants) {
