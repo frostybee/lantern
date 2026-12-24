@@ -1,5 +1,11 @@
 # lantern-search
 
+## 0.1.1
+
+### Patch Changes
+
+- 37309d0: A stretch that `snippet` or `snippetWindows` returns no longer begins or ends inside a part that `highlight` marks. Before, the padding around the quoted place could cut another match in two, so an excerpt ended with a highlighted `instal` in place of "install". Such a stretch now stops before that match, and is never longer than the length asked for.
+
 ## 0.1.0
 
 ### Minor Changes
