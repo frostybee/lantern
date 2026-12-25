@@ -67,6 +67,22 @@ test('the demos show what their pages say', async ({ page }) => {
   await expect(page.locator('.demo-blocks .preview-title')).toBeVisible();
 });
 
+test('the demo without typo correction finds nothing for a mistyped word', async ({ page }) => {
+  await page.goto('docs/getting-started/configuration/');
+  await page.getByRole('button', { name: 'Search without typo correction' }).click();
+  const demo = page.locator('lantern-modal[instance="demo-0"]');
+  await demo.locator('input').fill('stemmre');
+  await expect(demo.getByText('No results found').first()).toBeVisible();
+  await expect(demo.locator('.result')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // The site's own search corrects the same word, as the page says.
+  await page.keyboard.press('Control+k');
+  const modal = page.locator('#sarde-search-modal');
+  await modal.locator('input').fill('stemmre');
+  await expect(modal.locator('.result').first()).toBeVisible();
+});
+
 test('the search of the site opens and finds a page', async ({ page }) => {
   await page.goto('');
   await page.keyboard.press('Control+k');
