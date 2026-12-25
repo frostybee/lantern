@@ -9,7 +9,7 @@ The result of these steps is a page with a search button. The button, or ::kbd[C
 
 The last step starts a web server with `npx`, which comes with [Node.js](https://nodejs.org/). Any other web server works too.
 
-## 1. Write the document list
+## 1. Write the search index
 
 Lantern searches a JSON list. Each page of the site is one entry, and so is each heading with the text under it. Save this list as `search-index.en.json`:
 
@@ -50,7 +50,7 @@ The page needs a button with the `data-lantern-trigger` attribute, one `<lantern
 ::::tabs
 == Without a bundler
 
-Save this page next to the document list:
+Save this page next to the search index:
 
 ```html title="index.html"
 <!doctype html>
@@ -109,7 +109,7 @@ bindSearch({
 
 ## 3. Open the page
 
-The browser reads the document list over HTTP, so opening the file directly does not work. With a bundler, start its development server. Without one, run this command in the folder of the page:
+The browser reads the search index over HTTP, so opening the file directly does not work. With a bundler, start its development server. Without one, run this command in the folder of the page:
 
 ```sh
 npx serve

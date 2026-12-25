@@ -1,6 +1,6 @@
 # lantern-search
 
-Client-side search for documentation sites. The browser builds the index from a list of documents that the site build writes, so a site needs no search server.
+Client-side search for documentation sites. The site build writes a search index, a JSON file that lists the pages, and the browser searches it, so a site needs no search server.
 
 > **Unstable:** the API can change in any `0.x` release. Version 1.0 will be the first stable release.
 
@@ -22,9 +22,9 @@ npm install lantern-search
 
 The package has ES modules only, and includes its TypeScript declarations.
 
-## Search a list of documents
+## Search from JavaScript
 
-Pass the documents of one language to `createSearch`, with the stemmer module of that language. This example loads a document list that the site build wrote and searches it:
+Pass the documents of one language to `createSearch`, with the stemmer module of that language. This example loads the search index that the site build wrote and searches it:
 
 ```js
 import { createSearch } from 'lantern-search';
@@ -127,7 +127,7 @@ The package also has a search interface as web components: a modal, and the bloc
 
 ### Add the modal to a page
 
-Put one `<lantern-modal>` on the page, with the address of the document list, and a button that opens it:
+Put one `<lantern-modal>` on the page, with the address of the search index, and a button that opens it:
 
 ```html
 <button type="button" data-lantern-trigger>Search</button>
@@ -166,7 +166,7 @@ Set these attributes on `<lantern-modal>`:
 
 | Attribute | Use |
 |---|---|
-| `src` | The address of the document list. |
+| `src` | The address of the search index. |
 | `lang` | The language of the documents. Default: the language of the page around the element. |
 | `stemmer` | The address of the stemmer module of the language. Without it, words are matched as written. |
 | `filters` | JSON. What every search is limited to, for example `{"version":[""]}`. |
@@ -177,9 +177,9 @@ Set these attributes on `<lantern-modal>`:
 | `query-param` | A URL parameter, for example `q`, that result links carry the query in. Use it with a script that highlights the query on the page that opens. |
 | `instance` | A name, for a page with more than one search. |
 
-`filters`, `options` and `strings` are also properties that take an object. Two more properties are for a page that has the data in memory: `documents` (the document list itself, in place of `src`) and `languageData` (an object with `stemmer` and `stopwords`, in place of `stemmer`). A page built with a bundler sets `languageData` from an import of `lantern-search/stemmers/<code>`.
+`filters`, `options` and `strings` are also properties that take an object. Two more properties are for a page that has the data in memory: `documents` (the documents themselves, in place of `src`) and `languageData` (an object with `stemmer` and `stopwords`, in place of `stemmer`). A page built with a bundler sets `languageData` from an import of `lantern-search/stemmers/<code>`.
 
-The address in `src` answers with the document list. It can also answer with `{ "documents": [...], "building": true, "revision": 12 }` while a site is still collecting its pages, as a development server does. The modal then asks again every half second while it is open, and builds its index again only when `revision` changes.
+The address in `src` answers with the search index. It can also answer with `{ "documents": [...], "building": true, "revision": 12 }` while a site is still collecting its pages, as a development server does. The modal then asks again every half second while it is open, and prepares the documents again only when `revision` changes.
 
 ### Strings
 

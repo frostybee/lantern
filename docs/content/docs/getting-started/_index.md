@@ -1,5 +1,5 @@
 ---
-title: Getting Started
+title: Getting started
 description: "Install Lantern, put a search on a page, and configure it"
 sidebar:
   order: 1

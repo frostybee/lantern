@@ -1,13 +1,13 @@
 ---
-title: The document list
-description: "The fields of a document, and how to split a page into documents"
+title: Search index
+description: "Write the file that lists the pages of your site: its fields, and how to split a page into documents"
 sidebar:
   order: 1
 ---
 
-The document list is a JSON file with one entry for each page of the site and one for each heading. Your site build writes it, and the browser downloads it the first time a reader searches.
+The search index is a JSON file that lists the pages of your site and their headings. Your site build writes it, and the browser downloads it the first time a reader searches.
 
-A page and its headings are separate documents, so a result links to the section that matches and not only to the page.
+Each entry of the file is a document. A page and its headings are separate documents, so a result links to the section that matches and not only to the page.
 
 ## Example
 
@@ -89,7 +89,7 @@ Three rules keep the results clean:
 
 ## Large sites
 
-The browser downloads the whole list. Serve it compressed, which most hosts do for JSON files. To make it smaller, leave out pages that nobody searches for, such as tag pages.
+The browser downloads the whole file. Serve it compressed, which most hosts do for JSON files. To make it smaller, leave out pages that nobody searches for, such as tag pages.
 
 ## Development servers
 
@@ -99,4 +99,4 @@ A server that is still collecting pages can answer with an object in place of th
 { "documents": [], "building": true, "revision": 1 }
 ```
 
-While `building` is `true` and search is open, the components ask again every half second. They index the documents again only when `revision` has changed.
+While `building` is `true` and search is open, the components ask again every half second. They read the documents again only when `revision` has changed.

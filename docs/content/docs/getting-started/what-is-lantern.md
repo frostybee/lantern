@@ -3,9 +3,10 @@ title: What is Lantern
 description: "What Lantern does, how it works, and which sites it suits"
 sidebar:
   order: 1
+  label: What is Lantern?
 ---
 
-Lantern adds search to a documentation site without a server. The site build writes a list of the site's pages, and the reader's browser downloads the list, indexes it and answers every search.
+Lantern adds search to a documentation site without a server. The site build writes a search index, a JSON file that lists the site's pages. The reader's browser downloads it and answers every search.
 
 :::demo[Search these docs]
 :::
@@ -37,7 +38,7 @@ The modal's look follows CSS variables, and its text can be replaced for each la
 
 Lantern is made for documentation: pages of text divided by headings. It works on any host that serves static files, and on a development server.
 
-The browser downloads the whole document list the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that list is 1.2 MB, or about 312 KB compressed. The largest site Lantern has been measured on has 1,730 pages, where building the index took about one second on a desktop computer.
+The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. The largest site Lantern has been measured on has 1,730 pages, where preparing it for search took about one second on a desktop computer.
 
 Choose another tool in these cases:
 

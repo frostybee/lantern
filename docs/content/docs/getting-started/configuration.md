@@ -9,12 +9,12 @@ Lantern has no configuration file. Each kind of setting has its own place:
 
 | To change | Set |
 |-----------|-----|
-| What is searched, and which pages rank higher | Fields in the [document list](#document-list) |
+| What is searched, and which pages rank higher | Fields in the [search index](#search-index) |
 | Where the modal gets its data, and what it searches | [Attributes](#modal-attributes) of `<lantern-modal>` |
 | How the search matches words | [Search options](#search-options) |
 | How the modal looks, and its text | [CSS variables and strings](#look-and-text) |
 
-## Document list
+## Search index
 
 Two optional fields of a document affect every search. `section` puts a page under a filter in the modal. `weight` moves a page up or down in the results:
 
@@ -31,7 +31,7 @@ Two optional fields of a document affect every search. `section` puts a page und
 
 → The modal shows an "About" filter, and the changelog ranks below other pages that match as well.
 
-A changelog repeats the words of many pages, so a weight below `1` suits it. The default is `1`. [The document list](/docs/your-content/document-list/) has every field.
+A changelog repeats the words of many pages, so a weight below `1` suits it. The default is `1`. [Search index](/docs/guides/search-index/) has every field.
 
 ## Modal attributes
 
@@ -39,7 +39,7 @@ These are the attributes most sites set:
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
-| `src` | none | The address of the document list. |
+| `src` | none | The address of the search index. |
 | `lang` | the page's language | The language of the documents. |
 | `stemmer` | none | The address of the stemmer of the language, the rules that make `deploying` find "deployed". Without it, words match as written. |
 | `filters` | none | What every search is limited to, as JSON. |
@@ -83,7 +83,7 @@ A match in the title counts 5 times a match in the text, a tag 2.5 times, and th
 
 → A search no longer corrects typos, and also finds words in the `keywords` field of each document.
 
-This button opens a modal with `typos` turned off:
+This button opens a modal that searches without typo correction (`typos` is `false`):
 
 :::demo[Search without typo correction] options='{"typos":false}'
 :::
@@ -109,7 +109,7 @@ lantern-modal {
 :::demo[Search with these colors] theme="amber"
 :::
 
-→ The modal has square corners, and the matched words are marked in amber. [Style the search](/docs/search-ui/style-it/) lists the variables.
+→ The modal has square corners, and the matched words are marked in amber. [Theming and styling](/docs/guides/theming/) lists the variables.
 
 Other CSS rules of the site have no effect inside the modal. It is a web component that draws in a shadow root, a part of the page with styles of its own. Without any variable, the modal is light or dark as the page's `color-scheme` is.
 
@@ -122,4 +122,4 @@ document.querySelector('lantern-modal').strings = {
 };
 ```
 
-→ The search field and the first screen are in French. The strings that are left out stay in English. [Translate the search](/docs/search-ui/translate-it/) lists them.
+→ The search field and the first screen are in French. The strings that are left out stay in English. [Internationalization](/docs/guides/internationalization/#strings) lists them.

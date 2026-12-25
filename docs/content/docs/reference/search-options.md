@@ -2,7 +2,7 @@
 title: Search options
 description: "The options of createSearch and query, with their types and defaults, and the fields of a result"
 sidebar:
-  order: 1
+  order: 2
 ---
 
 Options are plain data. An option that does not exist throws a `TypeError` that names it.
@@ -15,7 +15,7 @@ The [components](/docs/reference/components/) take some of these options in thei
 
 | Option | Type | Default | Description | In components |
 |--------|------|---------|-------------|---------------|
-| `documents` | object[] | required | The [document list](/docs/your-content/document-list/). | `src` |
+| `documents` | object[] | required | The documents of the [search index](/docs/guides/search-index/). | `src` |
 | `language` | string | required | The language tag of the documents, such as `"en"` or `"pt-BR"`. | `lang` |
 | `stemmer` | function | none | The `stemmer` export of a stemmer module. | `stemmer` |
 | `stopwords` | string[] | none | The `stopwords` export of a stemmer module: common words that are left out of a search. | `stemmer` |
@@ -97,4 +97,4 @@ With `detail`, each section has a `score` and `words` too.
 | `highlight(text, query)` | The parts of the text to mark, each with `start` and `end` |
 | `snippet(text, query, length)` | The stretches to quote, each with `start` and `end`, about `length` characters in all |
 
-[Search from JavaScript](/docs/javascript-api/search-from-javascript/) shows both in use.
+[Search from JavaScript](/docs/guides/search-from-javascript/) shows both in use.

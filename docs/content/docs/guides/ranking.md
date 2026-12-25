@@ -2,7 +2,8 @@
 title: How results are ranked
 description: "Which pages a search lists, in which order, and how to change it"
 sidebar:
-  order: 1
+  order: 8
+  label: Ranking
 ---
 
 A page comes first when it is about the words of the search, and not only when it contains them many times. This page explains how that is decided, so that you can tell why a result is where it is.
@@ -79,7 +80,7 @@ The last two are typo matches. They apply to words of four letters or more, and 
 
 ## Change the order
 
-- **One page comes too high or too low:** give it a [weight](/docs/your-content/filters-and-weights/#move-a-page-up-or-down).
+- **One page comes too high or too low:** give it a [weight](/docs/guides/filters-and-weights/#move-a-page-up-or-down).
 - **A page is missing for a word it does not contain:** add the word to its `tags` or `description`.
 - **A field counts too much or too little:** change its weight with the [`fields` option](/docs/reference/search-options/#options-of-createsearch).
 - **Typo matches are not wanted:** set `typos` to `false`.

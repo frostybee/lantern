@@ -2,7 +2,7 @@
 title: Components
 description: "The elements, attributes, properties and methods of the search components, and the loader"
 sidebar:
-  order: 2
+  order: 1
 ---
 
 `lantern-search/ui` defines six elements when it is imported. `lantern-search/ui/loader` loads them on first use.
@@ -16,7 +16,7 @@ sidebar:
 | `<lantern-results>` | The results |
 | `<lantern-preview>` | The preview of the selected page |
 
-[Build a search page](/docs/search-ui/build-a-search-page/) shows the last five together.
+[Build a search page](/docs/guides/search-page/) shows the last five together.
 
 ## Settings
 
@@ -24,19 +24,19 @@ sidebar:
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
-| `src` | none | The address of the [document list](/docs/your-content/document-list/). |
+| `src` | none | The address of the [search index](/docs/guides/search-index/). |
 | `lang` | the page's language | The language of the documents. |
-| `stemmer` | none | The address of the [stemmer](/docs/your-content/languages/). |
-| `filters` | none | JSON. What every search is [limited to](/docs/your-content/filters-and-weights/). |
+| `stemmer` | none | The address of the [stemmer](/docs/guides/internationalization/#languages-with-a-stemmer). |
+| `filters` | none | JSON. What every search is [limited to](/docs/guides/filters-and-weights/). |
 | `options` | none | JSON. The [search options](/docs/reference/search-options/) `match`, `whole`, `typos`, `exactAccents`, `fields` and `filterFields`. |
-| `strings` | English | JSON. The [text of the interface](/docs/search-ui/translate-it/). |
+| `strings` | English | JSON. The [text of the interface](/docs/guides/internationalization/#strings). |
 | `plural-languages` | none | JSON. For a string with a number, the language that decides its plural form. |
 | `storage-key` | `lantern-recent-searches` | The key of the recent searches in the browser's `localStorage`. |
 | `query-param` | none | The URL parameter that carries the search in the links of the results. |
 | `instance` | `default` | The name of the search. Elements with the same name share it. |
 | `mode` | `normal` | On `<lantern-config>` only: `normal` or `full`. |
 
-A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` indexes the documents again.
+A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` prepares the documents again.
 
 The other four elements take only `instance`.
 
@@ -48,7 +48,7 @@ Two more properties are for data that is already in memory:
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `documents` | object[] | The document list, in place of `src`. |
+| `documents` | object[] | The documents themselves, in place of `src`. |
 | `languageData` | object | An object with `stemmer` and `stopwords`, in place of `stemmer`. An imported stemmer module is one. |
 
 ## Methods of `<lantern-modal>`

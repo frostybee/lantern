@@ -51,18 +51,18 @@ test('every page loads without an error, and each demo finds something', async (
 });
 
 test('the demos show what their pages say', async ({ page }) => {
-  await page.goto('docs/search-ui/translate-it/');
+  await page.goto('docs/guides/internationalization/');
   await page.locator('[data-demo="modal"]').click();
   await expect(page.locator('lantern-modal[instance] input')).toHaveAttribute(
     'placeholder',
     'Rechercher',
   );
 
-  await page.goto('docs/search-ui/style-it/');
+  await page.goto('docs/guides/theming/');
   await page.locator('[data-demo="modal"]').click();
   await expect(page.locator('lantern-modal[instance] .panel')).toHaveCSS('border-radius', '0px');
 
-  await page.goto('docs/search-ui/build-a-search-page/');
+  await page.goto('docs/guides/search-page/');
   await page.locator('.demo-blocks lantern-input input').fill('stemmer');
   await expect(page.locator('.demo-blocks .preview-title')).toBeVisible();
 });
@@ -87,6 +87,6 @@ test('the search of the site opens and finds a page', async ({ page }) => {
   await page.goto('');
   await page.keyboard.press('Control+k');
   const modal = page.locator('#sarde-search-modal');
-  await modal.locator('input').fill('document list');
-  await expect(modal.locator('.result-title').first()).toHaveText('The document list');
+  await modal.locator('input').fill('search index');
+  await expect(modal.locator('.result-title').first()).toHaveText('Search index');
 });

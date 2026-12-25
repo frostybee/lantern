@@ -2,14 +2,15 @@
 title: Search from JavaScript
 description: "Run a search with your own code, read the result, and mark the matched words"
 sidebar:
-  order: 1
+  order: 7
+  label: Searching with JavaScript
 ---
 
-`createSearch` indexes a document list and returns an object that searches it. It needs no page and no components, so it also runs in Node.js.
+`createSearch` takes the documents of a search index and returns an object that searches them. It needs no page and no components, so it also runs in Node.js.
 
 ## Run a search
 
-This example loads a [document list](/docs/your-content/document-list/) and prints what it finds:
+This example loads a [search index](/docs/guides/search-index/) and prints what it finds:
 
 ```js
 import { createSearch } from 'lantern-search';
@@ -27,7 +28,7 @@ for (const { page, sections } of pages) {
 
 → Each page found is printed with its matching sections under it, best first.
 
-Create the search once and keep it. Making the index takes most of the time, and each query after that is fast.
+Create the search once and keep it. Creating it takes most of the time, and each query after that is fast.
 
 ## Read the result
 

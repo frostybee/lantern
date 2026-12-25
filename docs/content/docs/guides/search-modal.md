@@ -1,8 +1,9 @@
 ---
 title: Add the search modal
-description: "Connect the search modal to a button, the keyboard and your document list"
+description: "Connect the search modal to a button, the keyboard and your search index"
 sidebar:
-  order: 1
+  order: 3
+  label: Search modal
 ---
 
 The modal opens over the page with a search field, results grouped by page, section filters, and a preview of the selected page.
@@ -10,7 +11,7 @@ The modal opens over the page with a search field, results grouped by page, sect
 :::demo[Open the search modal]
 :::
 
-Before you start, [install Lantern](/docs/getting-started/installation/) and write a [document list](/docs/your-content/document-list/).
+Before you start, [install Lantern](/docs/getting-started/installation/) and write a [search index](/docs/guides/search-index/).
 
 ## Add the elements
 
@@ -34,13 +35,13 @@ import { bindSearch } from 'lantern-search/ui/loader';
 bindSearch({ load: () => import('lantern-search/ui') });
 ```
 
-→ The button opens the modal. The first use requests the modal, the library and the document list. Later ones request nothing.
+→ The button opens the modal. The first use requests the modal, the library and the search index. Later ones request nothing.
 
 Load this script on every page. It is under 1 KB compressed.
 
 ## Load the stemmer with a bundler
 
-A [stemmer](/docs/your-content/languages/) lets `deploying` find "deployed". With a bundler, import it with the modal and set it as `languageData`:
+A [stemmer](/docs/guides/internationalization/#languages-with-a-stemmer) lets `deploying` find "deployed". With a bundler, import it with the modal and set it as `languageData`:
 
 ```js title="search.js"
 import { bindSearch } from 'lantern-search/ui/loader';
@@ -110,6 +111,6 @@ Some sites replace the page content without a full load. Before the old page goe
 
 ## Problems
 
-- **"The search index is not available.":** the browser could not load the document list, or an option is wrong. Check the address in `src`, and look in the browser's console.
+- **"The search index is not available.":** the browser could not load the file, or an option is wrong. Check the address in `src`, and look in the browser's console.
 - **Nothing is found for another form of a word:** the stemmer is not loaded. Check the `stemmer` attribute or `languageData`.
 - **The button stays disabled:** `bindSearch` did not run, or the button does not match `triggers`.

@@ -1,9 +1,8 @@
 ---
-title: Style the search
+title: Theming and styling
 description: "Change the colors, sizes and typeface of the search components with CSS variables"
 sidebar:
-  order: 2
-  label: Style it
+  order: 5
 ---
 
 The search components take their look from CSS variables. Set one on the element, or on any element around it such as `:root`:

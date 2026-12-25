@@ -52,22 +52,18 @@ const kinds = [
     'reference/components',
   ],
   ['elements', all(source('ui/index.ts'), /\['(lantern-[a-z]+)'/g), 'reference/components'],
-  [
-    'CSS variables',
-    all(source('ui/styles.css'), /var\((--lantern-[a-z-]+)/g),
-    'search-ui/style-it',
-  ],
+  ['CSS variables', all(source('ui/styles.css'), /var\((--lantern-[a-z-]+)/g), 'guides/theming'],
   [
     'strings',
     members(source('ui/strings.ts'), 'export const DEFAULT_STRINGS'),
-    'search-ui/translate-it',
+    'guides/internationalization',
   ],
   [
     'stemmers',
     readdirSync(new URL('packages/lantern-search/src/stemmers/', root))
       .filter((name) => /^[a-z]+\.ts$/.test(name))
       .map((name) => name.slice(0, -3)),
-    'your-content/languages',
+    'guides/internationalization',
   ],
 ];
 

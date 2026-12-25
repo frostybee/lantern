@@ -3,6 +3,7 @@ title: Build a search page
 description: "Place the search field, filters, results and preview on a page of your own"
 sidebar:
   order: 4
+  label: Search page
 ---
 
 Four components make up the modal. Place them yourself to build a search page, or to put a search field in a sidebar.
@@ -71,7 +72,7 @@ The components take the width of the element around them. Lay them out with your
 }
 ```
 
-The [CSS variables](/docs/search-ui/style-it/) of the modal apply here too.
+The [CSS variables](/docs/guides/theming/) of the modal apply here too.
 
 ## Two searches on one page
 
