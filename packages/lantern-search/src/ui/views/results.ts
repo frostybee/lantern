@@ -93,6 +93,10 @@ export class ResultsView {
     } else if (phase === 'results') {
       const pages = controller.pages.length;
       count.textContent = strings.plural('resultsCount', pages, { term: controller.term });
+      if (controller.corrected) {
+        const note = strings.text('correctedTo', { term: controller.corrected });
+        count.append(el('div', 'corrected', note));
+      }
       this.showRows();
     } else if (phase === 'empty') this.showEmpty();
   }

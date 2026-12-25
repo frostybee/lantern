@@ -27,11 +27,12 @@ describe('parseQuery', () => {
     ['tabs "', 'tabs', 'tabs', []],
     ['"" tabs', 'tabs', 'tabs', []],
   ] as [string, string, string, [string, boolean][]][])('%s', (query, text, rest, phrases) => {
-    expect(parseQuery(query)).toEqual({
-      text,
-      rest,
-      phrases: phrases.map(([phrase, open]) => ({ text: phrase, open })),
-    });
+    const parsed = parseQuery(query);
+    expect([parsed.text, parsed.rest]).toEqual([text, rest]);
+    expect(parsed.phrases.map((phrase) => [phrase.text, phrase.open])).toEqual(phrases);
+    for (const { start, end, text: phrase } of parsed.phrases) {
+      expect(query.slice(start, end).trim()).toBe(phrase);
+    }
   });
 });
 

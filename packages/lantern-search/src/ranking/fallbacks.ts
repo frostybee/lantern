@@ -1,7 +1,8 @@
-import { UNSPACED } from '../tokenizer/fold';
+import type { Positions } from '../positions';
+import { UNSPACED, foldAccents } from '../tokenizer/fold';
 import type { Tokenizer } from '../tokenizer/tokenizer';
 import type { Filters, PageGroup, SearchDocument, SiteIndex } from '../types';
-import { MAX_INFIX, MAX_SWAPS, MIN_FUZZY_LENGTH } from './constants';
+import { MAX_INFIX, MIN_FUZZY_LENGTH } from './constants';
 import { emptyGroup, passesFilters } from './groups';
 
 // titleMatches returns a group for each page whose title contains the query
@@ -81,35 +82,22 @@ export function infixMatches(
   return found.slice(0, MAX_INFIX);
 }
 
-// longWords reports whether the query has a word long enough to be matched
-// with a typo.
-export function longWords(term: string): boolean {
-  return term
-    .trim()
-    .split(/\s+/)
-    .some(function (word) {
-      return Array.from(word).length >= MIN_FUZZY_LENGTH;
-    });
+/** A word of the site, and the number of documents that have it. */
+export interface SiteWord {
+  word: string;
+  documents: number;
 }
 
-// swapVariants returns the query with two neighbouring letters of one word
-// swapped, once for each pair, for the words long enough to be mistyped
-// that way: "sidebra" gives "isdebra", "sdiebra" ... "sidebar".
-export function swapVariants(term: string): string[] {
-  const words = term.trim().split(/\s+/);
-  const variants: string[] = [];
-  words.forEach(function (word, at) {
-    const letters = Array.from(word);
-    if (letters.length < MIN_FUZZY_LENGTH) return;
-    for (let i = 0; i < letters.length - 1 && variants.length < MAX_SWAPS; i++) {
-      if (letters[i] === letters[i + 1]) continue;
-      const swapped = letters.slice();
-      swapped[i] = letters[i + 1];
-      swapped[i + 1] = letters[i];
-      const copy = words.slice();
-      copy[at] = swapped.join('');
-      variants.push(copy.join(' '));
-    }
-  });
-  return variants;
+// wordsWith gives the words of the site that have the query inside them, the commonest first, to
+// search for: "leiste" is in the text of a page that says "Seitenleiste". A query of several words
+// has none.
+export function wordsWith(query: string, positions: Positions, tokenizer: Tokenizer): SiteWord[] {
+  const needle = tokenizer.fold(query);
+  const minLength = UNSPACED.test(needle) ? 2 : MIN_FUZZY_LENGTH;
+  if (needle.includes(' ') || Array.from(needle).length < minLength) return [];
+  return positions.words
+    .map((word, number) => ({ word, documents: positions.documents[number] }))
+    .filter(({ word }) => word.length > needle.length && foldAccents(word).includes(needle, 1))
+    .sort((a, b) => b.documents - a.documents)
+    .slice(0, MAX_INFIX);
 }

@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import { snippetWindows } from '../../src/display/snippet';
 import { matchSpans } from '../../src/display/spans';
-import { swapVariants } from '../../src/ranking/fallbacks';
 import { type PageSpec, finds, marked, site, tokenizerFor } from './site';
 
 test('English: stems, stop-word queries and names with punctuation', async () => {
@@ -57,8 +56,6 @@ test('typos: one wrong letter and two swapped letters, in long words only', asyn
   });
   // A short query is not matched with a typo: "ga" is not "Go".
   assert.deepEqual(await search('ga'), []);
-  assert.deepEqual(swapVariants('abc'), []);
-  assert.deepEqual(swapVariants('abcd'), ['bacd', 'acbd', 'abdc']);
 
   const es = await site('es', [
     ['Configuración', 'Ajustes del sitio.'],
@@ -160,8 +157,8 @@ test('several words: when no page holds them all, the pages with the most words 
   ]);
   assert.deepEqual(await search('install windows zebra'), ['Install', 'Windows shortcuts']);
   assert.deepEqual(await search('zebra install'), ['Install']);
-  // A typo in one of the words: the other word still finds its pages.
-  assert.deepEqual(await search('install windosw'), ['Install', 'Windows shortcuts']);
+  // A typo in one of the words: the same pages as without it, those that have both words.
+  assert.deepEqual(await search('install windosw'), ['Install']);
 });
 
 test('several words: stop words do not count, and a long query is ranked the same way', async () => {

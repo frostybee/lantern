@@ -422,6 +422,9 @@ input::-webkit-search-cancel-button {
   font-size: calc(var(--_size) * 0.75);
   color: var(--_muted);
 }
+.corrected {
+  color: var(--_text);
+}
 .results {
   overflow-y: auto;
   max-height: var(--lantern-results-height, 50vh);

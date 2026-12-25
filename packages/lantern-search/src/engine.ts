@@ -1,6 +1,6 @@
 import MiniSearch from './index/index';
 import { positionsBuilder } from './positions';
-import { FIELD_WEIGHTS, FUZZY_WEIGHT, PREFIX_WEIGHT } from './ranking/constants';
+import { FIELD_WEIGHTS, PREFIX_WEIGHT } from './ranking/constants';
 import { passesFilters } from './ranking/groups';
 import type { Engine, SearchDocument, Tokenizer } from './types';
 
@@ -59,8 +59,7 @@ export function createEngine(
       const results = index.search(query, {
         boost: weights,
         prefix: !how.whole,
-        weights: { prefix: PREFIX_WEIGHT, fuzzy: FUZZY_WEIGHT },
-        fuzzy: how.typos ? 1 : false,
+        weights: { prefix: PREFIX_WEIGHT, fuzzy: 0 },
         combineWith: how.words === 'all' ? 'AND' : 'OR',
         filter: (result) => passesFilters(byId(result.id), how.filters),
       });

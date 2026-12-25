@@ -306,6 +306,16 @@ test.describe('full search', () => {
     await page.waitForURL('**/guides/install/');
   });
 
+  test('says what a query with a typo was read as, and marks that', async ({ page }) => {
+    await open(page, '?query-param=q');
+    await search(page, 'instal lantren');
+    await expect(page.locator('.corrected')).toHaveText("Showing results for 'instal lantern'");
+    await expect(page.locator('mark', { hasText: 'lantern' }).first()).toBeVisible();
+    await expect(options(page).first()).toHaveAttribute('href', /q=instal%20lantern/);
+    await search(page, 'install');
+    await expect(page.locator('.corrected')).toHaveCount(0);
+  });
+
   test('finds and marks a phrase between quotation marks, and nothing else', async ({ page }) => {
     await open(page);
     await search(page, '"install worked"');

@@ -10,12 +10,13 @@ import type {
   Tokenizer,
 } from '../types';
 import { closenessTo } from './closeness';
-import { FUZZY_BELOW, MAX_COVERAGE_TERMS } from './constants';
+import { FUZZY_BELOW, MAX_COVERAGE_TERMS, MAX_INFIX } from './constants';
 import { rankByCoverage, wordCoverage } from './coverage';
-import { infixMatches, longWords, swapVariants, titleMatches } from './fallbacks';
+import { infixMatches, titleMatches, wordsWith } from './fallbacks';
 import { groupHits, rankGroups } from './groups';
 import { phraseMatches, rankByPhrase } from './phrase';
 import { quotedPages } from './quotes';
+import { typoReader } from './typos';
 
 // wordHits gives, for each word of a query, the hits that match it. They are taken from the hits
 // of the whole query, which say which of its tokens each one matched. A word that has a token on
@@ -71,13 +72,13 @@ const DEFAULT_RULES: SearchRules = {
 // rules changes this. match "any" also lists the pages with only some of the words when others have
 // them all, and "all" never lists those. whole matches no word beginnings and no part of a word.
 // Without typos the last sources are left out.
-export function searchPages(
+function pagesAsTyped(
   engine: Engine,
   query: string,
   index: SiteIndex,
   tokenizer: Tokenizer,
-  filters?: Filters,
-  rules: SearchRules = DEFAULT_RULES,
+  filters: Filters | undefined,
+  rules: SearchRules,
 ): PageGroup[] {
   const { match, whole } = rules;
   const parsed = parseQuery(query);
@@ -129,24 +130,90 @@ export function searchPages(
   }
   if (groups.length >= FUZZY_BELOW) return groups;
 
-  function add(more: PageGroup[], fuzzy: boolean): void {
+  function add(more: PageGroup[]): void {
     for (const g of more) {
       if (seen[g.url]) continue;
       seen[g.url] = true;
-      if (fuzzy) g.fuzzy = true;
       groups.push(g);
     }
   }
-  add(titleMatches(term, index.pages, filters, seen, tokenizer), false);
-  add(phraseMatches(closeness, index, filters, seen), false);
-  if (!whole) add(infixMatches(term, index, filters, seen, tokenizer), false);
+  add(titleMatches(term, index.pages, filters, seen, tokenizer));
+  add(phraseMatches(closeness, index, filters, seen));
+  if (!whole) {
+    add(infixMatches(term, index, filters, seen, tokenizer));
+    const inside = wordsWith(term, engine.positions, tokenizer);
+    if (inside.length)
+      add(run(inside.map(({ word }) => word).join(' '), { whole: true }).slice(0, MAX_INFIX));
+  }
   // A name written apart: "client-side" also finds "client side".
   const apart = term.replace(/[_.-]+/g, ' ');
-  if (apart !== term) add(run(apart, { words: 'all' }), false);
-
-  if (!rules.typos || !longWords(term)) return groups;
-  add(run(term, { typos: 1, words: every ? 'all' : 'any' }), true);
-  if (groups.length >= FUZZY_BELOW) return groups;
-  for (const variant of swapVariants(term)) add(run(variant, { words: 'all' }), true);
+  if (apart !== term) add(run(apart, { words: 'all' }));
   return groups;
+}
+
+/** The pages a query finds, best first. */
+export interface Found {
+  pages: PageGroup[];
+  /** The query that the first pages are for, when it is not the one that was typed. */
+  corrected?: string;
+}
+
+// findPages searches for a query, and for what it was meant to be when it has a typo (see
+// typoReader). The pages found by another reading are marked fuzzy. In this order:
+//
+//   1. A word the site does not have is read as the likeliest one, and the query is searched with
+//      it. The pages that have a single word inside a longer one are listed too, before the others
+//      when that longer word is commoner.
+//   2. When no page has every word, two neighbouring words are read as two that are together on the
+//      site. Those pages are listed before the ones with some of the words.
+//   3. When few pages are found, a word that a much commoner one is a slip away from is searched as
+//      that one too, and its pages come last.
+//
+// A query of stop words, and the words between quotation marks, are left as they are.
+export function findPages(
+  engine: Engine,
+  query: string,
+  index: SiteIndex,
+  tokenizer: Tokenizer,
+  filters?: Filters,
+  rules: SearchRules = DEFAULT_RULES,
+): Found {
+  const asTyped = (text: string) => pagesAsTyped(engine, text, index, tokenizer, filters, rules);
+  const parsed = parseQuery(query);
+  const terms = tokenizer.terms(parsed.text);
+  if (!rules.typos || !terms.length) return { pages: asTyped(query) };
+  const reader = typoReader(engine, tokenizer, parsed, filters);
+  // The pages for another reading, and after them those of the query that they leave out.
+  const read = (text: string | null): PageGroup[] =>
+    text === null ? [] : asTyped(text).map((g) => ({ ...g, fuzzy: true }));
+  const joined = (first: PageGroup[], second: PageGroup[]): PageGroup[] => {
+    const urls = new Set(first.map((g) => g.url));
+    return first.concat(second.filter((g) => !urls.has(g.url)));
+  };
+
+  const meant = reader.unknown(query);
+  const found = read(meant && meant.text);
+  if (meant && found.length) {
+    // Other pages found as typed only begin with its stem, as "install" does with that of "instaed".
+    const [inside] = rules.whole ? [] : wordsWith(parsed.text, engine.positions, tokenizer);
+    if (!inside) return { pages: found, corrected: meant.text };
+    return inside.documents >= meant.score
+      ? { pages: joined(asTyped(query), found) }
+      : { pages: joined(found, asTyped(query)), corrected: meant.text };
+  }
+  const pages = asTyped(query);
+  const every = terms.length < 2 || pages[0]?.words === terms.length;
+  if (!every && terms.length <= MAX_COVERAGE_TERMS) {
+    const text = reader.apart(query);
+    const together = read(text);
+    if (text !== null && together.length)
+      return { pages: joined(together, pages), corrected: text };
+  }
+  return pages.length < FUZZY_BELOW
+    ? { pages: joined(pages, read(reader.rare(query))) }
+    : { pages };
+}
+
+export function searchPages(...given: Parameters<typeof findPages>): PageGroup[] {
+  return findPages(...given).pages;
 }

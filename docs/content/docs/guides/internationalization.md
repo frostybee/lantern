@@ -155,6 +155,7 @@ Keep the words in braces as they are. The modal replaces them with a number or w
 | `filterAll` | All | The first filter |
 | `tryAllSections` | Try searching in all sections | Nothing was found in the chosen section |
 | `fuzzyMatch` | Fuzzy match | Tooltip of the `~` badge |
+| `correctedTo` | Showing results for '{term}' | Under the number of results, when a typo was corrected |
 | `preview` | Preview | Above the preview |
 | `openPage` | Open page | Label of the link in the preview |
 | `matchingSections` | Matching sections | In the preview |

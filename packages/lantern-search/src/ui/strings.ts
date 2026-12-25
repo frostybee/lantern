@@ -34,6 +34,7 @@ export const DEFAULT_STRINGS = {
   indexUnavailable: 'The search index is not available.',
   resultsCount_one: "{count} result for '{term}'",
   resultsCount_other: "{count} results for '{term}'",
+  correctedTo: "Showing results for '{term}'",
   matchesInPage_one: '{count} match in this page',
   matchesInPage_other: '{count} matches in this page',
   moreSections_one: 'Show {count} more section',

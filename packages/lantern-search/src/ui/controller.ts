@@ -101,6 +101,8 @@ export class SearchController {
 
   /** The query, trimmed. */
   term = '';
+  /** What the query was read as, when it has a typo and the first pages are for another text. */
+  corrected = '';
   phase: Phase = 'initial';
   mode: Mode = 'normal';
   pages: PageResult[] = [];
@@ -367,6 +369,7 @@ export class SearchController {
 
   private clearResults(phase: Phase): void {
     this.phase = phase;
+    this.corrected = '';
     this.pages = [];
     this.rows = [];
     this.selected = -1;
@@ -391,8 +394,9 @@ export class SearchController {
       this.countAll = everywhere;
       this.clearResults(found.pages.length ? 'results' : 'empty');
       this.pages = found.pages;
+      this.corrected = found.corrected ?? '';
       this.counts = found.counts['section'] ?? {};
-      if (found.pages.length) this.recents.add(term);
+      if (found.pages.length) this.recents.add(this.searched);
       this.computeRows();
       if (this.mode === 'full' && this.rows.length) this.selected = 0;
     } catch {
@@ -474,12 +478,17 @@ export class SearchController {
 
   // --- For the views ---
 
+  /** What the first pages are for: the query, or what it was read as when it has a typo. */
+  get searched(): string {
+    return this.corrected || this.term;
+  }
+
   /** The parts of a text to highlight for the query. The texts of one query are scanned once. */
   spans(text: string | undefined): MatchSpans {
     if (!text || !this.search || !this.term) return NO_SPANS;
     let spans = this.spanCache.get(text);
     if (!spans) {
-      spans = this.search.highlight(text, this.term);
+      spans = this.search.highlight(text, this.searched);
       this.spanCache.set(text, spans);
     }
     return spans;
@@ -504,7 +513,7 @@ export class SearchController {
     const hash = hashAt >= 0 ? url.slice(hashAt) : '';
     if (new RegExp(`[?&]${queryParam}=`).test(base)) return url;
     const join = base.includes('?') ? '&' : '?';
-    return `${base}${join}${queryParam}=${encodeURIComponent(this.term)}${hash}`;
+    return `${base}${join}${queryParam}=${encodeURIComponent(this.searched)}${hash}`;
   }
 }
 

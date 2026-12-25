@@ -57,8 +57,6 @@ export interface SearchHow {
   words?: 'any' | 'all';
   /** Whole words only. Otherwise a document word that begins with a query word matches too. */
   whole?: boolean;
-  /** 1 to also match a word one letter away. */
-  typos?: 0 | 1;
   filters?: Filters | undefined;
 }
 

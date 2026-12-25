@@ -43,7 +43,7 @@ Give these to `query(text, options)` for one search, or to `createSearch` as the
 |--------|------|---------|-------------|---------------|
 | `match` | `"auto"`, `"all"` or `"any"` | `"auto"` | For several words. `"auto"` lists the pages with every word when there are any, and otherwise those with some. `"all"` never lists a page with only some of them. `"any"` always does, after the others. | yes |
 | `whole` | boolean | `false` | Match whole words only, and not the beginning or the inside of a word. | yes |
-| `typos` | boolean | `true` | When fewer than five pages match, add those that match with one typo. | yes |
+| `typos` | boolean | `true` | Read a mistyped word as the word that was most likely meant. See [Typos](/docs/guides/ranking/#typos). | yes |
 | `exactAccents` | boolean | `true` | For a query typed with accents, rank text with the same accents a little higher. | yes |
 | `limit` | number | all | The most pages to return. | no |
 | `sections` | number | all | The most sections to return for each page. | no |
@@ -52,7 +52,7 @@ Give these to `query(text, options)` for one search, or to `createSearch` as the
 
 With `detail`, set a `limit` too on a large site: the text of every returned page is read again.
 
-A phrase between quotation marks in the text of a query is not an option: a page needs it whatever `match` is, and `typos` has no effect on such a query. See [Exact phrases](/docs/guides/ranking/#exact-phrases).
+A phrase between quotation marks in the text of a query is not an option: a page needs it whatever `match` is, and `typos` does not change the words between the marks. See [Exact phrases](/docs/guides/ranking/#exact-phrases).
 
 ### `filters`
 
@@ -75,6 +75,7 @@ A phrase between quotation marks in the text of a query is not an option: a page
 | `pages` | object[] | The pages found, best first. |
 | `total` | number | The number of pages found, also when `limit` returns fewer. |
 | `counts` | object | For each field in `counts`, the number of pages with each value. |
+| `corrected` | string | The query with its typos corrected, when the first pages are for that text. Missing otherwise. Give it to `highlight` and `snippet` in place of the query. |
 
 A filter does not change the counts of its own field, so a list of sections keeps its numbers when the reader chooses one.
 
@@ -86,9 +87,9 @@ A filter does not change the counts of its own field, so a list of sections keep
 | `page` | object | The document of the page, with every field you gave it. |
 | `sections` | object[] | The headings that match, best first. Each has its document in `document`. |
 | `sectionTotal` | number | The number of headings that match, also when `sections` returns fewer. |
-| `fuzzy` | boolean | Whether the page was found only by allowing a typo. |
+| `fuzzy` | boolean | Whether the page was found by correcting a typo. |
 | `score` | number | With `detail`: how well the page matches. Scores of different searches cannot be compared. |
-| `words` | string[] | With `detail`: the words of the query that the page has. |
+| `words` | string[] | With `detail`: the words of the query, or of `corrected`, that the page has. |
 
 With `detail`, each section has a `score` and `words` too.
 

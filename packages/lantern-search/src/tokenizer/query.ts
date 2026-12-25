@@ -5,6 +5,9 @@ export interface QuotedPhrase {
   text: string;
   /** The closing mark is missing, so the phrase is still being typed and its last word may go on. */
   open: boolean;
+  /** Where it is in the query as typed, between its marks. */
+  start: number;
+  end: number;
 }
 
 export interface ParsedQuery {
@@ -43,7 +46,8 @@ export function parseQuery(query: string): ParsedQuery {
     const before = query.slice(from, i);
     rest.push(before);
     text.push(before, inside);
-    if (HAS_WORD.test(inside)) phrases.push({ text: inside, open: end >= query.length });
+    if (HAS_WORD.test(inside))
+      phrases.push({ text: inside, open: end >= query.length, start: i + 1, end });
     from = end + 1;
     i = end;
   }

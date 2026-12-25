@@ -4,7 +4,7 @@ import { type MatchSpans, matchSpans } from './display/spans';
 import { createEngine } from './engine';
 import { type QueryOptions, type SearchOptions, resolveOptions } from './options';
 import { fieldValues } from './ranking/groups';
-import { searchPages } from './ranking/search-pages';
+import { findPages, searchPages } from './ranking/search-pages';
 import { stemmerModule } from './tokenizer/language';
 import { createTokenizer } from './tokenizer/tokenizer';
 import type { Filters, PageGroup, PageInfo, SearchDocument, SiteIndex } from './types';
@@ -19,7 +19,8 @@ export interface Detail {
   /** How well it matches. 0 for one found by its text or by part of a word. Scores of different
    * queries cannot be compared. */
   score?: number;
-  /** The words of the query it has, for a page in its own text or in its sections, as typed in lower case. None for one found with a typo. */
+  /** The words of the query it has, for a page in its own text or in its sections, as typed in lower case. For one found with a typo, the words it was read as, or none when
+   * `corrected` is not set. */
   words?: string[];
 }
 
@@ -49,6 +50,8 @@ export interface SearchResult {
   /** For each field of the `counts` option, how many pages have each value. A filter on the field
    * itself is not applied, so that the other values keep their numbers. */
   counts: Record<string, Record<string, number>>;
+  /** For a query with a typo: the text that the first pages are for, to show and to highlight. */
+  corrected?: string;
 }
 
 export interface Search {
@@ -130,33 +133,36 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
     // eslint-disable-next-line @typescript-eslint/require-await
     async query(text, given = {}) {
       const how = settings.forQuery(given);
-      const run = (filters: Filters) => searchPages(engine, text, index, tokenizer, filters, how);
-      const groups = run(how.filters);
+      const run = (filters: Filters) => findPages(engine, text, index, tokenizer, filters, how);
+      const { pages: groups, corrected } = run(how.filters);
 
       const counts: SearchResult['counts'] = {};
       for (const field of how.counts) {
         const others = { ...how.filters };
         delete others[field];
-        counts[field] = countValues(how.filters[field]?.length ? run(others) : groups, field);
+        counts[field] = countValues(how.filters[field]?.length ? run(others).pages : groups, field);
       }
       const pages = groups.slice(0, how.limit).map((g): PageResult => {
         const fuzzy = g.fuzzy === true;
+        // The words of a page found by another reading are those of that reading.
+        const searched = fuzzy ? corrected : text;
+        const wordsIn = (docs: PageInfo[]) => (searched ? matched(docs, searched) : []);
         return {
           url: g.url,
           page: g.page,
           sections: g.sections.slice(0, how.sections).map((s) => ({
             document: s.doc,
-            ...(how.detail && { score: s.score, words: fuzzy ? [] : matched([s.doc], text) }),
+            ...(how.detail && { score: s.score, words: wordsIn([s.doc]) }),
           })),
           sectionTotal: g.sections.length,
           fuzzy,
           ...(how.detail && {
             score: g.score,
-            words: fuzzy ? [] : matched([g.page, ...g.sections.map((s) => s.doc)], text),
+            words: wordsIn([g.page, ...g.sections.map((s) => s.doc)]),
           }),
         };
       });
-      return { pages, total: groups.length, counts };
+      return { pages, total: groups.length, counts, ...(corrected && { corrected }) };
     },
     highlight: (text, query) => matchSpans(text, query, tokenizer),
     snippet: (text, query, length) =>

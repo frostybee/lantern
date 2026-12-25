@@ -10,6 +10,8 @@ import { JOIN_BITS } from './tokenizer/tokenizer';
 export interface Positions {
   /** The distinct words, by number. The first stands for the end of a list item such as a tag. */
   words: readonly string[];
+  /** The number of documents that have each word. */
+  documents: Uint32Array;
   /** For each word of each field, its number shifted by JOIN_BITS, and its join. */
   stream: Uint32Array;
   /** The fields that are kept, those that are searched. */
@@ -39,6 +41,10 @@ export function positionsBuilder(
   const words = [''];
   const numbers = new Map<string, number>();
   const places = new Map(fields.map((field, i) => [field, i]));
+  // The number of documents with each word, and the last document it was counted in.
+  const counts = [0];
+  const countedIn = [0];
+  let row = 0;
   let stream = new Uint32Array(1 << 12);
   let length = 0;
   // The start and the end of each field, a row of them for each document.
@@ -57,6 +63,7 @@ export function positionsBuilder(
 
   return {
     document() {
+      row++;
       for (let i = 0; i < width; i++) ranges.push(0);
     },
     field(name) {
@@ -70,28 +77,36 @@ export function positionsBuilder(
         if (number === undefined) {
           number = words.length;
           words.push(list[i]);
+          counts.push(0);
+          countedIn.push(0);
           numbers.set(list[i], number);
         }
         push((number << JOIN_BITS) | joins[i]);
+        if (countedIn[number] !== row) {
+          countedIn[number] = row;
+          counts[number]++;
+        }
       }
       ranges[at + 1] = length;
     },
     finish() {
       const table = Uint32Array.from(ranges);
       const kept = stream.slice(0, length);
+      const documents = Uint32Array.from(counts);
       // The functions below keep this scope alive, and with it the lists it grew.
       stream = new Uint32Array(0);
-      ranges.length = 0;
+      ranges.length = counts.length = countedIn.length = 0;
       return {
         words,
+        documents,
         stream: kept,
         fields,
         numberOf: (word) => numbers.get(word),
         range(id, field) {
-          const row = rows.get(id);
+          const at = rows.get(id);
           const place = places.get(field);
-          if (row === undefined || place === undefined) return NOWHERE;
-          const start = row * width + place * 2;
+          if (at === undefined || place === undefined) return NOWHERE;
+          const start = at * width + place * 2;
           return [table[start], table[start + 1]];
         },
       };

@@ -39,7 +39,7 @@ Each entry of `pages` stands for one page of the site:
 | `page` | The document of the page, with every field you gave it |
 | `sections` | The headings that match, best first, each as `{ document }` |
 | `sectionTotal` | How many headings match, also when `sections` was cut by an option |
-| `fuzzy` | `true` for a page found only by allowing a typo |
+| `fuzzy` | `true` for a page found by correcting a typo |
 
 `total` is the number of pages found, also when `limit` returns fewer.
 

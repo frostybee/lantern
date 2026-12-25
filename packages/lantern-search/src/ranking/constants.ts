@@ -24,8 +24,6 @@ export const AS_TYPED_BOOST = 1.15;
 export const HEADING_SHARE = 0.25;
 // A document word that only begins with a query word counts this much of a whole word.
 export const PREFIX_WEIGHT = 0.3;
-// A document word one letter from a query word counts this much of it.
-export const FUZZY_WEIGHT = 0.45;
 // A page with a word of the query spelled with the accents it was typed with scores this many
 // times higher. It is small, to decide between pages that are otherwise alike.
 export const ACCENT_BOOST = 1.1;
@@ -56,8 +54,17 @@ export const CLOSE_WORDS = 20;
 // letters swapped: one change in a short word gives another word.
 export const MIN_FUZZY_LENGTH = 4;
 
-// The most swapped-letter spellings tried for one query.
-export const MAX_SWAPS = 24;
+// How likely a slip is that puts in a wrong letter or one too many, next to the likelier ones: two
+// letters swapped, one left out, one typed twice, a vowel for another (see slip).
+export const UNLIKELY_SLIP = 0.3;
+
+// A word of the site is also read as another when that one is this many times as common.
+export const COMMONER = 20;
+
+// A word is read as two typed without a space when each has at least this many letters, and it has
+// at most this many itself.
+export const MIN_PART_LENGTH = 3;
+export const MAX_JOINED_LENGTH = 20;
 
 // The most pages the search inside titles adds.
 export const MAX_INFIX = 50;

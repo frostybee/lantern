@@ -65,7 +65,7 @@ The `options` attribute takes JSON and changes how words match:
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `typos` | `true` | When fewer than five pages match, add those that match with one typo. |
+| `typos` | `true` | Read a mistyped word as the word that was most likely meant. See [Typos](/docs/guides/ranking/#typos). |
 | `whole` | `false` | Match whole words only. By default, `inst` finds "install". |
 | `match` | `"auto"` | For several words: `"all"` lists only pages with every word, and `"any"` also lists pages with some. `"auto"` lists the pages with every word when there are any, and otherwise those with some. |
 | `exactAccents` | `true` | For a query typed with accents, rank text with the same accents a little higher. |

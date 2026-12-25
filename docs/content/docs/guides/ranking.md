@@ -72,7 +72,7 @@ Quotation marks around words limit a search to the pages that contain exactly th
 
 Common words count inside quotation marks. The phrase can be in any searched field, and words outside the marks are searched as usual: `"strict type" checked` finds the pages that have the phrase and a form of "checked".
 
-A search with quotation marks gets no typo matches or other late additions. When no page has the phrase, the search finds nothing. While the closing mark is missing, the last word can still be the beginning of a longer one.
+Typos inside the marks are not corrected, and the late additions below do not apply. When no page has the phrase, the search finds nothing. While the closing mark is missing, the last word can still be the beginning of a longer one.
 
 The curved marks “ ” and „ “ and the angle marks « » work too.
 
@@ -84,22 +84,49 @@ A search such as `the sidebar` has one word left without its common words. Pages
 
 A page whose title has every word of the search scores 1.5 times as high when another result is filed under its address. For `cors`, the guide at `/guides/cors/` comes before `/guides/cors/errors/`.
 
-## Typos and other late additions
+## Typos
+
+A word that is nowhere on the site is read as the word that was most likely meant, and the search runs with that word. For `positon`, the modal lists the pages about "position" and says "Showing results for 'position'".
+
+The word most likely meant is common on the site and one slip away:
+
+| Slip | Typed | Read as |
+|------|-------|---------|
+| Two neighbouring letters swapped | `functoin` | function |
+| A letter left out | `positon` | position |
+| A letter typed twice | `possition` | position |
+| One vowel for another | `seperate` | separate |
+| Another letter wrong or too many | `pozition` | position |
+| No space between two words | `boxshadow` | box shadow |
+
+The last two rows have conditions. A wrong or extra letter counts 30% of the other slips, so a commoner word can win with a likelier slip. Two words are only read from one when they are next to each other somewhere on the site.
+
+Words of three letters or fewer, words with a digit, and words in scripts without spaces, such as Japanese, are not corrected. Neither is the last word of a search while it is the beginning of a word on the site, because the reader may still be typing it.
+
+### Typos that are words
+
+A mistyped word can be on the site too. Lantern reads it as another word in two cases:
+
+- **The other word is far commoner:** when fewer than five pages match, a word one slip away that is in at least 20 times as many documents is searched too. Its pages come after the pages with the word as typed.
+- **Two words are never together:** for `viod operator`, when no page has both words, the pages with "void operator" come first. The pages with one of the typed words follow.
+
+In full search, the modal marks the pages found by a correction with `~`.
+
+## Late additions
 
 When fewer than five pages match, Lantern looks further and adds what it finds at the end of the list:
 
 1. Pages whose title or text contains the search as typed
-2. Pages with the search inside a word of a title, such as `leiste` in "Seitenleiste"
-3. Pages that match with one letter wrong, missing or extra
-4. Pages that match with two neighbouring letters swapped
+2. Pages with the search inside a word of a title or a heading
+3. For a search of one word, pages with it inside a word of their text, such as `leiste` in "Seitenleiste"
 
-The last two are typo matches. They apply to words of four letters or more, and the modal marks them with `~` in full search.
+When such a search can also be a typo, the commoner of the two words comes first.
 
 ## Change the order
 
 - **One page comes too high or too low:** give it a [weight](/docs/guides/filters-and-weights/#move-a-page-up-or-down).
 - **A page is missing for a word it does not contain:** add the word to its `tags` or `description`.
 - **A field counts too much or too little:** change its weight with the [`fields` option](/docs/reference/search-options/#options-of-createsearch).
-- **Typo matches are not wanted:** set `typos` to `false`.
+- **Typos are not to be corrected:** set `typos` to `false`.
 
 The multipliers on this page are not options. They are tuned together on test searches over three documentation sites, all in English and about software.

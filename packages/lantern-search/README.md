@@ -12,7 +12,7 @@ A search gives these results:
 - For a query of several words, the pages that have every word, ordered by how close together the words are.
 - For a phrase between quotation marks, only the pages that have those words in that order.
 - Names from code, such as `var_dump` or `box-shadow`, as one word.
-- Pages that match with one typo, when few pages match as typed.
+- For a mistyped word, the pages with the word that was most likely meant (`positon` finds "position").
 - The positions to highlight and to quote, as offsets into your text. The library writes no HTML.
 
 ## Install
@@ -47,7 +47,7 @@ for (const { page, sections } of pages) {
 - `page`: the page's own document, with every field you gave it.
 - `sections`: the matching headings of the page, best first, each as `{ document }`.
 - `sectionTotal`: the number of matching sections, including those that the `sections` option leaves out.
-- `fuzzy`: `true` when the page was found only by allowing a typo.
+- `fuzzy`: `true` when the page was found by correcting a typo. The result then has `corrected`, the corrected query, when its first pages are for that text.
 
 ## Documents
 
@@ -90,7 +90,7 @@ Give an option to `createSearch` to set it for every query, or to `query` to set
 |---|---|---|
 | `match` | `'auto'` | For a query of several words. `'auto'` lists the pages that have every word when there are any, and otherwise the pages with some of the words. `'all'` lists only pages with every word. `'any'` also lists the pages with some of the words. |
 | `whole` | `false` | Match whole words only. By default a word that begins with a query word also matches. |
-| `typos` | `true` | When few pages match, add the pages that match with one typo. |
+| `typos` | `true` | Read a mistyped word as the word that was most likely meant. |
 | `exactAccents` | `true` | For a query typed with accents, rank text with the same accents a little higher. |
 | `limit` | all | The most pages to return. |
 | `sections` | all | The most sections to return for each page. |

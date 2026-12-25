@@ -21,7 +21,8 @@ Lantern adds search to a documentation site without a server. The site build wri
 - **Several words together:** only the pages that have every word are listed, those with the words closest together first. When no page has every word, the pages with some of them are listed.
 - **Exact phrases:** quotation marks, as in `"strict mode"`, find only the pages with those words in that order.
 - **Names from code:** `box-shadow` and `var_dump` are found whole, or by one of their words.
-- **Typos:** when fewer than five pages match as typed, Lantern adds the pages that match with one letter wrong, missing or extra, or with two neighbouring letters swapped. Words of three letters or fewer are not corrected.
+- **Typos:** a word that is not on the site is read as the common word that was most likely meant, so `positon` finds "position". Words of three letters or fewer are not corrected.
+- **Words inside longer words:** when few pages match, `leiste` finds "Seitenleiste".
 
 ## Modal, building blocks and library
 
