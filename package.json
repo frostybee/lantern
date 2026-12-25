@@ -29,6 +29,8 @@
     "ui:dev": "pnpm -F lantern-search ui:dev",
     "docs:dev": "node scripts/docs.mjs dev",
     "docs:build": "node scripts/docs.mjs build",
+    "check:docs": "node scripts/check-docs.mjs",
+    "test:docs": "pnpm -F lantern-search test:docs",
     "bench": "pnpm -F lantern-search bench",
     "stemmers:generate": "pnpm -F lantern-search stemmers:generate",
     "vendor": "pnpm -F lantern-search vendor",

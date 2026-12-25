@@ -24,6 +24,8 @@ The documentation site is in `docs/`. It is built with [Sarde](https://github.co
 ```sh
 pnpm docs:dev     # serve the site, and rebuild it as files change
 pnpm docs:build   # build the library, then the site into docs/dist
+pnpm test:docs    # open every page and demo of the built site in Chromium
+pnpm check:docs   # fail when an option, attribute, CSS variable or string is not documented
 ```
 
 ### Test the search components

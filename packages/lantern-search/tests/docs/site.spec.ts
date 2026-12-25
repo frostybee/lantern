@@ -1,0 +1,76 @@
+// The built documentation site: every page loads, and every live demo searches.
+import { type Page, expect, test } from '@playwright/test';
+
+// The pages, from the search index of the site, so that a new page is tested too.
+async function pages(page: Page): Promise<string[]> {
+  const response = await page.request.get('search-index.en.json');
+  const documents = (await response.json()) as { url: string; kind: string }[];
+  return documents.filter(({ kind }) => kind === 'page').map(({ url }) => url);
+}
+
+test('every page loads without an error, and each demo finds something', async ({
+  page,
+  context,
+}) => {
+  const urls = await pages(page);
+  expect(urls.length).toBeGreaterThan(15);
+  let demos = 0;
+
+  async function check(url: string): Promise<void> {
+    const tab = await context.newPage();
+    tab.setDefaultTimeout(8000);
+    const problems: string[] = [];
+    tab.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+    });
+    tab.on('pageerror', (error) => problems.push(error.message));
+    tab.on('response', (response) => {
+      if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+    });
+    await tab.goto(url);
+    const buttons = tab.locator('[data-demo="modal"]');
+    for (let i = 0; i < (await buttons.count()); i++) {
+      await buttons.nth(i).click();
+      const modal = tab.locator(`lantern-modal[instance="demo-${i}"]`);
+      await modal.locator('input').fill('stemmer');
+      await expect(modal.locator('.result').first(), `${url}, demo ${i + 1}`).toBeVisible();
+      await tab.keyboard.press('Escape');
+      demos++;
+    }
+    expect(problems, url).toEqual([]);
+    await tab.close();
+  }
+
+  // Four pages at a time.
+  const left = [...urls];
+  const worker = async () => {
+    for (let url = left.shift(); url; url = left.shift()) await check(url);
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  expect(demos).toBeGreaterThan(5);
+});
+
+test('the demos show what their pages say', async ({ page }) => {
+  await page.goto('docs/search-ui/translate-it/');
+  await page.locator('[data-demo="modal"]').click();
+  await expect(page.locator('lantern-modal[instance] input')).toHaveAttribute(
+    'placeholder',
+    'Rechercher',
+  );
+
+  await page.goto('docs/search-ui/style-it/');
+  await page.locator('[data-demo="modal"]').click();
+  await expect(page.locator('lantern-modal[instance] .panel')).toHaveCSS('border-radius', '0px');
+
+  await page.goto('docs/search-ui/build-a-search-page/');
+  await page.locator('.demo-blocks lantern-input input').fill('stemmer');
+  await expect(page.locator('.demo-blocks .preview-title')).toBeVisible();
+});
+
+test('the search of the site opens and finds a page', async ({ page }) => {
+  await page.goto('');
+  await page.keyboard.press('Control+k');
+  const modal = page.locator('#sarde-search-modal');
+  await modal.locator('input').fill('document list');
+  await expect(modal.locator('.result-title').first()).toHaveText('The document list');
+});

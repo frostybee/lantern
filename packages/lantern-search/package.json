@@ -55,6 +55,7 @@
     "test:watch": "vitest",
     "test:ui": "node scripts/build.mjs && playwright test",
     "ui:dev": "node scripts/build.mjs && vite --config tests/ui/vite.config.ts --open /tests/ui/pages/demo.html",
+    "test:docs": "playwright test --config tests/docs/playwright.config.ts",
     "bench": "node bench/compare-engines.mjs",
     "stemmers:generate": "node scripts/stemmers/generate.mjs",
     "vendor": "node scripts/vendor.mjs",

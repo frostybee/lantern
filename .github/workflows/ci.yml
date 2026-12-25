@@ -25,6 +25,8 @@ jobs:
           require-lockfile: true
       - run: pnpm format:check
       - run: pnpm lint
+      # Every option, attribute, CSS variable and string is in the documentation.
+      - run: pnpm check:docs
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
