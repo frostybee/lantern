@@ -44,23 +44,13 @@ export const FUZZY_BELOW = 5;
 // holds: they are kept as the bits of one number.
 export const MAX_COVERAGE_TERMS = 30;
 
-// The words of a query are next to each other in a text when the shortest
-// stretch that holds them all is at most this many characters longer, for
-// each gap between two words, than the query as typed.
-export const NEAR_SLACK = 16;
+// The words of a query are next to each other in a text when the shortest stretch that holds them
+// all has at most this many more words, for each gap between two words, than the query as typed.
+export const NEAR_GAP = 2;
 
-// The words of a query are close together in a text when the shortest
-// stretch that holds them all is at most this many characters, the length
-// of a snippet: one snippet shows them all.
-export const CLOSE_STRETCH = 120;
-
-// The most documents whose text is read to see how close together the
-// words of a query are, taken from the best pages first.
-export const NEAR_SCAN = 400;
-
-// The most documents whose text is read for the query as typed (see
-// phrasePattern), taken from the best pages first.
-export const PHRASE_SCAN = 5000;
+// The words of a query are close together in a text when the shortest stretch that holds them all
+// has at most this many words, about the length of a snippet: one snippet shows them all.
+export const CLOSE_WORDS = 20;
 
 // A query word shorter than this does not match with a typo or with two
 // letters swapped: one change in a short word gives another word.

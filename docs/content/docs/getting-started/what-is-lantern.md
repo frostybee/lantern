@@ -19,6 +19,7 @@ Lantern adds search to a documentation site without a server. The site build wri
 - **Other forms of a word:** `deploying` finds "deployed". This works through a stemmer, a module of word-form rules, which Lantern has for 37 languages.
 - **Words without their accents:** `informacion` finds "información".
 - **Several words together:** only the pages that have every word are listed, those with the words closest together first. When no page has every word, the pages with some of them are listed.
+- **Exact phrases:** quotation marks, as in `"strict mode"`, find only the pages with those words in that order.
 - **Names from code:** `box-shadow` and `var_dump` are found whole, or by one of their words.
 - **Typos:** when fewer than five pages match as typed, Lantern adds the pages that match with one letter wrong, missing or extra, or with two neighbouring letters swapped. Words of three letters or fewer are not corrected.
 
@@ -38,7 +39,7 @@ The modal's look follows CSS variables, and its text can be replaced for each la
 
 Lantern is made for documentation: pages of text divided by headings. It works on any host that serves static files, and on a development server.
 
-The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. The largest site Lantern has been measured on has 1,730 pages, where preparing it for search took about one second on a desktop computer.
+The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. Preparing the index for search took about one second for a site of 1,730 pages on a desktop computer, and between four and five seconds for one of 10,000 pages, the largest site measured.
 
 Choose another tool in these cases:
 

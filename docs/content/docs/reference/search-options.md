@@ -52,6 +52,8 @@ Give these to `query(text, options)` for one search, or to `createSearch` as the
 
 With `detail`, set a `limit` too on a large site: the text of every returned page is read again.
 
+A phrase between quotation marks in the text of a query is not an option: a page needs it whatever `match` is, and `typos` has no effect on such a query. See [Exact phrases](/docs/guides/ranking/#exact-phrases).
+
 ### `filters`
 
 `filters` is an option of `query` only. It maps a filter field to the value a page needs:

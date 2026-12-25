@@ -1,4 +1,5 @@
 import { foldAccents } from '../tokenizer/fold';
+import { type ParsedQuery, parseQuery } from '../tokenizer/query';
 import type { QueryName, Tokenizer, WordSpan } from '../tokenizer/tokenizer';
 import { phrasePattern } from './phrase';
 
@@ -34,6 +35,9 @@ export function countBits(mask: number): number {
 // every query word. Parts that touch, or that only
 // the punctuation of a name separates, as in "strict_types", are one part.
 // The result's all property has the bits of every query word.
+//
+// A phrase between quotation marks is shown where the text has it, and its words nowhere else (see
+// quotedSpans).
 export function matchSpans(
   text: string | undefined,
   query: string,
@@ -41,6 +45,9 @@ export function matchSpans(
 ): MatchSpans {
   if (!text || !query) return withAll([], 1);
   const source = text;
+  const parsed = parseQuery(query);
+  if (parsed.phrases.length && tokenizer) return quotedSpans(text, parsed, tokenizer);
+  query = parsed.text;
   const found: MatchSpan[] = [];
   function literal(typed: string, mask: number): void {
     const re = new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
@@ -97,6 +104,12 @@ export function matchSpans(
   } else if (typed) {
     literal(typed, all);
   }
+  return withAll(mergeSpans(text, found), all);
+}
+
+// mergeSpans puts the parts of a text in order and makes one of those that touch, or that only the
+// punctuation of a name separates.
+function mergeSpans(text: string, found: MatchSpan[]): MatchSpan[] {
   found.sort(function (a, b) {
     return a.start - b.start || b.end - a.end;
   });
@@ -111,33 +124,60 @@ export function matchSpans(
       merged.push(s);
     }
   });
-  return withAll(merged, all);
+  return merged;
 }
 
-// shortestStretch gives the length in characters of the shortest stretch
-// of a text that shows every query word, from its spans, or Infinity when
-// the text does not show them all.
-export function shortestStretch(spans: MatchSpans): number {
-  const all = spans.all;
-  const counts: number[] = [];
-  let have = 0,
-    left = 0,
-    best = Infinity;
-  function change(mask: number, by: number): void {
-    for (let bit = 0; mask; bit++, mask >>>= 1) {
-      if (!(mask & 1)) continue;
-      counts[bit] = (counts[bit] || 0) + by;
-      if (counts[bit] > 0) have |= 1 << bit;
-      else have &= ~(1 << bit);
+// quotedSpans gives the parts of a text to highlight for a query with quoted phrases: each phrase as
+// it is written, whatever the case and the accents, and the words outside the quotation marks as
+// matchSpans does. A phrase shows its words, so its mask has their bits. One of stop words has none,
+// and gets a bit of its own.
+function quotedSpans(text: string, query: ParsedQuery, tokenizer: Tokenizer): MatchSpans {
+  const matches = tokenizer.matcher(query.text);
+  const terms = tokenizer.terms(query.text);
+  let all = terms.length ? matches.all : 0;
+  const found: MatchSpan[] = [];
+
+  function bitsOf(words: string[]): number {
+    return words.reduce((mask, word) => {
+      const i = terms.indexOf(word);
+      return mask | (i >= 0 ? 1 << Math.min(i, 30) : terms.length ? matches(word) : 0);
+    }, 0);
+  }
+
+  const words = tokenizer.spans(text);
+  const written = words.map((s) => foldAccents(s.word));
+  for (const { text: phrase, open } of query.phrases) {
+    const read = tokenizer.read(phrase);
+    const wanted = read.words.map(foldAccents);
+    let mask = bitsOf(tokenizer.terms(phrase));
+    if (!mask) mask = 1 << Math.min(32 - Math.clz32(all), 30);
+    all |= mask;
+    const last = wanted.length - 1;
+    for (let i = 0; i + last < words.length; i++) {
+      const here = wanted.every((word, k) => {
+        const other = written[i + k];
+        if (open && k === last ? !other.startsWith(word) : other !== word) return false;
+        // The words of a name are joined in the text as in the query.
+        const between = k ? text.slice(words[i + k - 1].end, words[i + k].start) : '';
+        return !read.joins[k] || tokenizer.read(`a${between}a`).joins[1] === read.joins[k];
+      });
+      if (here) {
+        found.push({ start: words[i].start, end: words[i + last].end, mask, phrase: true });
+      }
     }
   }
-  spans.forEach(function (s) {
-    change(s.mask, 1);
-    while ((have & all) === all && left < spans.length) {
-      best = Math.min(best, s.end - spans[left].start);
-      change(spans[left].mask, -1);
-      left++;
+
+  const rest = tokenizer.terms(query.rest);
+  if (rest.length) {
+    // The spans of the rest have the bits of its own words: the first, the second and so on.
+    const bits = rest.map((word) => bitsOf([word]));
+    for (const { start, end, mask } of matchSpans(text, query.rest, tokenizer)) {
+      const own = bits.reduce(
+        (sum, bit, i) => (mask & (1 << Math.min(i, 30)) ? sum | bit : sum),
+        0,
+      );
+      found.push({ start, end, mask: own });
     }
-  });
-  return best;
+  }
+  return withAll(mergeSpans(text, found), all || 1);
 }

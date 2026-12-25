@@ -10,6 +10,7 @@ A search gives these results:
 - Other forms of a word (`deploying` finds "deployed"), through a stemmer module for each of 37 languages.
 - Words with or without their accents (`informacion` finds "información").
 - For a query of several words, the pages that have every word, ordered by how close together the words are.
+- For a phrase between quotation marks, only the pages that have those words in that order.
 - Names from code, such as `var_dump` or `box-shadow`, as one word.
 - Pages that match with one typo, when few pages match as typed.
 - The positions to highlight and to quote, as offsets into your text. The library writes no HTML.

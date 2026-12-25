@@ -8,10 +8,10 @@ import type { SearchDocument } from '../types';
 // being typed. It is the one test that sees the stop words of a query,
 // which the search engine drops. The first group of a match is the
 // character before the phrase and the second the phrase. A query of one
-// word has no pattern. With whole, the last word may not go on.
-export function phrasePattern(query: string, whole = false): RegExp | null {
+// word has no pattern, unless least is 1. With whole, the last word may not go on.
+export function phrasePattern(query: string, whole = false, least = 2): RegExp | null {
   const parts = query.trim().split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return null;
+  if (parts.length < least) return null;
   const escaped = parts.map(function (part) {
     return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   });

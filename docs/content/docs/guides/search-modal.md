@@ -103,6 +103,8 @@ With `query-param`, the links of the results carry the search:
 
 → A result for `deploy` links to `/guides/deploy/?q=deploy`.
 
+The parameter has the search as it was typed, with the quotation marks of an [exact phrase](/docs/guides/ranking/#exact-phrases).
+
 Lantern does not highlight words on the page that opens. Read the parameter there with a script of your own.
 
 ## Client-side navigation

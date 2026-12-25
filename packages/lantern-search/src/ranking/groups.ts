@@ -1,12 +1,12 @@
+import type { Positions } from '../positions';
 import { foldAccents } from '../tokenizer/fold';
-import type { Tokenizer } from '../tokenizer/tokenizer';
+import { JOIN_BITS, type Tokenizer } from '../tokenizer/tokenizer';
 import type { Filters, Hit, PageGroup, PageInfo, SearchDocument } from '../types';
 import {
   ACCENT_BOOST,
   AS_TYPED_BOOST,
   EXACT_BOOST,
   HEADING_SHARE,
-  NEAR_SCAN,
   PARENT_BOOST,
   TITLE_EQUAL_BOOST,
   TITLE_PHRASE_BOOST,
@@ -185,21 +185,26 @@ function titleTester(query: string, tokenizer: Tokenizer): (title: string) => nu
 // accentTester makes the function that says whether a document has a word of the query spelled with
 // the accents it was typed with. It is null for a query without accents: many people leave them
 // out, so such a query says nothing about the spelling meant.
-function accentTester(query: string, tokenizer: Tokenizer): ((doc: PageInfo) => boolean) | null {
-  const accented = new Set(
-    tokenizer
-      .spans(query.normalize('NFC'))
-      .map((s) => s.word)
-      .filter((word) => foldAccents(word) !== word),
-  );
-  if (!accented.size) return null;
-  return (doc) =>
-    [doc.title, doc.content, doc.description].some(
-      (text) => !!text && tokenizer.spans(text.normalize('NFC')).some((s) => accented.has(s.word)),
-    );
+function accentTester(
+  query: string,
+  tokenizer: Tokenizer,
+  positions: Positions,
+): ((doc: PageInfo) => boolean) | null {
+  const accented = tokenizer.read(query).words.filter((word) => foldAccents(word) !== word);
+  if (!accented.length) return null;
+  const numbers = new Set(accented.map((word) => positions.numberOf(word)));
+  return ({ id }) =>
+    id !== undefined &&
+    ['title', 'content', 'description'].some((field) => {
+      const [start, end] = positions.range(id, field);
+      for (let i = start; i < end; i++) {
+        if (numbers.has(positions.stream[i] >>> JOIN_BITS)) return true;
+      }
+      return false;
+    });
 }
 
-/** What the weight of a document leaves of a closeness (see wordsClose). A weight above 1 leaves it. */
+/** What the weight of a document leaves of a closeness (see Closeness). A weight above 1 leaves it. */
 export function weigh(near: number, doc: { weight?: number }): number {
   return near * Math.min(1, doc.weight ?? 1);
 }
@@ -214,12 +219,12 @@ export function rankGroups(
   exactUrls: Record<string, boolean>,
   query: string,
   tokenizer: Tokenizer,
+  positions: Positions,
   exactAccents = true,
 ): PageGroup[] {
   const words = tokenizer.words(query);
   const titleFactor = titleTester(query, tokenizer);
-  const hasAccents = exactAccents ? accentTester(query, tokenizer) : null;
-  let scanned = 0;
+  const hasAccents = exactAccents ? accentTester(query, tokenizer, positions) : null;
   // In the sorted URLs, the pages under a page come right after it.
   const urls = groups.map((g) => g.url).sort();
   const at = new Map(urls.map((url, i) => [url, i]));
@@ -239,9 +244,8 @@ export function rankGroups(
     const titled = words.length > 0 && words.every((word) => inTitle.has(word));
     const next = urls[at.get(g.url)! + 1];
     if (titled && exactUrls[g.url] && next?.startsWith(g.url)) factor *= PARENT_BOOST;
-    if (hasAccents && scanned < NEAR_SCAN) {
+    if (hasAccents) {
       const docs = [...(g.pageMatched ? [g.page] : []), ...g.sections.map((s) => s.doc)];
-      scanned += docs.length;
       if (docs.some(hasAccents)) factor *= ACCENT_BOOST;
     }
     g.score *= factor * (g.page.weight ?? 1);

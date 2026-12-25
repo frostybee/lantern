@@ -1,4 +1,4 @@
-import { phrasePattern } from '../display/phrase';
+import { parseQuery } from '../tokenizer/query';
 import type {
   Engine,
   Filters,
@@ -9,11 +9,13 @@ import type {
   SiteIndex,
   Tokenizer,
 } from '../types';
+import { closenessTo } from './closeness';
 import { FUZZY_BELOW, MAX_COVERAGE_TERMS } from './constants';
-import { rankByCoverage, wordCoverage, wordsClose } from './coverage';
+import { rankByCoverage, wordCoverage } from './coverage';
 import { infixMatches, longWords, swapVariants, titleMatches } from './fallbacks';
 import { groupHits, rankGroups } from './groups';
 import { phraseMatches, rankByPhrase } from './phrase';
+import { quotedPages } from './quotes';
 
 // wordHits gives, for each word of a query, the hits that match it. They are taken from the hits
 // of the whole query, which say which of its tokens each one matched. A word that has a token on
@@ -63,27 +65,36 @@ const DEFAULT_RULES: SearchRules = {
 // marked fuzzy, the pages of a query that allows one typo and of the query with two neighbouring
 // letters swapped.
 //
+// A phrase between quotation marks must be in a page as it is written (see quotedPages). Only the
+// pages that have every quoted phrase are ranked, and no source is added after them.
+//
 // rules changes this. match "any" also lists the pages with only some of the words when others have
 // them all, and "all" never lists those. whole matches no word beginnings and no part of a word.
 // Without typos the last sources are left out.
 export function searchPages(
   engine: Engine,
-  term: string,
+  query: string,
   index: SiteIndex,
   tokenizer: Tokenizer,
   filters?: Filters,
   rules: SearchRules = DEFAULT_RULES,
 ): PageGroup[] {
   const { match, whole } = rules;
+  const parsed = parseQuery(query);
+  const term = parsed.text;
+  const quoted = parsed.phrases.length
+    ? quotedPages(parsed, index, filters, tokenizer, engine.positions)
+    : null;
   const run = (text: string, how: SearchHow) =>
     groupHits(engine.search(text, { whole, ...how, filters }), index.pages);
 
   let terms = tokenizer.terms(term);
   const every = match === 'all' && terms.length > 1;
   if (terms.length < 2 || terms.length > MAX_COVERAGE_TERMS) terms = [];
-  const phrase = phrasePattern(term, whole);
+  const closeness = closenessTo(term, tokenizer, engine.positions, whole);
 
-  const broad = engine.search(term, { whole, filters });
+  const found = engine.search(term, { whole, filters });
+  const broad = quoted ? quoted.keep(found) : found;
   const exactUrls: Record<string, boolean> = {};
   for (const g of run(term, { whole: true, words: 'all' })) exactUrls[g.url] = true;
 
@@ -92,29 +103,32 @@ export function searchPages(
     exactUrls,
     term,
     tokenizer,
+    engine.positions,
     rules.exactAccents,
   );
   if (terms.length) {
     const cover = wordCoverage(wordHits(engine, term, broad, terms, tokenizer, { whole, filters }));
-    groups = rankByCoverage(
-      groups,
-      cover,
-      terms.length,
-      (doc) => wordsClose(doc, term, tokenizer, phrase),
-      match === 'any',
-    );
+    groups = rankByCoverage(groups, cover, terms.length, closeness.of, match === 'any');
     if (every) groups = groups.filter((g) => g.words === terms.length);
     // Pages that hold every word: they are the result.
-    if (match !== 'any' && groups[0]?.words === terms.length) return groups;
-  } else if (phrase) {
+    if (match !== 'any' && groups[0]?.words === terms.length) {
+      return quoted ? quoted.order(groups) : groups;
+    }
+  } else if (closeness.phrase) {
     // More words than coverage counts: the pages with them all in one document.
     if (every) groups = groups.filter((g) => exactUrls[g.url]);
-    groups = rankByPhrase(groups, phrase);
+    groups = rankByPhrase(groups, closeness);
+  }
+  const seen: Record<string, boolean> = {};
+  for (const g of groups) seen[g.url] = true;
+  if (quoted) {
+    // The other pages with the phrases lack the words outside them, as in "it is" function.
+    const lacking = tokenizer.terms(parsed.rest).length > 0;
+    const others = !lacking || match === 'any' || (match === 'auto' && !groups.length);
+    return quoted.order(others ? groups.concat(quoted.others(seen)) : groups);
   }
   if (groups.length >= FUZZY_BELOW) return groups;
 
-  const seen: Record<string, boolean> = {};
-  for (const g of groups) seen[g.url] = true;
   function add(more: PageGroup[], fuzzy: boolean): void {
     for (const g of more) {
       if (seen[g.url]) continue;
@@ -124,7 +138,7 @@ export function searchPages(
     }
   }
   add(titleMatches(term, index.pages, filters, seen, tokenizer), false);
-  add(phraseMatches(phrase, index, filters, seen), false);
+  add(phraseMatches(closeness, index, filters, seen), false);
   if (!whole) add(infixMatches(term, index, filters, seen, tokenizer), false);
   // A name written apart: "client-side" also finds "client side".
   const apart = term.replace(/[_.-]+/g, ' ');

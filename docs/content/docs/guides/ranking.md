@@ -50,14 +50,31 @@ A search also finds the beginning of a word: `inst` finds "install" while the re
 
 For a search of several words, the pages with every word are the whole result when there are any. They are ordered by how close together the words are:
 
-1. The words as typed, or next to each other
-2. The words within 120 characters, about the length of an excerpt
-3. The words further apart, in one section
-4. The words spread over the page and its sections
+1. The words as typed, one after the other
+2. The words next to each other, in any order or in another form, with at most two other words in each gap
+3. The words within a stretch of 20 words, about the length of an excerpt
+4. The words further apart, in one section
+5. The words spread over the page and its sections
 
 → For `box shadow`, a page that says "set the box shadow" comes before one that mentions a box in one section and a shadow in another.
 
 When no page has every word, the pages with the most words come first.
+
+### Exact phrases
+
+Quotation marks around words limit a search to the pages that contain exactly those words, in that order. Letter case and accents do not count, but the form of a word does:
+
+| Search | Finds | Does not find |
+|--------|-------|---------------|
+| `"strict type"` | "A Strict Type" | "strict types", "the type is strict" |
+| `"cafe noir"` | "café noir" | "cafés noirs" |
+| `"it is"` | "so it is" | "is it" |
+
+Common words count inside quotation marks. The phrase can be in any searched field, and words outside the marks are searched as usual: `"strict type" checked` finds the pages that have the phrase and a form of "checked".
+
+A search with quotation marks gets no typo matches or other late additions. When no page has the phrase, the search finds nothing. While the closing mark is missing, the last word can still be the beginning of a longer one.
+
+The curved marks “ ” and „ “ and the angle marks « » work too.
 
 ### Common words
 

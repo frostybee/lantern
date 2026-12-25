@@ -306,6 +306,16 @@ test.describe('full search', () => {
     await page.waitForURL('**/guides/install/');
   });
 
+  test('finds and marks a phrase between quotation marks, and nothing else', async ({ page }) => {
+    await open(page);
+    await search(page, '"install worked"');
+    await page.keyboard.press('Control+Space');
+    await expect(page.locator('.preview-snippet mark')).toHaveText(['install worked']);
+    // "Install with npm" has both words, but not together.
+    await field(page).fill('"install npm"');
+    await expect(options(page)).toHaveCount(0);
+  });
+
   test('marks a page that was found only by allowing a typo', async ({ page }) => {
     await open(page);
     await search(page, 'sidebra');

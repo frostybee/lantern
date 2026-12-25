@@ -1,4 +1,6 @@
 // The types shared by the engine, the ranking and the consumers.
+import type { Positions } from './positions';
+
 export type { LanguageData, Matcher, Tokenizer, WordSpan } from './tokenizer/tokenizer';
 
 /** A document of a site: a page, or one heading of a page with the text under it. */
@@ -62,6 +64,8 @@ export interface SearchHow {
 
 /** What the ranking searches through. Hits are given best first. */
 export interface Engine {
+  /** The words of every document, in order. */
+  positions: Positions;
   search(query: string, how?: SearchHow): Hit[];
 }
 
@@ -81,7 +85,7 @@ export interface Section {
   /** The query words it holds, one bit each, and how many. Set for a query of several words. */
   mask: number;
   words: number;
-  /** How close together it has the query words, from 0 to 3 (see wordsClose). */
+  /** How close together it has the query words, from 0 to 3 (see Closeness). */
   near: number;
 }
 
@@ -102,7 +106,7 @@ export interface PageGroup {
   words: number;
   mask: number;
   together: number;
-  /** The closeness of the document that has the query words closest (see wordsClose). */
+  /** The closeness of the document that has the query words closest (see Closeness). */
   near: number;
   /** Found only by allowing a typo. */
   fuzzy?: boolean;

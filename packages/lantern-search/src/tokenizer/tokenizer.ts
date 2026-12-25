@@ -71,6 +71,25 @@ function wordSegmenter(lang: string): Intl.Segmenter | null {
   return null;
 }
 
+/** The words of a text in order, as written in lower case, and the tokens it is indexed by. */
+export interface TextWords {
+  words: string[];
+  /** For each word, what joins it to the one before: its place in JOINS, or 0 when they are not
+   * parts of one name. */
+  joins: number[];
+  tokens: string[];
+}
+
+// The words of a name.
+const NAME_PART = /[\p{L}\p{N}\p{M}]+/gu;
+
+// What joins two words of a name. The last entry stands for anything longer, as in "a--b".
+const JOINS = ['', '-', '_', '.', '*'];
+/** How many bits a place in JOINS takes. */
+export const JOIN_BITS = 3;
+
+const joinOf = (text: string) => Math.max(0, JOINS.indexOf(text.length > 1 ? '*' : text));
+
 interface QueryWord {
   word: string;
   forms: string[];
@@ -86,6 +105,8 @@ export interface Matcher {
 
 export interface Tokenizer {
   tokenize(text: string, forQuery: boolean): string[];
+  read(text: string): TextWords;
+  forms(word: string): string[];
   words(text: string): string[];
   terms(query: string): string[];
   spans(text: string): WordSpan[];
@@ -130,25 +151,15 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
     return out;
   }
 
-  // split returns the lower-case words of text, in order. names says what
-  // a name made of several words, such as "var_dump", gives: "parts" its
-  // words, "both" its words and then the name, "whole" the name alone.
-  // Only the stretches in an unspaced script go to Intl.Segmenter, which
-  // would break a name next to them at its hyphens.
-  function split(text: string, names: 'parts' | 'both' | 'whole'): string[] {
-    const lower = normalizeText(text).replace(MIDDLE_DOT, '$1');
-    const words: string[] = [];
+  // eachName calls visit with every name of text, in order and in lower case. A name is a word, or
+  // several joined as in "var_dump". Only the stretches in an unspaced script go to Intl.Segmenter,
+  // which would break a name next to them at its hyphens.
+  function eachName(text: string, visit: (name: string) => void): void {
     function add(name: string): void {
       name = name.replace(NAME_EDGES, '');
-      if (!name) return;
-      const inName = name.split(WORD_BREAK).filter(Boolean);
-      const isName = inName.length > 1;
-      if (!isName || names !== 'whole')
-        inName.forEach(function (word) {
-          words.push(word);
-        });
-      if (isName && names !== 'parts') words.push(name);
+      if (name) visit(name);
     }
+    const lower = normalizeText(text).replace(MIDDLE_DOT, '$1');
     lower.split(NAME_BREAK).forEach(function (piece) {
       if (!segmenter || !UNSPACED.test(piece)) return add(piece);
       runs(piece).forEach(function (run) {
@@ -158,7 +169,48 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
         });
       });
     });
+  }
+
+  // split returns the lower-case words of text, in order. names says what
+  // a name made of several words, such as "var_dump", gives: "parts" its
+  // words, "whole" the name alone.
+  function split(text: string, names: 'parts' | 'whole'): string[] {
+    const words: string[] = [];
+    eachName(text, function (name) {
+      const inName = name.split(WORD_BREAK).filter(Boolean);
+      if (inName.length > 1 && names === 'whole') words.push(name);
+      else words.push(...inName);
+    });
     return words;
+  }
+
+  // read gives the words of a text and its tokens from one pass, since a site is read whole when it
+  // is indexed. A name gives its words and then itself as tokens.
+  function read(text: string): TextWords {
+    const words: string[] = [];
+    const joins: number[] = [];
+    const tokens = new Set<string>();
+    function token(word: string): void {
+      if (stopwords.has(word)) return;
+      for (const form of forms(word)) tokens.add(form);
+    }
+    eachName(text, function (name) {
+      if (!WORD_BREAK.test(name)) {
+        words.push(name);
+        joins.push(0);
+        token(name);
+        return;
+      }
+      let end = 0;
+      for (const m of name.matchAll(NAME_PART)) {
+        words.push(m[0]);
+        joins.push(end ? joinOf(name.slice(end, m.index)) : 0);
+        end = m.index + m[0].length;
+        token(m[0]);
+      }
+      token(name);
+    });
+    return { words, joins, tokens: Array.from(tokens) };
   }
 
   // forms returns the one or two forms a word is indexed in. The first is
@@ -253,9 +305,9 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
   }
 
   function tokenize(text: string, forQuery: boolean): string[] {
+    if (!forQuery) return read(text).tokens;
     const tokens = new Set<string>();
-    const words = forQuery ? queryKept(text, false) : split(text, 'both');
-    words.forEach(function (word) {
+    queryKept(text, false).forEach(function (word) {
       if (stopwords.has(word)) return;
       forms(word).forEach(function (form) {
         tokens.add(form);
@@ -272,6 +324,12 @@ export function createTokenizer(lang: string, language: LanguageData = {}): Toke
     // does not bring every page that says "content". A query is searched
     // by the words of queryKept, which the ranking counts too.
     tokenize: tokenize,
+    // read gives the words of a text and its tokens together, for the index
+    // and the positions.
+    read: read,
+    // forms gives the forms a word is indexed in, the first one being the
+    // one titles are compared by.
+    forms: forms,
     // words gives the first form of every word of text, in order, stop
     // words included: the words a title and a query are compared by.
     words: function (text) {

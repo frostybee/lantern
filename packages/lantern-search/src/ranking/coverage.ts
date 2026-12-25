@@ -1,8 +1,5 @@
-import { hasPhrase } from '../display/phrase';
-import { countBits, matchSpans, shortestStretch } from '../display/spans';
-import type { Tokenizer } from '../tokenizer/tokenizer';
+import { countBits } from '../display/spans';
 import type { Hit, PageGroup, PageInfo, Section } from '../types';
-import { CLOSE_STRETCH, NEAR_SCAN, NEAR_SLACK } from './constants';
 import { weigh } from './groups';
 
 /** The words of a query that each document (by id) and each page (by URL) holds, as bits. */
@@ -60,7 +57,7 @@ export function coverSections(sections: Section[], have: number): Section[] {
 // they hold. count is the number of query words and cover says which of
 // them each document and each page holds (see wordCoverage). closeness
 // takes a document and says how close together its text has the query
-// words (see wordsClose).
+// words (see Closeness).
 //
 // When some pages hold every word, only those are returned, in this
 // order, each kind by score:
@@ -115,18 +112,17 @@ export function rankByCoverage(
     return b.words - a.words || b.together - a.together || byScore(a, b);
   });
 
-  let scanned = 0;
   ranked.forEach(function (g) {
     if (g.together !== count) {
       g.sections = coverSections(g.sections, g.mask);
       return;
     }
-    if (countBits(g.mask) === count && scanned++ < NEAR_SCAN) g.near = closeness(g.page);
+    if (countBits(g.mask) === count) g.near = closeness(g.page);
     g.sections = g.sections.filter(function (s) {
       return s.words === count;
     });
     g.sections.forEach(function (s) {
-      if (scanned++ < NEAR_SCAN) s.near = closeness(s.doc);
+      s.near = closeness(s.doc);
       if (s.near > g.near) g.near = s.near;
     });
     g.sections.sort(function (a, b) {
@@ -142,32 +138,4 @@ export function rankByCoverage(
     );
   });
   return ranked;
-}
-
-// wordsClose says how close together a document has the words of the
-// query, in its title, its text or its description: 3 when it has the
-// query as typed (phrase is its pattern, see phrasePattern), 2 when the
-// words are next to each other, 1 when they are close enough for one
-// snippet to show them, 0 otherwise. "separate type" is next to each other in "a separate
-// type" and in "separate value types", close in "separated by a comma:
-// the type name", and neither in a section that says "type" in one
-// paragraph and "separated" in another.
-export function wordsClose(
-  doc: PageInfo,
-  query: string,
-  tokenizer: Tokenizer,
-  phrase: RegExp | null,
-): number {
-  if (phrase && hasPhrase(doc, phrase)) return 3;
-  const typed = query.trim();
-  let close = 0;
-  [doc.title, doc.content, doc.description].forEach(function (text) {
-    if (!text || close === 2) return;
-    const spans = matchSpans(text, typed, tokenizer);
-    const stretch = shortestStretch(spans);
-    const gaps = Math.max(1, countBits(spans.all) - 1);
-    if (stretch <= typed.length + NEAR_SLACK * gaps) close = 2;
-    else if (stretch <= CLOSE_STRETCH) close = Math.max(close, 1);
-  });
-  return close;
 }
