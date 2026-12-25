@@ -1,6 +1,10 @@
 # Generated files
 pnpm-lock.yaml
 dist/
+docs/.cache/
+
+# Drawn assets, and pages that compare them.
+brand/
 test-results/
 playwright-report/
 

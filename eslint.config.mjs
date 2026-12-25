@@ -59,6 +59,7 @@ export default tseslint.config(
     files: [
       'packages/lantern-search/src/ui/**/*.ts',
       'packages/lantern-search/tests/ui/pages/*.js',
+      'docs/public/js/*.js',
     ],
     languageOptions: { globals: globals.browser },
   },

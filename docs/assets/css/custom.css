@@ -1,0 +1,37 @@
+/* The hero and the cards, as on the Irosashi and Kazari sites. */
+.sarde-hero-image img,
+.sarde-hero-image svg {
+  max-width: 320px;
+}
+.sarde-card-grid .sarde-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The buttons that open a live demo. */
+.demo-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--sd-border);
+  border-radius: 0.5rem;
+  background: var(--sd-bg-surface);
+  color: var(--sd-text);
+  font: inherit;
+  cursor: pointer;
+}
+.demo-button:hover {
+  border-color: var(--sd-text-accent);
+  color: var(--sd-text-accent);
+}
+
+/* The demo of the CSS variables, on the Configuration page. */
+.sarde-search-modal.demo-amber {
+  --lantern-radius: 0;
+  --lantern-accent: #b45309;
+  --lantern-mark-bg: #fde68a;
+  --lantern-mark-text: #1c1917;
+}
+
+/* Two cards in a row on the home page, whose own rule makes it three. */
+.sarde-home .sarde-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) !important;
+}

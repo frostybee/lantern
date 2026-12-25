@@ -1,4 +1,8 @@
-# lantern
+<p align="center">
+  <img src="brand/lantern-logo.svg" alt="Lantern" width="160">
+</p>
+
+# Lantern
 Client-side search for documentation sites: word forms in 30+ languages, typo tolerance, phrase-aware ranking, and results grouped by page and section. No server, runs in the browser.
 
 The library is published on npm as [`lantern-search`](https://www.npmjs.com/package/lantern-search). The [package README](packages/lantern-search/README.md) describes how to use it.
@@ -13,16 +17,25 @@ pnpm build
 pnpm test
 ```
 
-### Test the search components
+### Build the documentation
 
-The search components are tested with Playwright in Chromium. Install the browser once, then run the tests:
+The documentation site is in `docs/`. It is built with [Sarde](https://github.com/getsarde/sarde), which needs to be a version that has Lantern's search modal. Install the `sarde` command, or set the `SARDE_BIN` environment variable to its path:
 
 ```sh
-pnpm -F lantern-search exec playwright install chromium
+pnpm docs:dev     # serve the site, and rebuild it as files change
+pnpm docs:build   # build the library, then the site into docs/dist
+```
+
+### Test the search components
+
+The search components are tested with Playwright in Chromium, Firefox and WebKit. Install the browsers once, then run the tests:
+
+```sh
+pnpm -F lantern-search exec playwright install chromium firefox webkit
 pnpm test:ui
 ```
 
-`pnpm test:ui` builds the library first, and runs the browser without a window. To watch the tests, use one of these commands:
+`pnpm test:ui` builds the library first, and runs the browsers without a window. To watch the tests, use one of these commands:
 
 ```sh
 pnpm -F lantern-search exec playwright test --ui       # step through each test, with a snapshot of every action
