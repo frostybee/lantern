@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Lantern</title>
+  <!-- Without its tile, for a light background. -->
+  <defs>
+    <linearGradient id="beam" x1="0" y1="120" x2="0" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFC94D" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFC94D" stop-opacity="0.3"/>
+    </linearGradient>
+    <clipPath id="cone">
+      <path d="M208 140h96l104 300H104z"/>
+    </clipPath>
+  </defs>
+  <rect x="84" y="226" width="344" height="38" rx="19" fill="#B9BDD8"/>
+  <rect x="84" y="298" width="300" height="38" rx="19" fill="#B9BDD8"/>
+  <rect x="84" y="370" width="344" height="38" rx="19" fill="#B9BDD8"/>
+  <path d="M208 140h96l104 300H104z" fill="url(#beam)"/>
+  <g clip-path="url(#cone)">
+    <rect x="84" y="226" width="344" height="38" rx="19" fill="#E08A00"/>
+    <rect x="84" y="298" width="300" height="38" rx="19" fill="#E08A00"/>
+    <rect x="84" y="370" width="344" height="38" rx="19" fill="#E08A00"/>
+  </g>
+  <path d="M256 66v24" stroke="#2A2F55" stroke-width="16" stroke-linecap="round"/>
+  <path d="M190 144a66 66 0 0 1 132 0z" fill="#2A2F55" stroke="#2A2F55" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M220 150a36 36 0 0 0 72 0z" fill="#FFB020"/>
+</svg>

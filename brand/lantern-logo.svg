@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Lantern</title>
+  <!-- A lamp above a page. The words in its beam, the match, turn gold. -->
+  <defs>
+    <linearGradient id="tile" x1="16" y1="16" x2="496" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2A2F55"/>
+      <stop offset="1" stop-color="#14172E"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="120" x2="0" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD978" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFD978" stop-opacity="0.19"/>
+    </linearGradient>
+    <clipPath id="cone">
+      <path d="M208 140h96l104 300H104z"/>
+    </clipPath>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#tile)"/>
+  <rect x="84" y="226" width="344" height="38" rx="19" fill="#565C8A"/>
+  <rect x="84" y="298" width="300" height="38" rx="19" fill="#565C8A"/>
+  <rect x="84" y="370" width="344" height="38" rx="19" fill="#565C8A"/>
+  <path d="M208 140h96l104 300H104z" fill="url(#beam)"/>
+  <g clip-path="url(#cone)">
+    <rect x="84" y="226" width="344" height="38" rx="19" fill="#FFD978"/>
+    <rect x="84" y="298" width="300" height="38" rx="19" fill="#FFD978"/>
+    <rect x="84" y="370" width="344" height="38" rx="19" fill="#FFD978"/>
+  </g>
+  <path d="M256 66v24" stroke="#EDEBFA" stroke-width="16" stroke-linecap="round"/>
+  <path d="M190 144a66 66 0 0 1 132 0z" fill="#EDEBFA" stroke="#EDEBFA" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M220 150a36 36 0 0 0 72 0z" fill="#FFF3CC"/>
+</svg>

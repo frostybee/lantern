@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Lantern</title>
+  <!-- The logo for the home page, dark theme: a lighter tile with an edge, so that it does not sink into
+       the page, and a stronger light. -->
+  <defs>
+    <linearGradient id="tile" x1="16" y1="16" x2="496" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3B4275"/>
+      <stop offset="1" stop-color="#20254A"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="120" x2="0" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD978" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFD978" stop-opacity="0.26"/>
+    </linearGradient>
+    <clipPath id="cone">
+      <path d="M208 140h96l104 300H104z"/>
+    </clipPath>
+    <radialGradient id="glow" cx="256" cy="290" r="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFB020" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFB020" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#tile)"/>
+  <rect x="19" y="19" width="474" height="474" rx="105" fill="none" stroke="#565E9C" stroke-width="6"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#glow)"/>
+  <rect x="84" y="226" width="344" height="38" rx="19" fill="#747BB4"/>
+  <rect x="84" y="298" width="300" height="38" rx="19" fill="#747BB4"/>
+  <rect x="84" y="370" width="344" height="38" rx="19" fill="#747BB4"/>
+  <path d="M208 140h96l104 300H104z" fill="url(#beam)"/>
+  <g clip-path="url(#cone)">
+    <rect x="84" y="226" width="344" height="38" rx="19" fill="#FFDF8A"/>
+    <rect x="84" y="298" width="300" height="38" rx="19" fill="#FFDF8A"/>
+    <rect x="84" y="370" width="344" height="38" rx="19" fill="#FFDF8A"/>
+  </g>
+  <path d="M256 66v24" stroke="#F4F2FF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M190 144a66 66 0 0 1 132 0z" fill="#F4F2FF" stroke="#F4F2FF" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M220 150a36 36 0 0 0 72 0z" fill="#FFF7DC"/>
+</svg>
