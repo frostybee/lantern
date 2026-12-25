@@ -2,6 +2,7 @@
 // same queries are made on every run. Needs a build (`pnpm build`). English and a-z words only.
 //
 //   node typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses]
+//                  [--absent=<search-index.json>] [--dist=<dist folder>]
 //
 //   keys     page titles with one typo in a word of four letters or more, from neighbouring keys.
 //            Found when a page with that title is in the top five.
@@ -12,13 +13,21 @@
 //            seeds. Judged by the first page: "right" when the page or a section listed under it
 //            has the word that was meant, in any form, "wrong" when not, "nothing" when no page is
 //            found. A common word can be right by chance, so compare runs, not the number alone.
-import * as lantern from "../dist/lantern-search.js";
-import { canMistype, mistype, seeded, shuffled, typo } from "./make-typos.mjs";
-import { loadDocuments, loadLanguage, parseArgs } from "./site.mjs";
+//   joined   page titles with two neighbouring words written as one. Found as for keys.
+//   absent   with --absent, correct words that are in at least five documents of that index and in
+//            none of this one. A page found for one by allowing a typo is a wrong correction, so
+//            lower is better.
+//
+// --dist measures another build, with the stemmers of the current one.
+import { canMistype, joinWords, mistype, seeded, shuffled, typo } from "./make-typos.mjs";
+import { folderUrl, loadDocuments, loadLanguage, parseArgs } from "./site.mjs";
 
 const { positional, flag, has } = parseArgs(process.argv.slice(2));
 if (!positional[0]) throw new Error("usage: node typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses]");
 const titleCount = Number(flag("titles", 300)), wordCount = Number(flag("words", 400));
+
+const dist = flag("dist", "");
+const lantern = await import(new URL("lantern-search.js", dist ? folderUrl(dist) : new URL("../dist/", import.meta.url)));
 
 const { docs, pages, index } = loadDocuments(positional[0]);
 const language = await loadLanguage(new URL("../dist/stemmers/", import.meta.url), "en");
@@ -29,9 +38,10 @@ const percent = (n, of) => `${((100 * n) / of).toFixed(1)}%`;
 console.log(`${Object.keys(pages).length} pages, ${docs.length} documents.`);
 
 const titles = [...new Set(Object.values(pages).map((d) => d.title))].filter(canMistype).sort();
-for (const [set, seed] of [["keys", 42], ["random", 4242]]) {
+for (const [set, seed] of [["keys", 42], ["random", 4242], ["joined", 424]]) {
   const random = seeded(seed);
-  const cases = shuffled(titles, random).slice(0, titleCount).map((title) => ({ title, query: mistype(title, random, set === "keys") }));
+  const change = (title) => (set === "joined" ? joinWords(title, random) : mistype(title, random, set === "keys"));
+  const cases = shuffled(titles, random).map((title) => ({ title, query: change(title) })).filter((c) => c.query).slice(0, titleCount);
   const inTopFive = (query, title) => search(query).slice(0, 5).some((g) => g.page.title === title);
   let found = 0, control = 0;
   const misses = [];
@@ -65,4 +75,17 @@ for (const seed of [7, 99]) {
     counts[!first ? "nothing" : [first.page, ...first.sections.map((s) => s.doc)].some(holds) ? "right" : "wrong"]++;
   }
   console.log(`  words   ${cases} words (seed ${seed}): right ${percent(counts.right, cases)}, nothing ${percent(counts.nothing, cases)}, wrong ${percent(counts.wrong, cases)}`);
+}
+
+if (flag("absent", "")) {
+  const counts = new Map();
+  for (const d of loadDocuments(flag("absent", "")).docs) {
+    const own = new Set(tokenizer.fold([d.title, d.description, d.content].join(" ")).split(" "));
+    for (const word of own) if (/^[a-z]{5,}$/.test(word) && !known.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  const absent = [...counts].filter(([word, n]) => n >= 5 && !stopwords.has(word)).map(([word]) => word).sort();
+  const cases = shuffled(absent, seeded(7)).slice(0, wordCount);
+  const corrected = cases.filter((word) => search(word)[0]?.fuzzy);
+  console.log(`  absent  ${cases.length} words the site does not have: corrected ${percent(corrected.length, cases.length)}`);
+  if (has("misses")) console.log(`    ${corrected.join(" ")}`);
 }

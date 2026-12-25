@@ -23,7 +23,7 @@ Run them from `packages/lantern-search/`:
 ```sh
 node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path]
 node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]
-node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses]
+node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses] [--absent=<search-index.json>] [--dist=<dist folder>]
 node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<dir>] [--lang=en] [--base=/path] [--verbose]
 ```
 
@@ -35,6 +35,43 @@ node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<d
 
 The scripts print to the terminal and write no files.
 
+`typos.mjs` also searches titles with two words written as one (`joined`). With `--absent`, the index of a larger site, it searches correct words that this site does not have (`absent`) and counts how many are taken for a typo, where lower is better. `--dist` measures another build, to compare two side by side.
+
+Measured on 2026-12-25 with 300 titles, 300 words for each of two seeds, and the 10,001-page MDN index for `--absent`. Before is the build with word positions, after the one that reads a typo as the likeliest word:
+
+| Set | Sarde docs, before | after | MDN, 1,730 pages, before | after |
+|---|---|---|---|---|
+| `keys`, found | 94.9% | 98.5% | 88.7% | 98.7% |
+| `random`, found | 92.0% | 98.5% | 92.3% | 98.7% |
+| `joined`, found | 39.2% | 100% | 60.3% | 97.3% |
+| `words`, right | 79.7%, 80.7% | 91.3%, 91.3% | 80.7%, 78.3% | 92.7%, 89.0% |
+| `words`, wrong | 9.7%, 11.3% | 6.7%, 8.0% | 12.7%, 14.0% | 6.7%, 9.7% |
+| `absent`, corrected | 6.7% | 5.3% | 10.0% | 9.0% |
+
+## Compare with Pagefind
+
+`compare-pagefind.mjs` runs Lantern and Pagefind on the same pages in Chromium. It needs the folder of a built Sarde site, and Playwright's Chromium. It takes about a minute, and it indexes in memory, so the site folder is not changed:
+
+```sh
+node bench/compare-pagefind.mjs <built site folder> [queries.json ...] [--dist=<dist folder>] [--verbose] [--save=<results.json>]
+```
+
+Measured on 2026-12-25 on the 1,730-page MDN site with Pagefind 1.6.0, both with their defaults. Lantern is commit `c3dce3e`, with word positions and without the Phase 6 typo work:
+
+| Measure | Lantern | Pagefind |
+|---|---|---|
+| `queries-mdn.json`, tuned: first, top five | 25/26, 26/26 | 13/26, 22/26 |
+| `queries-mdn.json`, holdout | 8/8, 8/8 | 3/8, 6/8 |
+| `queries-mdn-phrases.json`, tuned | 7/11, 11/11 | 7/11, 11/11 |
+| `queries-mdn-phrases.json`, holdout | 8/12, 11/12 | 9/12, 12/12 |
+| `queries-mdn-fresh.json` | 27/45, 38/45 | 19/45, 33/45 |
+| Titles with a typo, `keys` and `random` | 88.7%, 92.3% | 22.0%, 24.3% |
+| The same titles typed right | 100% | 97.7% |
+| First search at 10 Mbit/s and 40 ms: time, download | 2.5 s, 1,941 KB | 0.5 s, 159 KB |
+| Second search: time, download | 0.01 s, nothing | 0.16 s, 54 KB |
+
+Quote the holdout and fresh lists in public, not the tuned ones: Lantern's ranking was tuned on those. Sarde's search guide shows these numbers for the build that Sarde vendors, so measure again with `--dist` when that build changes.
+
 ## Query lists
 
 | Site | Index | Queries |
@@ -44,6 +81,7 @@ The scripts print to the terminal and write no files.
 | MDN phrases, on either MDN index | see the two rows below | `bench/queries-mdn-phrases.json` (40, with expected pages) |
 | MDN, 10,001 pages | `site/dist/search-index.en.json` in sarde-benchmark, built with every section (leave out `-sections`) and `-max 10000` | `bench/queries-mdn.json` |
 | MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `bench/queries-mdn.json` (65, with expected pages), a copy of `score/queries.json` in sarde-benchmark |
+| MDN, 1,730 pages | the same | `bench/queries-mdn-fresh.json` (45, with expected pages), written before Lantern or Pagefind was run on them. Do not tune on it |
 
 An index depends on the Sarde that built it. Sarde's page descriptions became plain text on 2026-12-23, and on an MDN index built since then `nullish coalescing` has its page second, so the tuned set scores 24/26 where the older index scores 25/26. Say which index a recorded number was measured on.
 

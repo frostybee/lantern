@@ -70,3 +70,14 @@ export function mistype(title, random, keys) {
   words[at] = typo(words[at].toLowerCase(), random, keys);
   return words.join(" ");
 }
+
+/** A title with two neighbouring words written as one, or an empty string when it has no such pair. */
+export function joinWords(title, random) {
+  const words = title.split(" ");
+  const fits = (word) => /^[A-Za-z]{3,}$/.test(word ?? "");
+  const pairs = words.flatMap((word, i) => (fits(word) && fits(words[i + 1]) && (word + words[i + 1]).length <= 20 ? [i] : []));
+  if (!pairs.length) return "";
+  const at = pairs[random.below(pairs.length)];
+  words.splice(at, 2, words[at] + words[at + 1]);
+  return words.join(" ");
+}
