@@ -25,6 +25,7 @@ export {
 export { InstanceElement, SettingsElement } from './elements';
 export { type Settings, SearchController, controllerFor } from './controller';
 export { DEFAULT_STRINGS, type PluralKey, type StringKey, type StringSettings } from './strings';
+export type { ComponentOptions } from './options';
 export type { DocumentList } from './documents';
 
 /** The elements by name. <lantern-config> comes first: the settings of an instance are then known

@@ -170,13 +170,14 @@ Set these attributes on `<lantern-modal>`:
 | `lang` | The language of the documents. Default: the language of the page around the element. |
 | `stemmer` | The address of the stemmer module of the language. Without it, words are matched as written. |
 | `filters` | JSON. What every search is limited to, for example `{"version":[""]}`. |
+| `options` | JSON. How the search matches and which fields it reads, for example `{"typos":false}`. Takes `match`, `whole`, `typos`, `exactAccents`, `fields` and `filterFields` of the [search options](#options). |
 | `strings` | JSON. Your text for the interface, by key. A key you leave out is shown in English. |
 | `plural-languages` | JSON. For a plural key, the language whose rules choose its form, when it is not the language of the page. |
 | `storage-key` | Where the recent searches are kept in `localStorage`. Give each site of one origin its own. Default: `lantern-recent-searches`. |
 | `query-param` | A URL parameter, for example `q`, that result links carry the query in. Use it with a script that highlights the query on the page that opens. |
 | `instance` | A name, for a page with more than one search. |
 
-`filters` and `strings` are also properties that take an object. Two more properties are for a page that has the data in memory: `documents` (the document list itself, in place of `src`) and `languageData` (an object with `stemmer` and `stopwords`, in place of `stemmer`). A page built with a bundler sets `languageData` from an import of `lantern-search/stemmers/<code>`.
+`filters`, `options` and `strings` are also properties that take an object. Two more properties are for a page that has the data in memory: `documents` (the document list itself, in place of `src`) and `languageData` (an object with `stemmer` and `stopwords`, in place of `stemmer`). A page built with a bundler sets `languageData` from an import of `lantern-search/stemmers/<code>`.
 
 The address in `src` answers with the document list. It can also answer with `{ "documents": [...], "building": true, "revision": 12 }` while a site is still collecting its pages, as a development server does. The modal then asks again every half second while it is open, and builds its index again only when `revision` changes.
 

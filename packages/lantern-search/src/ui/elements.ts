@@ -7,6 +7,7 @@ import {
   type Settings,
   controllerFor,
 } from './controller';
+import type { ComponentOptions } from './options';
 import css from './styles.css';
 
 let sheet: CSSStyleSheet | undefined;
@@ -50,14 +51,14 @@ const TEXT = {
   'query-param': 'queryParam',
 } as const;
 // Attributes that hold JSON.
-const JSON_ATTRIBUTES = ['filters', 'strings', 'plural-languages'] as const;
+const JSON_ATTRIBUTES = ['filters', 'options', 'strings', 'plural-languages'] as const;
 
 type TextSetting = (typeof TEXT)[keyof typeof TEXT];
 
 /** An element that holds the settings of its instance: `<lantern-modal>` and `<lantern-config>`.
  *
- * Attributes: `src`, `lang`, `stemmer`, `filters` (JSON), `strings` (JSON), `plural-languages`
- * (JSON), `storage-key`, `query-param` and `instance`. Without `lang`, the language of the page
+ * Attributes: `src`, `lang`, `stemmer`, `filters` (JSON), `options` (JSON), `strings` (JSON),
+ * `plural-languages` (JSON), `storage-key`, `query-param` and `instance`. Without `lang`, the language of the page
  * around the element is used. A property of the same name, in camel case, wins over its attribute. */
 export class SettingsElement extends InstanceElement {
   static observedAttributes: string[] = [...Object.keys(TEXT), ...JSON_ATTRIBUTES];
@@ -115,6 +116,7 @@ export class SettingsElement extends InstanceElement {
     // The language of the page, when the element has none of its own.
     if (!this.hasAttribute('lang')) settings.lang = this.closest<HTMLElement>('[lang]')?.lang ?? '';
     settings.filters = this.filters ?? DEFAULT_SETTINGS.filters;
+    settings.options = this.options ?? DEFAULT_SETTINGS.options;
 
     const { strings, pluralLanguages } = this;
     if (strings || pluralLanguages) {
@@ -173,6 +175,14 @@ export class SettingsElement extends InstanceElement {
   }
   set filters(value: Filters | undefined) {
     this.give('filters', value);
+  }
+
+  /** How the search matches and which fields it reads, such as `{ typos: false }`. */
+  get options(): ComponentOptions | undefined {
+    return this.setting('options', () => this.json('options') as ComponentOptions | undefined);
+  }
+  set options(value: ComponentOptions | undefined) {
+    this.give('options', value);
   }
 
   /** The text of the components, by key. A key that is left out is shown in English. */

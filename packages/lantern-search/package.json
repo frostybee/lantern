@@ -17,7 +17,11 @@
     "stemmer",
     "static-site",
     "web-components",
-    "search-modal"
+    "search-modal",
+    "fuzzy-search",
+    "site-search",
+    "starlight",
+    "astro"
   ],
   "exports": {
     ".": {

@@ -10,7 +10,7 @@ export default defineConfig({
   appType: 'mpa',
   // Vite serves the files of this repository only. Leave `server.fs` as it is: any website that is
   // open in the browser can send requests to this server.
-  server: { port: 4330, strictPort: true },
+  server: { host: '127.0.0.1', port: 4330, strictPort: true },
   plugins: [
     {
       name: 'fixtures',

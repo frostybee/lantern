@@ -3,7 +3,7 @@
 //   dir=rtl          the page reads right to left
 //   theme=dark       the page is dark
 //   eager            the components are loaded at once, not on first use
-//   src, filters, query-param, storage-key, strings, lang
+//   src, filters, options, query-param, storage-key, strings, lang
 //                    set as attributes on the element with the settings
 //
 // Another website can open this page with any parameters. So the address of the stemmer, which is
@@ -15,7 +15,7 @@ const root = document.documentElement;
 if (params.has('dir')) root.dir = params.get('dir');
 if (params.get('theme') === 'dark') root.dataset.theme = 'dark';
 
-const names = ['src', 'filters', 'query-param', 'storage-key', 'strings', 'lang'];
+const names = ['src', 'filters', 'options', 'query-param', 'storage-key', 'strings', 'lang'];
 for (const settings of document.querySelectorAll('lantern-modal, lantern-config')) {
   for (const name of names) {
     const value = params.get(name);

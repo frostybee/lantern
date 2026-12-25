@@ -40,8 +40,13 @@ test.describe('opening and closing', () => {
   test('closes with Escape, the close button, the shortcut and a click outside', async ({
     page,
   }) => {
-    await open(page);
+    // Opened from the keyboard: Safari does not focus a button that is clicked, so the focus has
+    // nowhere to go back to there.
+    await page.goto('modal.html');
+    await trigger(page).focus();
+    await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
 
     // Escape closes also when the field has text, which Escape alone would only clear.
     await field(page).fill('install');
@@ -145,9 +150,17 @@ test.describe('results', () => {
     await chip(page, 'Blog').click();
     await expect(page.locator('.count')).toHaveText("1 result for 'the search modal'");
     await expect(chip(page, 'Blog')).toHaveAttribute('aria-pressed', 'true');
-    await expect(chip(page, 'Blog')).toBeFocused();
     await expect(chip(page, 'All')).toHaveText('All2');
     await expect(options(page).first().locator('.result-title')).toHaveText('Release notes');
+  });
+
+  test('keeps the focus on a chip that is pressed', async ({ page }) => {
+    await open(page);
+    await search(page, 'the search modal');
+    await chip(page, 'Blog').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.count')).toHaveText("1 result for 'the search modal'");
+    await expect(chip(page, 'Blog')).toBeFocused();
   });
 
   test('brings in more pages when the list is scrolled to its end', async ({ page }) => {
@@ -428,6 +441,17 @@ test.describe('the page around it', () => {
     await expect(page.locator('.more-label')).toHaveText('Afficher 2 sections de plus');
     // A string the site leaves out is in English.
     await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
+  });
+
+  test('takes the search options of the site', async ({ page }) => {
+    await open(page);
+    await search(page, 'sidebra');
+    await expect(options(page).first()).toBeVisible();
+
+    await open(page, `?options=${encodeURIComponent('{"typos":false}')}`);
+    await field(page).fill('sidebra');
+    await expect(page.locator('.empty-title')).toBeVisible();
+    await search(page, 'sidebar');
   });
 
   test('limits every search with the filters of the site', async ({ page }) => {

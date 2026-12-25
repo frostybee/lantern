@@ -16,3 +16,8 @@ body {
 .tall {
   height: 200vh;
 }
+button {
+  border: 1px solid;
+  background: transparent;
+  color: inherit;
+}

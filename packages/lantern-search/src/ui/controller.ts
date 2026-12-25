@@ -13,6 +13,7 @@ import {
 } from '../search';
 import { type DocumentList, readDocumentList } from './documents';
 import { NO_SPANS } from './excerpts';
+import { type ComponentOptions, searchOptions } from './options';
 import { type Recents, type RecentsStorage, createRecents } from './recents';
 import { type StringSettings, type Strings, createStrings } from './strings';
 
@@ -27,6 +28,8 @@ export interface Settings {
   stemmer: string;
   /** What every search is limited to, such as `{ version: [''] }`. */
   filters: Filters;
+  /** How the search matches and which fields it reads, such as `{ typos: false }`. */
+  options: ComponentOptions;
   strings: StringSettings;
   /** Where the recent searches are kept in `localStorage`. */
   storageKey: string;
@@ -43,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: '',
   stemmer: '',
   filters: {},
+  options: {},
   strings: {},
   storageKey: 'lantern-recent-searches',
   queryParam: '',
@@ -159,7 +163,7 @@ export class SearchController {
       this.recents = createRecents(settings.storageKey, this.deps.storage);
     }
     if (changed('stemmer', 'languageData')) this.language = null;
-    const newSource = changed('src', 'documents', 'stemmer', 'languageData', 'lang');
+    const newSource = changed('src', 'documents', 'stemmer', 'languageData', 'lang', 'options');
     if (newSource) {
       this.dropIndex();
       if (this.active) void this.load().catch(() => undefined);
@@ -261,12 +265,19 @@ export class SearchController {
       }
 
       const { stemmer, stopwords } = language;
-      this.search = await createSearch({
-        language: source.lang,
-        stemmer,
-        stopwords,
-        documents: list.documents,
-      });
+      try {
+        this.search = await createSearch({
+          ...searchOptions(source.options),
+          language: source.lang,
+          stemmer,
+          stopwords,
+          documents: list.documents,
+        });
+      } catch (error) {
+        // An option that is wrong is a mistake in the page, which its author finds in the console.
+        console.error(error);
+        throw error;
+      }
       this.ready = Promise.resolve(this.search);
       const indexedBefore = this.revision !== undefined;
       this.revision = list.revision;
@@ -297,7 +308,8 @@ export class SearchController {
       other.documents === now.documents &&
       other.stemmer === now.stemmer &&
       other.languageData === now.languageData &&
-      other.lang === now.lang
+      other.lang === now.lang &&
+      other.options === now.options
     );
   }
 

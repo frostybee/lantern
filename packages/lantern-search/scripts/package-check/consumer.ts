@@ -38,6 +38,7 @@ import { type SearchBinding, bindSearch } from 'lantern-search/ui/loader';
 export function bind(modal: LanternModal): SearchBinding {
   modal.filters = { version: [''] };
   modal.strings = { search: 'Rechercher' };
+  modal.options = { typos: false, fields: [{ name: 'keywords', weight: 3 }] };
   modal.documents = documents;
   modal.languageData = { stemmer, stopwords };
   modal.storageKey = 'my-site';

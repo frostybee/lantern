@@ -250,6 +250,58 @@ describe('the query', () => {
   });
 });
 
+describe('the search options', () => {
+  const site = [
+    { id: '/a/', url: '/a/', title: 'Corsets', content: 'Corsets here.', keywords: ['l10n'] },
+    { id: '/b/', url: '/b/', title: 'Sharing', content: 'About CORS.', team: 'web' },
+    { id: '/c/', url: '/c/', title: 'Both', content: 'Alpha and beta.', section: 'x' },
+    { id: '/d/', url: '/d/', title: 'One', content: 'Only alpha.', section: 'x' },
+  ];
+  const found = async (options: object, term: string, filters = {}) => {
+    const { controller } = setup(site);
+    controller.configure({ options, filters });
+    await search(controller, term);
+    return controller.pages.map((group) => group.url).sort();
+  };
+
+  test('change what a search finds', async () => {
+    expect(await found({}, 'sharign')).toEqual(['/b/']);
+    expect(await found({ typos: false }, 'sharign')).toEqual([]);
+    expect(await found({}, 'cors')).toEqual(['/a/', '/b/']);
+    expect(await found({ whole: true }, 'cors')).toEqual(['/b/']);
+    expect(await found({}, 'alpha beta')).toEqual(['/c/']);
+    expect(await found({ match: 'any' }, 'alpha beta')).toEqual(['/c/', '/d/']);
+  });
+
+  test('add a field to search, and one to filter on beside the section', async () => {
+    expect(await found({}, 'l10n')).toEqual([]);
+    expect(await found({ fields: [{ name: 'keywords', weight: 3 }] }, 'l10n')).toEqual(['/a/']);
+    const options = { filterFields: ['team'] };
+    expect(await found(options, 'cors', { team: 'web' })).toEqual(['/b/']);
+    expect(await found(options, 'alpha', { section: 'x' })).toEqual(['/c/', '/d/']);
+  });
+
+  test('that change under a query run it again', async () => {
+    const { controller } = setup(site);
+    await search(controller, 'sharign');
+    expect(controller.phase).toBe('results');
+    controller.configure({ options: { typos: false } });
+    await vi.waitFor(() => expect(controller.phase).toBe('empty'));
+    expect(controller.unavailable).toBe(false);
+  });
+
+  test.each([
+    [{ limit: 5 }, /do not take the option "limit"/],
+    [{ typo: false }, /do not take the option "typo"/],
+    [{ match: 'some' }, /"match" is/],
+  ])('%o is refused and named in the console', async (options, message) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await found(options, 'cors')).toEqual([]);
+    expect(String(log.mock.calls[0]?.[0])).toMatch(message);
+    log.mockRestore();
+  });
+});
+
 describe('the rows', () => {
   test('a page is followed by three of its sections and a row for the others', async () => {
     const { controller } = setup();
