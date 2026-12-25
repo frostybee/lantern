@@ -31,7 +31,7 @@ Two optional fields of a document affect every search. `section` puts a page und
 
 → The modal shows an "About" filter, and the changelog ranks below other pages that match as well.
 
-A changelog repeats the words of many pages, so a weight below `1` suits it. The default is `1`.
+A changelog repeats the words of many pages, so a weight below `1` suits it. The default is `1`. [The document list](/docs/your-content/document-list/) has every field.
 
 ## Modal attributes
 
@@ -56,6 +56,8 @@ A site with several versions limits the search to the one the reader is on:
 ```
 
 → Only documents whose `version` is `2.0` are found.
+
+[Components](/docs/reference/components/#settings) lists every attribute.
 
 ## Search options
 
@@ -89,7 +91,7 @@ This button opens a modal with `typos` turned off:
 
 If a search finds nothing after a change to `options`, look in the browser's console, which names an option that is wrong.
 
-Code that uses the search library gives these options to `createSearch`.
+Code that uses the search library gives these options to `createSearch`. [Search options](/docs/reference/search-options/) lists them all.
 
 ## Look and text
 
@@ -105,7 +107,7 @@ lantern-modal {
 
 <p><button type="button" class="demo-button" data-demo="modal" data-class="demo-amber" disabled>Search with these colors</button></p>
 
-→ The modal has square corners, and the matched words are marked in amber.
+→ The modal has square corners, and the matched words are marked in amber. [Style the search](/docs/search-ui/style-it/) lists the variables.
 
 Other CSS rules of the site have no effect inside the modal. It is a web component that draws in a shadow root, a part of the page with styles of its own. Without any variable, the modal is light or dark as the page's `color-scheme` is.
 
@@ -118,4 +120,4 @@ document.querySelector('lantern-modal').strings = {
 };
 ```
 
-→ The search field and the first screen are in French. The strings that are left out stay in English.
+→ The search field and the first screen are in French. The strings that are left out stay in English. [Translate the search](/docs/search-ui/translate-it/) lists them.

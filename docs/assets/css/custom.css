@@ -35,3 +35,36 @@
 .sarde-home .sarde-card-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) !important;
 }
+
+/* The search page demo, in the colours of the site's own search. */
+.demo-blocks {
+  --lantern-bg: var(--sd-bg);
+  --lantern-text: var(--sd-text);
+  --lantern-text-muted: var(--sd-text-muted);
+  --lantern-border: var(--sd-border);
+  --lantern-surface: var(--sd-bg-surface);
+  --lantern-accent: var(--sd-text-accent);
+  --lantern-results-height: 24rem;
+  margin-block: 1.5rem;
+}
+.demo-columns {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1rem;
+}
+.demo-columns > * {
+  max-height: 24rem;
+  overflow: auto;
+}
+@media (max-width: 40rem) {
+  .demo-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A name in the first column of a table stays on one line. */
+@media (min-width: 40rem) {
+  .sarde-content td:first-child > code {
+    white-space: nowrap;
+  }
+}

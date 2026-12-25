@@ -1,34 +1,91 @@
-// The demo buttons of the pages. A button with data-demo="modal" opens a search modal of its own on
-// the index of this site. The components are the ones the site's own search uses.
+// The live demos of the pages, on the index of this site. A button with data-demo="modal" opens a
+// search modal of its own, and an element with data-demo="blocks" is filled with the separate
+// components. They are the ones the site's own search uses.
 (function () {
   const buttons = document.querySelectorAll('[data-demo="modal"]');
-  if (!buttons.length) return;
+  const blocks = document.querySelectorAll('[data-demo="blocks"]');
   const base = ((window.__SARDE__ && window.__SARDE__.basePath) || '/').replace(/\/$/, '');
   const vendor = `${base}/assets/vendor/lantern/`;
+  const strings = {
+    fr: {
+      search: 'Rechercher',
+      results: 'Résultats de recherche',
+      noResults: 'Aucun résultat.',
+      close: 'Fermer',
+      tipTypos: 'Vérifiez l’orthographe de votre recherche',
+      tipKeywords: 'Essayez d’autres mots, ou des mots plus généraux',
+      kbdNavigate: 'pour naviguer',
+      kbdSelect: 'pour choisir',
+      kbdClose: 'pour fermer',
+      fullSearch: 'Recherche complète',
+      switchFullSearch: 'Passer à la recherche complète',
+      simpleSearch: 'Recherche simple',
+      switchSimpleSearch: 'Passer à la recherche simple',
+      recent: 'Récentes',
+      clear: 'Effacer',
+      typeToSearch: 'Tapez pour lancer une recherche',
+      minLength: 'Tapez au moins {min} caractères',
+      filters: 'Sections',
+      filterAll: 'Tout',
+      tryAllSections: 'Chercher dans toutes les sections',
+      fuzzyMatch: 'Correspondance approximative',
+      preview: 'Aperçu',
+      openPage: 'Ouvrir la page',
+      matchingSections: 'Sections correspondantes',
+      noPreview: 'Aucun aperçu',
+      loading: 'Chargement des résultats',
+      resultsCount_one: '{count} résultat pour « {term} »',
+      resultsCount_other: '{count} résultats pour « {term} »',
+      matchesInPage_one: '{count} occurrence dans cette page',
+      matchesInPage_other: '{count} occurrences dans cette page',
+      moreSections_one: 'Afficher {count} section de plus',
+      moreSections_other: 'Afficher {count} sections de plus',
+    },
+  };
+  const source = {
+    src: `${base}/search-index.en.json`,
+    lang: 'en',
+    stemmer: `${vendor}stemmers/en.js`,
+    'storage-key': 'lantern-docs-demo',
+  };
+  function element(name, settings = {}) {
+    const node = document.createElement(name);
+    for (const [key, value] of Object.entries(settings)) if (value) node.setAttribute(key, value);
+    return node;
+  }
 
   buttons.forEach((button, index) => {
     let modal;
     button.addEventListener('click', async () => {
       if (!modal) {
         await import(`${vendor}lantern-ui.js`);
-        modal = document.createElement('lantern-modal');
-        const settings = {
-          // Each demo has its own search and its own recent searches.
+        modal = element('lantern-modal', {
+          ...source,
           instance: `demo-${index}`,
-          'storage-key': 'lantern-docs-demo',
-          src: `${base}/search-index.en.json`,
-          lang: 'en',
-          stemmer: `${vendor}stemmers/en.js`,
           options: button.dataset.options,
           class: `sarde-search-modal ${button.dataset.class || ''}`,
-        };
-        for (const [name, value] of Object.entries(settings)) {
-          if (value) modal.setAttribute(name, value);
-        }
+        });
+        if (button.dataset.strings) modal.strings = strings[button.dataset.strings];
         document.body.append(modal);
       }
       modal.open();
     });
     button.disabled = false;
+  });
+
+  if (blocks.length) void import(`${vendor}lantern-ui.js`);
+  blocks.forEach((place, index) => {
+    const instance = `demo-blocks-${index}`;
+    const columns = element('div', { class: 'demo-columns' });
+    columns.append(
+      element('lantern-results', { instance }),
+      element('lantern-preview', { instance }),
+    );
+    place.append(
+      element('lantern-config', { ...source, instance, mode: 'full' }),
+      element('lantern-input', { instance }),
+      element('lantern-filters', { instance }),
+      columns,
+    );
   });
 })();

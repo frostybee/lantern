@@ -1,0 +1,100 @@
+---
+title: Search options
+description: "The options of createSearch and query, with their types and defaults, and the fields of a result"
+sidebar:
+  order: 1
+---
+
+Options are plain data. An option that does not exist throws a `TypeError` that names it.
+
+The [components](/docs/reference/components/) take some of these options in their `options` attribute. The last column of the tables says which.
+
+## Options of `createSearch`
+
+`createSearch(options)` returns a promise of a search.
+
+| Option | Type | Default | Description | In components |
+|--------|------|---------|-------------|---------------|
+| `documents` | object[] | required | The [document list](/docs/your-content/document-list/). | `src` |
+| `language` | string | required | The language tag of the documents, such as `"en"` or `"pt-BR"`. | `lang` |
+| `stemmer` | function | none | The `stemmer` export of a stemmer module. | `stemmer` |
+| `stopwords` | string[] | none | The `stopwords` export of a stemmer module: common words that are left out of a search. | `stemmer` |
+| `fields` | object[] | see below | The fields that are searched, each as `{ name, weight }`. A weight of `0` leaves a field out. | yes |
+| `filterFields` | string[] | `["section", "version"]` | The fields that `filters` and `counts` can name. | yes |
+
+Without `fields`, a match counts 5 in the title, 2.5 in the tags, 2 in the description and 1 in the content. `fields` changes the fields it names and keeps the others:
+
+```js
+fields: [
+  { name: 'keywords', weight: 3 },
+  { name: 'tags', weight: 0 },
+];
+```
+
+→ `keywords` is searched too, `tags` no longer is, and the title, description and content keep their weights.
+
+In JavaScript, `filterFields` replaces the default list. In the components, `section` and `version` always stay.
+
+## Options of a query
+
+Give these to `query(text, options)` for one search, or to `createSearch` as the default of every search:
+
+| Option | Type | Default | Description | In components |
+|--------|------|---------|-------------|---------------|
+| `match` | `"auto"`, `"all"` or `"any"` | `"auto"` | For several words. `"auto"` lists the pages with every word when there are any, and otherwise those with some. `"all"` never lists a page with only some of them. `"any"` always does, after the others. | yes |
+| `whole` | boolean | `false` | Match whole words only, and not the beginning or the inside of a word. | yes |
+| `typos` | boolean | `true` | When fewer than five pages match, add those that match with one typo. | yes |
+| `exactAccents` | boolean | `true` | For a query typed with accents, rank text with the same accents a little higher. | yes |
+| `limit` | number | all | The most pages to return. | no |
+| `sections` | number | all | The most sections to return for each page. | no |
+| `counts` | string[] | `[]` | The filter fields to count the found pages by. | no |
+| `detail` | boolean | `false` | Add a score and the matched words to each page and section. | no |
+
+With `detail`, set a `limit` too on a large site: the text of every returned page is read again.
+
+### `filters`
+
+`filters` is an option of `query` only. It maps a filter field to the value a page needs:
+
+| Value | Finds pages |
+|-------|-------------|
+| `"2.0"` | with that value |
+| `["2.0", "2.1"]` | with one of the values |
+| `[""]` | without a value |
+| `["", "2.0"]` | with that value, or without any |
+| `""` or `[]` | all, since it applies no filter |
+
+## Result of a query
+
+`query` returns a promise of this object:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `pages` | object[] | The pages found, best first. |
+| `total` | number | The number of pages found, also when `limit` returns fewer. |
+| `counts` | object | For each field in `counts`, the number of pages with each value. |
+
+A filter does not change the counts of its own field, so a list of sections keeps its numbers when the reader chooses one.
+
+### A page
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `url` | string | The address of the page. |
+| `page` | object | The document of the page, with every field you gave it. |
+| `sections` | object[] | The headings that match, best first. Each has its document in `document`. |
+| `sectionTotal` | number | The number of headings that match, also when `sections` returns fewer. |
+| `fuzzy` | boolean | Whether the page was found only by allowing a typo. |
+| `score` | number | With `detail`: how well the page matches. Scores of different searches cannot be compared. |
+| `words` | string[] | With `detail`: the words of the query that the page has. |
+
+With `detail`, each section has a `score` and `words` too.
+
+## Other methods
+
+| Method | Returns |
+|--------|---------|
+| `highlight(text, query)` | The parts of the text to mark, each with `start` and `end` |
+| `snippet(text, query, length)` | The stretches to quote, each with `start` and `end`, about `length` characters in all |
+
+[Search from JavaScript](/docs/javascript-api/search-from-javascript/) shows both in use.

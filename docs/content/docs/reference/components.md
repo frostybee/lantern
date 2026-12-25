@@ -1,0 +1,93 @@
+---
+title: Components
+description: "The elements, attributes, properties and methods of the search components, and the loader"
+sidebar:
+  order: 2
+---
+
+`lantern-search/ui` defines six elements when it is imported. `lantern-search/ui/loader` loads them on first use.
+
+| Element | Description |
+|---------|-------------|
+| `<lantern-modal>` | The search modal |
+| `<lantern-config>` | The settings of a search made of separate components |
+| `<lantern-input>` | The search field |
+| `<lantern-filters>` | The section filters |
+| `<lantern-results>` | The results |
+| `<lantern-preview>` | The preview of the selected page |
+
+[Build a search page](/docs/search-ui/build-a-search-page/) shows the last five together.
+
+## Settings
+
+`<lantern-modal>` and `<lantern-config>` take these attributes:
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `src` | none | The address of the [document list](/docs/your-content/document-list/). |
+| `lang` | the page's language | The language of the documents. |
+| `stemmer` | none | The address of the [stemmer](/docs/your-content/languages/). |
+| `filters` | none | JSON. What every search is [limited to](/docs/your-content/filters-and-weights/). |
+| `options` | none | JSON. The [search options](/docs/reference/search-options/) `match`, `whole`, `typos`, `exactAccents`, `fields` and `filterFields`. |
+| `strings` | English | JSON. The [text of the interface](/docs/search-ui/translate-it/). |
+| `plural-languages` | none | JSON. For a string with a number, the language that decides its plural form. |
+| `storage-key` | `lantern-recent-searches` | The key of the recent searches in the browser's `localStorage`. |
+| `query-param` | none | The URL parameter that carries the search in the links of the results. |
+| `instance` | `default` | The name of the search. Elements with the same name share it. |
+| `mode` | `normal` | On `<lantern-config>` only: `normal` or `full`. |
+
+A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` indexes the documents again.
+
+The other four elements take only `instance`.
+
+## Properties
+
+Each attribute is also a property, in camel case: `storageKey`, `queryParam`, `pluralLanguages`. The properties `filters`, `options`, `strings` and `pluralLanguages` take objects, and win over their attributes.
+
+Two more properties are for data that is already in memory:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `documents` | object[] | The document list, in place of `src`. |
+| `languageData` | object | An object with `stemmer` and `stopwords`, in place of `stemmer`. An imported stemmer module is one. |
+
+## Methods of `<lantern-modal>`
+
+| Member | Description |
+|--------|-------------|
+| `open()` | Opens the modal. |
+| `close()` | Closes it, and clears the search. |
+| `toggle()` | Opens or closes it. |
+| `opened` | Whether it is open. Read only. |
+
+They exist once `lantern-search/ui` is loaded.
+
+## Keyboard
+
+| Key | Does |
+|-----|------|
+| ::kbd[Ctrl+K] or ::kbd[Cmd+K] | Opens or closes the modal, with the loader |
+| ::kbd[↑] ::kbd[↓] | Moves through the results, from the search field |
+| ::kbd[Enter] | Opens the selected result, or shows the rest of a page's sections |
+| ::kbd[Ctrl+Space] | Switches the modal between the list and full search |
+| ::kbd[Esc] | Closes the modal |
+
+## The loader
+
+`bindSearch(options)` connects buttons and the keyboard to a modal:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `load` | function | required | Loads the components, and returns a promise. It is called once. |
+| `triggers` | string | `"[data-lantern-trigger]"` | A selector for the elements that open the modal. |
+| `modal` | string or element | the first `lantern-modal` | The modal, or a selector for it. |
+| `shortcut` | boolean | `true` | Whether ::kbd[Ctrl+K] and ::kbd[Cmd+K] work. |
+
+It returns an object with two methods:
+
+| Method | Description |
+|--------|-------------|
+| `open()` | Loads the components if needed, and opens the modal. Returns a promise. |
+| `destroy()` | Removes the listeners. |
+
+It enables a disabled `<button>` that matches `triggers`. On a Mac, it adds the `data-lantern-mac` attribute to each match.
