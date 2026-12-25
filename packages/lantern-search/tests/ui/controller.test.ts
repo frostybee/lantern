@@ -22,7 +22,7 @@ interface Setup {
   changes: string[];
 }
 
-// A controller whose document list address answers with `answer`, or with what it returns.
+// A controller whose search index address answers with `answer`, or with what it returns.
 function setup(answer: unknown = makeSite(), dependencies: Partial<Dependencies> = {}): Setup {
   const fetched: string[] = [];
   const imported: string[] = [];
@@ -116,7 +116,7 @@ describe('loading', () => {
   });
 });
 
-describe('a document list that is still growing', () => {
+describe('a search index that is still growing', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 

@@ -316,7 +316,7 @@ test.describe('full search', () => {
   });
 });
 
-test.describe('the document list', () => {
+test.describe('the search index', () => {
   test('is searched while it is still growing, and again when it is complete', async ({ page }) => {
     const site = makeSite();
     let calls = 0;

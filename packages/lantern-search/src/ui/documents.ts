@@ -1,4 +1,4 @@
-// What the address of a document list answers with.
+// What the address of a search index answers with.
 //
 // A built site answers with the list itself. A site that is still collecting its pages, such as a
 // development server that reads them as they are asked for, answers with an object:
@@ -17,14 +17,14 @@ export interface DocumentList {
   revision: number | string;
 }
 
-/** Reads the answer of a document list address. Throws when it is neither form. */
+/** Reads the answer of a search index address. Throws when it is neither form. */
 export function readDocumentList(payload: unknown): DocumentList {
   if (Array.isArray(payload)) {
     return { documents: payload as SearchDocument[], building: false, revision: 0 };
   }
   const given = payload as Partial<DocumentList> | null;
   if (!given || !Array.isArray(given.documents)) {
-    throw new TypeError('lantern-search: the document list is a list, or has a "documents" list');
+    throw new TypeError('lantern-search: the search index is an array, or has a "documents" array');
   }
   return {
     documents: given.documents,

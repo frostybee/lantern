@@ -137,7 +137,7 @@ export class SettingsElement extends InstanceElement {
     this.applySettings();
   }
 
-  /** The address of the document list. */
+  /** The address of the search index. */
   get src(): string {
     return this.getAttribute('src') ?? '';
   }

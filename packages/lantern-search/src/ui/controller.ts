@@ -20,7 +20,7 @@ import { type StringSettings, type Strings, createStrings } from './strings';
 /** What a site sets on `<lantern-modal>` or `<lantern-config>`. Plain data, but for `languageData`,
  * which holds the stemmer function of a site that has it in memory. */
 export interface Settings {
-  /** The address of the document list. */
+  /** The address of the search index. */
   src: string;
   /** The language of the documents, such as "en" or "pt-BR". */
   lang: string;
@@ -114,7 +114,7 @@ export class SearchController {
   rows: Row[] = [];
   /** The selected row, or -1. */
   selected = -1;
-  /** The document list is still growing, and how many pages it has so far. */
+  /** The search index is still growing, and how many pages it has so far. */
   building = false;
   pageCount = 0;
   /** The documents could not be loaded. */
@@ -126,7 +126,7 @@ export class SearchController {
   private ready: Promise<Search> | null = null;
   private language: Promise<LanguageData> | null = null;
   private revision: number | string | undefined;
-  /** The document list answers with a revision, so it is asked again each time search is opened. */
+  /** The search index answers with a revision, so it is asked again each time search is opened. */
   private live = false;
   private active = false;
   private users = 0;
@@ -232,7 +232,7 @@ export class SearchController {
   private async fetchList(): Promise<DocumentList> {
     const { documents, src } = this.settings;
     if (documents) return { documents, building: false, revision: 0 };
-    if (!src) throw new Error('lantern-search: set "src" to the address of the document list');
+    if (!src) throw new Error('lantern-search: set "src" to the address of the search index');
     const response = await this.deps.fetch(src);
     if (!response.ok) throw new Error(`lantern-search: ${src} answered ${response.status}`);
     const payload = await response.json();

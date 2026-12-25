@@ -1,5 +1,5 @@
 // The small parts of the components that need no browser: strings, recent searches, the forms of a
-// document list, and which stretches of a text are quoted.
+// search index, and which stretches of a text are quoted.
 import { createSearch } from '../../src/search';
 import { readDocumentList } from '../../src/ui/documents';
 import { excerpt, previewQuotes, showsQuery } from '../../src/ui/excerpts';
@@ -113,7 +113,7 @@ describe('recent searches', () => {
   });
 });
 
-describe('a document list', () => {
+describe('a search index', () => {
   const documents = [{ id: '/a/', url: '/a/', title: 'A' }];
 
   test('is a list, or an object that says whether more is coming', () => {
@@ -128,7 +128,7 @@ describe('a document list', () => {
 
   test('is refused in any other form', () => {
     for (const payload of [null, 'text', { pages: [] }, { documents: 'none' }]) {
-      expect(() => readDocumentList(payload)).toThrow(/document list/);
+      expect(() => readDocumentList(payload)).toThrow(/search index/);
     }
   });
 });

@@ -7,7 +7,7 @@
 //                    set as attributes on the element with the settings
 //
 // Another website can open this page with any parameters. So the address of the stemmer, which is
-// code, cannot be given, and the document list must be one that the test server gives.
+// code, cannot be given, and the search index must be one that the test server gives.
 import { bindSearch } from '../../../dist/lantern-ui-loader.js';
 
 const params = new URLSearchParams(location.search);
