@@ -7,7 +7,8 @@ sidebar:
 
 Four components make up the modal. Place them yourself to build a search page, or to put a search field in a sidebar.
 
-<div class="demo-blocks" data-demo="blocks"></div>
+:::demo-search
+:::
 
 ## Place the components
 

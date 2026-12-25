@@ -1,0 +1,13 @@
+# A button that opens a search modal of its own. docs/public/js/demo.js does the work.
+#
+#   :::demo[Search without typo correction] options='{"typos":false}'
+#   :::
+name: demo # the same as the file name
+kind: leaf # no Markdown inside
+label: 'Live demo'
+description: 'A button that opens a search modal on the pages of this site'
+bracket: { label: 'Button text', required: true }
+fields:
+  - { name: options, label: 'Search options (JSON)', type: string }
+  - { name: theme, label: 'Colors', type: enum, options: [amber] }
+  - { name: strings, label: 'Language of the text', type: enum, options: [fr] }

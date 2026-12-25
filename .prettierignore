@@ -11,6 +11,9 @@ playwright-report/
 # Prose is written by hand.
 *.md
 
+# Go templates.
+docs/directives/*.html
+
 # Local notes, not tracked in git.
 my-docs/
 

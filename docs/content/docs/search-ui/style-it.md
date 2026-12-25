@@ -16,7 +16,8 @@ lantern-modal {
 }
 ```
 
-<p><button type="button" class="demo-button" data-demo="modal" data-class="demo-amber" disabled>Open a modal with these colors</button></p>
+:::demo[Open a modal with these colors] theme="amber"
+:::
 
 → The modal has square corners, and the matched words are marked in amber.
 

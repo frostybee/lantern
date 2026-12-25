@@ -3,7 +3,8 @@ title: Welcome
 description: "Lantern is a client-side search library for documentation sites"
 ---
 
-<p><button type="button" class="demo-button" data-demo="modal" disabled>Try it: search these docs</button></p>
+:::demo[Try it: search these docs]
+:::
 
 :::card-grid
 :::link-card[What is Lantern](href="/docs/getting-started/what-is-lantern/" icon="lightbulb" description="What a search finds, how it works, and which sites it suits.")

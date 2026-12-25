@@ -85,9 +85,10 @@ A match in the title counts 5 times a match in the text, a tag 2.5 times, and th
 
 This button opens a modal with `typos` turned off:
 
-<p><button type="button" class="demo-button" data-demo="modal" data-options='{"typos":false}' disabled>Search without typo correction</button></p>
+:::demo[Search without typo correction] options='{"typos":false}'
+:::
 
-→ Search for a word with one of its letters wrong. This modal finds nothing. The search button at the top of the page finds the word.
+→ Search for `stemmer` with its last two letters swapped. This modal finds nothing. The search button at the top of the page finds "stemmer".
 
 If a search finds nothing after a change to `options`, look in the browser's console, which names an option that is wrong.
 
@@ -105,7 +106,8 @@ lantern-modal {
 }
 ```
 
-<p><button type="button" class="demo-button" data-demo="modal" data-class="demo-amber" disabled>Search with these colors</button></p>
+:::demo[Search with these colors] theme="amber"
+:::
 
 → The modal has square corners, and the matched words are marked in amber. [Style the search](/docs/search-ui/style-it/) lists the variables.
 

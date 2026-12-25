@@ -7,7 +7,8 @@ sidebar:
 
 The modal opens over the page with a search field, results grouped by page, section filters, and a preview of the selected page.
 
-<p><button type="button" class="demo-button" data-demo="modal" disabled>Open the search modal</button></p>
+:::demo[Open the search modal]
+:::
 
 Before you start, [install Lantern](/docs/getting-started/installation/) and write a [document list](/docs/your-content/document-list/).
 

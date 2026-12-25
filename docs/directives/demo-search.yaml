@@ -1,0 +1,8 @@
+# The search components placed on the page. docs/public/js/demo.js adds them to the element.
+#
+#   :::demo-search
+#   :::
+name: demo-search
+kind: leaf
+label: 'Search page demo'
+description: 'A search field, filters, results and a preview, on the pages of this site'

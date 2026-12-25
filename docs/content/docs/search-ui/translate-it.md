@@ -16,7 +16,8 @@ document.querySelector('lantern-modal').strings = {
 };
 ```
 
-<p><button type="button" class="demo-button" data-demo="modal" data-strings="fr" disabled>Open a modal in French</button></p>
+:::demo[Open a modal in French] strings="fr"
+:::
 
 → The modal is in French. A string that you leave out stays in English.
 

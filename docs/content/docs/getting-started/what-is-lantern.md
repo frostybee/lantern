@@ -7,7 +7,8 @@ sidebar:
 
 Lantern adds search to a documentation site without a server. The site build writes a list of the site's pages, and the reader's browser downloads the list, indexes it and answers every search.
 
-<p><button type="button" class="demo-button" data-demo="modal" disabled>Search these docs</button></p>
+:::demo[Search these docs]
+:::
 
 → The search modal opens on the pages of this site.
 

@@ -1,0 +1,7 @@
+{{/* The button is disabled until demo.js is ready. Its classes are those of Sarde's :::link-button. */ -}}
+<p>
+  <button type="button" class="sarde-link-button sarde-link-button-outline demo-button" data-demo="modal"
+    {{- with .Attrs.options }} data-options="{{ . }}"{{ end }}
+    {{- with .Attrs.theme }} data-class="demo-{{ . }}"{{ end }}
+    {{- with .Attrs.strings }} data-strings="{{ . }}"{{ end }} disabled>{{ .Label }}</button>
+</p>
