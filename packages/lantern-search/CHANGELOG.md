@@ -1,5 +1,11 @@
 # lantern-search
 
+## 0.4.1
+
+### Patch Changes
+
+- 10049fc: The documentation is at https://frostybee.github.io/lantern/, and the package README is shortened to an introduction with links to it. The library has not changed.
+
 ## 0.4.0
 
 ### Minor Changes
