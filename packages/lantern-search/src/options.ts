@@ -1,8 +1,8 @@
 // The options a consumer sets: their types, their defaults and their checks. Options are plain data
 // with no functions, so that they can be sent to a Web Worker. The defaults of the ranking are the
 // values the benchmark is tuned on.
-import { FIELD_WEIGHTS } from './ranking/constants';
-import type { Filters, LanguageData, SearchDocument, SynonymEntry } from './types';
+import { DEFAULT_BOOSTS, FIELD_WEIGHTS } from './ranking/constants';
+import type { Boosts, Filters, LanguageData, SearchDocument, SynonymEntry } from './types';
 
 /** A field of a document that is searched, and how many times more a match in it counts than a
  * match in the text. A weight of 0 leaves the field out of the search. */
@@ -31,6 +31,9 @@ export interface QueryDefaults {
   counts?: readonly string[];
   /** Add the score and the query words matched to each page and section. Default false. */
   detail?: boolean;
+  /** Changes how much four parts of the ranking count: `exact`, `title`, `parent` and `synonym`.
+   * A part that is left out keeps its value. Default: exact 2, title 1, parent 1.5, synonym 0.8. */
+  boosts?: Boosts;
 }
 
 export interface QueryOptions extends QueryDefaults {
@@ -65,6 +68,7 @@ const DEFAULTS: Resolved = {
   sections: Infinity,
   counts: [],
   detail: false,
+  boosts: DEFAULT_BOOSTS,
 };
 const DEFAULT_FILTER_FIELDS = ['section', 'version'];
 const SEARCH_ONLY = [
@@ -103,6 +107,21 @@ function resolve(given: QueryDefaults, base: Resolved, filterFields: readonly st
       if (value !== Infinity && !(Number.isInteger(value) && (value as number) >= 0)) {
         fail(`"${name}" is a whole number, 0 or more, not ${JSON.stringify(value)}`);
       }
+    } else if (name === 'boosts') {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        fail(`"boosts" is an object, not ${JSON.stringify(value)}`);
+      }
+      checkNames('boost', value, Object.keys(DEFAULT_BOOSTS));
+      const boosts: Record<string, number> = { ...base.boosts };
+      for (const [part, amount] of Object.entries(value as Record<string, unknown>)) {
+        if (amount === undefined) continue;
+        if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) {
+          fail(`the boost "${part}" is a number, 0 or more, not ${JSON.stringify(amount)}`);
+        }
+        boosts[part] = amount;
+      }
+      out[name] = boosts;
+      continue;
     } else if (name === 'counts') {
       if (!Array.isArray(value)) fail('"counts" is a list of filter fields');
       for (const field of value as string[])

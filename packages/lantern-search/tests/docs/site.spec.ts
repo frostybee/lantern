@@ -92,13 +92,49 @@ test('the demo with a synonym finds the page that the site search does not', asy
   await expect(demo.locator('.result-title mark').first()).toHaveText('Internationalization');
   await page.keyboard.press('Escape');
 
-  // The site's own search has no table, and this is the one page that says "i18n".
+  // The site's own search has no table: it lists the pages that say "i18n", and not that one.
   await page.keyboard.press('Control+k');
   const modal = page.locator('#sarde-search-modal');
   await modal.locator('input').fill('i18n');
-  await expect(modal.locator('.result:not(.section):not(.more) .result-title')).toHaveText([
-    'Keywords and synonyms',
-  ]);
+  const titles = modal.locator('.result:not(.section):not(.more) .result-title');
+  await expect(titles.first()).toHaveText('Keywords and synonyms');
+  await expect(titles.filter({ hasText: 'Internationalization' })).toHaveCount(0);
+});
+
+test('the playground searches with the options it shows', async ({ page }) => {
+  await page.goto('docs/playground/');
+  const box = page.locator('.playground');
+  const first = box.locator('ol > li').first();
+  const options = box.locator('pre');
+  const score = async () => Number(await first.locator('.playground-score').innerText());
+
+  // It starts with a search, and with nothing changed.
+  await expect(first.locator('a')).toHaveText('Search index');
+  await expect(options).toHaveText('{"synonyms":[["i18n","internationalization"]]}');
+
+  // A boost changes the score of a page whose title is the search.
+  const before = await score();
+  await box.locator('label', { hasText: 'Title' }).locator('input').fill('2');
+  await expect(options).toContainText('"boosts":{"title":2}');
+  await expect.poll(score).toBeGreaterThan(before);
+  await box.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(score).toBe(before);
+
+  // A typo is corrected, and not when typos are off.
+  await box.locator('input[type=search]').fill('stemmre');
+  await expect(first).toContainText('by a correction');
+  await box.locator('label', { hasText: 'typos' }).locator('input').uncheck();
+  await expect(options).toContainText('"typos":false');
+  await expect(box.locator('.playground-status')).toContainText('0 pages');
+  await box.locator('label', { hasText: 'typos' }).locator('input').check();
+
+  // The synonyms of the box are searched, and a wrong table is named.
+  await box.locator('input[type=search]').fill('i18n');
+  await expect(first.locator('a')).toHaveText('Internationalization');
+  await box.locator('label', { hasText: 'Synonym' }).locator('input').fill('0');
+  await expect(first.locator('a')).not.toHaveText('Internationalization');
+  await box.locator('textarea').fill('[["i18n"]]');
+  await expect(box.locator('.playground-error')).toContainText('two terms or more');
 });
 
 test('the search of the site opens and finds a page', async ({ page }) => {

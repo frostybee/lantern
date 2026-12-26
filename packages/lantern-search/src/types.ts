@@ -46,6 +46,21 @@ export interface SiteIndex {
  * searches "postgres" for "db", and not the reverse. A term is one word or several. */
 export type SynonymEntry = readonly string[] | { word: string; also: readonly string[] };
 
+/** How much four parts of the ranking count. A part that is left out keeps its default. */
+export interface Boosts {
+  /** A page that has every query word as a whole word scores this many times higher. Default 2. */
+  exact?: number;
+  /** How strongly a title counts for the way it holds the query. 1, the default, is the tuned
+   * effect, 0 is none and 2 is twice as strong. */
+  title?: number;
+  /** A page whose title has every query word scores this many times higher when another result
+   * is filed under its address. Default 1.5. */
+  parent?: number;
+  /** A page found by a synonym scores this share of the same page found by the word as typed.
+   * Default 0.8. */
+  synonym?: number;
+}
+
 /** What a search is limited to: the value a document must have, by field. With a list, any of its
  * values will do. An empty value, or an empty list, does not limit. An empty string in a list stands
  * for a document without a value, so `['']` keeps only those. A document field that is a list has
@@ -83,6 +98,8 @@ export interface SearchRules {
   exactAccents: boolean;
   /** The synonyms of the site (see synonymTable). */
   synonyms?: readonly SynonymEntry[] | undefined;
+  /** The parts of the ranking that a site has changed (see boostsOf). */
+  boosts?: Boosts | undefined;
 }
 
 /** A matching section of a page. */

@@ -13,7 +13,14 @@ import type { Filters, PageGroup, PageInfo, SearchDocument, SiteIndex } from './
 export type { MatchSpan, MatchSpans } from './display/spans';
 export type { TextWindow } from './display/snippet';
 export type { FieldWeight, QueryDefaults, QueryOptions, SearchOptions } from './options';
-export type { Filters, LanguageData, PageInfo, SearchDocument, SynonymEntry } from './types';
+export type {
+  Boosts,
+  Filters,
+  LanguageData,
+  PageInfo,
+  SearchDocument,
+  SynonymEntry,
+} from './types';
 
 /** What the `detail` option adds to a page and to a section. */
 export interface Detail {

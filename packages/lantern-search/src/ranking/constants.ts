@@ -70,6 +70,25 @@ export const MAX_JOINED_LENGTH = 20;
 // A page found by a synonym of a query word scores this much of a page found by the word itself.
 export const SYNONYM_WEIGHT = 0.8;
 
+/** The boosts a site can change, with their defaults: those the benchmark is tuned on. `title`
+ * scales the title boosts together, and 1 leaves them as they are. */
+export const DEFAULT_BOOSTS = {
+  exact: EXACT_BOOST,
+  title: 1,
+  parent: PARENT_BOOST,
+  synonym: SYNONYM_WEIGHT,
+};
+
+/** The boosts of a search: the defaults, with those that the rules change. */
+export function boostsOf(rules?: { boosts?: Partial<typeof DEFAULT_BOOSTS> | undefined }) {
+  const boosts = { ...DEFAULT_BOOSTS };
+  for (const name of Object.keys(boosts) as (keyof typeof boosts)[]) {
+    const value = rules?.boosts?.[name];
+    if (value !== undefined) boosts[name] = value;
+  }
+  return boosts;
+}
+
 // The most other terms that a term of a query is searched as, the first of the table, and the most
 // other readings of a query that are searched. Each reading is a search of its own.
 export const MAX_SYNONYMS = 3;

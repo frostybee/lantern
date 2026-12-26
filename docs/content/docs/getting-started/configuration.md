@@ -71,6 +71,7 @@ The `options` attribute takes JSON and changes how words match:
 | `exactAccents` | `true` | For a query typed with accents, rank text with the same accents a little higher. |
 | `fields` | see below | The fields that are searched, and how much each counts. |
 | `filterFields` | `section`, `version` | The fields that `filters` can name. |
+| `boosts` | see [Search options](/docs/reference/search-options/#boosts) | How much an exact word, a title, a parent page and a synonym count in the ranking. |
 | `synonyms` | none | Terms that mean the same on the site, such as `[["k8s","kubernetes"]]`. See [Keywords and synonyms](/docs/guides/keywords-and-synonyms/). |
 
 A match in the title counts 5 times a match in the text, a tag or a keyword 2.5 times, and the description 2 times. `fields` changes these numbers, or adds a field of your own:

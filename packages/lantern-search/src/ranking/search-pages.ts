@@ -10,7 +10,7 @@ import type {
   Tokenizer,
 } from '../types';
 import { closenessTo } from './closeness';
-import { FUZZY_BELOW, MAX_COVERAGE_TERMS, MAX_INFIX } from './constants';
+import { FUZZY_BELOW, MAX_COVERAGE_TERMS, MAX_INFIX, boostsOf } from './constants';
 import { rankByCoverage, wordCoverage } from './coverage';
 import { infixMatches, titleMatches, wordsWith } from './fallbacks';
 import { groupHits, rankGroups } from './groups';
@@ -110,6 +110,7 @@ function pagesAsTyped(
     tokenizer,
     engine.positions,
     rules.exactAccents,
+    boostsOf(rules),
   );
   if (terms.length) {
     const cover = wordCoverage(wordHits(engine, term, broad, terms, tokenizer, { whole, filters }));
@@ -196,7 +197,7 @@ export function findPages(
     const readings = table ? table.readings(text, read) : [];
     if (!readings.length) return ranked(read).groups;
     const lists = [ranked(read), ...readings.map((reading) => ranked(reading.parsed))];
-    return mergeReadings(lists, rules.match === 'any');
+    return mergeReadings(lists, rules.match === 'any', boostsOf(rules).synonym);
   };
   const parsed = parseQuery(query);
   const terms = tokenizer.terms(parsed.text);

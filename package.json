@@ -30,6 +30,7 @@
     "docs:dev": "node scripts/docs.mjs dev",
     "docs:build": "node scripts/docs.mjs build",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:recipes": "node scripts/check-recipes.mjs",
     "test:docs": "pnpm -F lantern-search test:docs",
     "bench": "pnpm -F lantern-search bench",
     "stemmers:generate": "pnpm -F lantern-search stemmers:generate",

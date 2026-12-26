@@ -26,3 +26,10 @@ packages/lantern-search/tests/stemmers/samples/
 packages/lantern-search/tests/stemmers/fixtures/
 packages/lantern-search/scripts/stemmers/sources.lock.json
 packages/lantern-search/.cache/
+
+# The sites the recipes are tried on: built HTML, and the templates of Hugo and Eleventy.
+examples/html/site/
+examples/hugo/layouts/
+examples/hugo/public/
+examples/eleventy/_includes/
+examples/eleventy/_site/

@@ -10,6 +10,7 @@ const ALLOWED = [
   'fields',
   'filterFields',
   'synonyms',
+  'boosts',
 ] as const;
 
 /** Options of `createSearch` that the components take. See the README for what each one does. */

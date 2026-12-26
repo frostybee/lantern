@@ -51,3 +51,9 @@ packages/lantern-search/.cache/
 
 # logo candidates, kept on this machine only
 brand/archive/
+
+# written by the recipes of examples/ when a site is built
+examples/eleventy/_site/
+examples/hugo/public/
+examples/hugo/.hugo_build.lock
+examples/**/search-index.*.json

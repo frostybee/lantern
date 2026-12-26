@@ -28,7 +28,7 @@ sidebar:
 | `lang` | the page's language | The language of the documents. |
 | `stemmer` | none | The address of the [stemmer](/docs/guides/internationalization/#languages-with-a-stemmer). |
 | `filters` | none | JSON. What every search is [limited to](/docs/guides/filters-and-weights/). |
-| `options` | none | JSON. The [search options](/docs/reference/search-options/) `match`, `whole`, `typos`, `exactAccents`, `fields`, `filterFields` and `synonyms`. |
+| `options` | none | JSON. The [search options](/docs/reference/search-options/) `match`, `whole`, `typos`, `exactAccents`, `boosts`, `fields`, `filterFields` and `synonyms`. |
 | `strings` | English | JSON. The [text of the interface](/docs/guides/internationalization/#strings). |
 | `plural-languages` | none | JSON. For a string with a number, the language that decides its plural form. |
 | `storage-key` | `lantern-recent-searches` | The key of the recent searches in the browser's `localStorage`. |

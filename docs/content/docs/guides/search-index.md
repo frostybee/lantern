@@ -9,6 +9,8 @@ The search index is a JSON file that lists the pages of your site and their head
 
 Each entry of the file is a document. A page and its headings are separate documents, so a result links to the section that matches and not only to the page.
 
+Sarde and the `starlight-lantern` plugin write this file themselves. For Eleventy, Hugo, or the built HTML of any other site, copy a [recipe](/docs/recipes/). This page is for writing the file with your own code.
+
 ## Example
 
 This page has one heading, so it gives two documents:
@@ -61,6 +63,18 @@ The title, tags, keywords, description and content are searched. A heading witho
 
 A document can have other fields. They come back with the results, and [search options](/docs/reference/search-options/) can make them searchable.
 
+## Split a page at its headings
+
+A page gives one document for itself, and one for each heading that a reader can link to:
+
+- **The page document** has the title of the page, and as `content` the text before its first heading.
+- **A heading document** has the text of the heading as its title, and as `content` the text from there to the next heading. Its `url` is the address of the page, `#`, and the `id` of the heading.
+- **A heading without an `id`** gets no document: its text stays in the section it is in.
+
+Split at the heading levels that divide your pages into sections, usually `h2` to `h4`. The title of the page, its `h1`, is not part of the content.
+
+A page without headings is one document. A page that is not split still works, but every result for it opens the top of the page.
+
 ## Make the documents of a page
 
 This function takes a page that your build has split into sections, and returns its documents:
@@ -87,6 +101,10 @@ Three rules keep the results clean:
 - **Write plain text:** remove HTML tags and decode entities such as `&amp;`. The modal shows `content` as it is.
 - **Leave out what repeats:** menus, footers and "On this page" lists are on every page, so a search for their words would list the whole site.
 - **Keep code:** readers search for the names of functions and options.
+
+## One file for each language
+
+Write the pages of each language to a file of their own, such as `search-index.en.json` and `search-index.fr.json`. A search then finds only pages in the reader's language, and words are matched with the rules of that language. [Internationalization](/docs/guides/internationalization/#sites-in-several-languages) shows how a page chooses its file.
 
 ## Large sites
 

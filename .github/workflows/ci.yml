@@ -32,6 +32,11 @@ jobs:
       - run: pnpm build
       # The exports, the declarations and the packed files, as a consumer gets them.
       - run: pnpm check:package
+      # The recipes of the documentation, each on its site in examples/. The Hugo one needs Hugo.
+      - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
+        with:
+          hugo-version: '0.161.1'
+      - run: pnpm check:recipes
 
   # The search components, in a browser.
   ui:

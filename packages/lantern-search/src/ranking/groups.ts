@@ -5,9 +5,8 @@ import type { Filters, Hit, PageGroup, PageInfo, SearchDocument } from '../types
 import {
   ACCENT_BOOST,
   AS_TYPED_BOOST,
-  EXACT_BOOST,
+  DEFAULT_BOOSTS,
   HEADING_SHARE,
-  PARENT_BOOST,
   TITLE_EQUAL_BOOST,
   TITLE_PHRASE_BOOST,
   TITLE_PREFIX_BOOST,
@@ -158,8 +157,8 @@ function titleWordsOf(title: string, tokenizer: Tokenizer): TitleWords {
 //   3. the title has every word of a query of two or more words;
 //   4. the title has a word that begins with the query as typed ("deploy" in "Deployment").
 // The second and fourth compare the query before stop words are dropped, which is what finds a page
-// titled "x is not a function".
-function titleTester(query: string, tokenizer: Tokenizer): (title: string) => number {
+// titled "x is not a function". strength scales what a tier adds: 1 leaves it, 0 removes it.
+function titleTester(query: string, tokenizer: Tokenizer, strength = 1): (title: string) => number {
   const words = tokenizer.words(query);
   const phrase = words.join(' ');
   const typed = tokenizer.fold(query);
@@ -174,11 +173,14 @@ function titleTester(query: string, tokenizer: Tokenizer): (title: string) => nu
     return typed && title.folded.includes(` ${typed}`) ? TITLE_PREFIX_BOOST : 1;
   }
 
+  // The default is not computed, so that it gives the same numbers as before there was a choice.
+  const scaled = (factor: number) => (strength === 1 ? factor : 1 + strength * (factor - 1));
   return (text) => {
     const title = titleWordsOf(text, tokenizer);
     const factor = tier(title);
-    if (factor === 1 || !spelled.length) return factor;
-    return spelled.every((word) => title.written.has(word)) ? factor * AS_TYPED_BOOST : factor;
+    if (factor === 1 || !spelled.length) return scaled(factor);
+    const typed = spelled.every((word) => title.written.has(word));
+    return scaled(typed ? factor * AS_TYPED_BOOST : factor);
   };
 }
 
@@ -213,7 +215,7 @@ export function weigh(near: number, doc: { weight?: number }): number {
 // exactUrls holds the pages with every query word as a whole word. A page in exactUrls whose title
 // has every query word, and whose URL begins the URL of another page found, is the parent of that
 // page and scores higher (see PARENT_BOOST). The weight of a page multiplies its score, and that of
-// a heading the score of its section.
+// a heading the score of its section. boosts has what a site changed of these (see boostsOf).
 export function rankGroups(
   groups: PageGroup[],
   exactUrls: Record<string, boolean>,
@@ -221,9 +223,10 @@ export function rankGroups(
   tokenizer: Tokenizer,
   positions: Positions,
   exactAccents = true,
+  boosts: Pick<typeof DEFAULT_BOOSTS, 'exact' | 'title' | 'parent'> = DEFAULT_BOOSTS,
 ): PageGroup[] {
   const words = tokenizer.words(query);
-  const titleFactor = titleTester(query, tokenizer);
+  const titleFactor = titleTester(query, tokenizer, boosts.title);
   const hasAccents = exactAccents ? accentTester(query, tokenizer, positions) : null;
   // In the sorted URLs, the pages under a page come right after it.
   const urls = groups.map((g) => g.url).sort();
@@ -238,12 +241,12 @@ export function rankGroups(
     }
     g.sections.sort((a, b) => b.score - a.score || a.order - b.order);
     g.score = groupScore(g);
-    let factor = exactUrls[g.url] ? EXACT_BOOST : 1;
+    let factor = exactUrls[g.url] ? boosts.exact : 1;
     factor *= titleFactor(g.page.title);
     const inTitle = titleWordsOf(g.page.title, tokenizer).words;
     const titled = words.length > 0 && words.every((word) => inTitle.has(word));
     const next = urls[at.get(g.url)! + 1];
-    if (titled && exactUrls[g.url] && next?.startsWith(g.url)) factor *= PARENT_BOOST;
+    if (titled && exactUrls[g.url] && next?.startsWith(g.url)) factor *= boosts.parent;
     if (hasAccents) {
       const docs = [...(g.pageMatched ? [g.page] : []), ...g.sections.map((s) => s.doc)];
       if (docs.some(hasAccents)) factor *= ACCENT_BOOST;

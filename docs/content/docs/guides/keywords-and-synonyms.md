@@ -71,7 +71,7 @@ This button opens a modal with that table:
 :::demo[Search with a synonym] options='{"synonyms":[["i18n","internationalization"]]}'
 :::
 
-→ Search for `i18n`. This modal lists "Internationalization" first, and marks the word. The search button at the top of the page lists only this page, the one page of the site that says "i18n".
+→ Search for `i18n`. This modal lists "Internationalization" first, and marks the word. The search button at the top of the page does not list it: the site's own search has no synonyms, and that page never says "i18n".
 
 A table is for one language. A site in several languages gives the search of each language its own table.
 

@@ -233,17 +233,21 @@ const full = (group: PageGroup, list: Ranked) => !covers(list) || group.words ==
 // The lists are merged by taking the better of their first pages at each step, so the order inside
 // a list is kept. The better page has every word, then the words closer together and in one
 // document, when both lists count words, then the higher score, where a page of a reading counts
-// SYNONYM_WEIGHT of its score. The pages with some of the words stay in the order of the lists. A
+// weight (see SYNONYM_WEIGHT) of its score. The pages with some of the words stay in the order of the lists. A
 // page in several lists is listed where it comes first, with the sections of the others after its
 // own.
-export function mergeReadings(lists: Ranked[], partial: boolean): PageGroup[] {
+export function mergeReadings(
+  lists: Ranked[],
+  partial: boolean,
+  synonymWeight = SYNONYM_WEIGHT,
+): PageGroup[] {
   const typed = lists[0];
   const complete = lists.some(
     (list) => list.groups.length > 0 && (!covers(list) || full(list.groups[0], list)),
   );
   const queues = lists.map((list, i) => ({
     list,
-    weight: i ? SYNONYM_WEIGHT : 1,
+    weight: i ? synonymWeight : 1,
     groups: complete && !partial ? list.groups.filter((g) => full(g, list)) : list.groups,
     at: 0,
   }));

@@ -211,6 +211,76 @@ test('synonyms find the pages with another term for a word, and keywords are sea
   expect(structuredClone(synonyms)).toEqual(synonyms);
 });
 
+describe('boosts', () => {
+  // Each pair of pages is in the order it has with the defaults.
+  const scores = async (pages: SearchDocument[], text: string, options: QueryOptions = {}) => {
+    const search = await createSearch({ language: 'en', documents: pages });
+    const found = await search.query(text, { detail: true, ...options });
+    return Object.fromEntries(found.pages.map((p) => [p.url, p.score!]));
+  };
+
+  test('exact changes what a page with every word as a whole word gains', async () => {
+    const pages = [page('/whole/', 'Other', 'About cors.'), page('/part/', 'Other', 'Corsets.')];
+    const now = await scores(pages, 'cors');
+    const more = await scores(pages, 'cors', { boosts: { exact: 4 } });
+    const none = await scores(pages, 'cors', { boosts: { exact: 1 } });
+    expect(more['/whole/'] / now['/whole/']).toBeCloseTo(2);
+    expect(none['/whole/'] / now['/whole/']).toBeCloseTo(0.5);
+    // A page with the beginning of a word only is not changed.
+    expect(more['/part/']).toBe(now['/part/']);
+  });
+
+  test('title scales what a title adds for the way it holds the query', async () => {
+    const pages = [page('/is/', 'Tabs', 'x'), page('/has/', 'Tabs and panels', 'x')];
+    const now = await scores(pages, 'tabs');
+    const none = await scores(pages, 'tabs', { boosts: { title: 0 } });
+    const twice = await scores(pages, 'tabs', { boosts: { title: 2 } });
+    // The title that is the query counts 4 times as typed (x 1.15), the one that has it 3 times.
+    expect(now['/is/'] / none['/is/']).toBeCloseTo(4 * 1.15);
+    expect(now['/has/'] / none['/has/']).toBeCloseTo(3 * 1.15);
+    expect(twice['/is/'] / none['/is/']).toBeCloseTo(1 + 2 * (4 * 1.15 - 1));
+    expect((await scores(pages, 'tabs', { boosts: { title: 1 } }))['/is/']).toBe(now['/is/']);
+  });
+
+  test('parent changes what a page gains over the pages under its address', async () => {
+    const pages = [page('/cors/', 'CORS', 'About cors.'), page('/cors/errors/', 'Errors', 'cors')];
+    const now = await scores(pages, 'cors');
+    const none = await scores(pages, 'cors', { boosts: { parent: 1 } });
+    expect(now['/cors/'] / none['/cors/']).toBeCloseTo(1.5);
+    expect(now['/cors/errors/']).toBe(none['/cors/errors/']);
+  });
+
+  test('synonym changes what a page found by a synonym scores', async () => {
+    const pages = [
+      page('/a/', 'About', 'It runs kubernetes.'),
+      page('/b/', 'About', 'It runs k8s.'),
+    ];
+    const search = await createSearch({
+      language: 'en',
+      documents: pages,
+      synonyms: [['k8s', 'kubernetes']],
+    });
+    const ratio = async (options: QueryOptions) => {
+      const found = await search.query('k8s', { detail: true, ...options });
+      const by = Object.fromEntries(found.pages.map((p) => [p.url, p.score!]));
+      return by['/a/'] / by['/b/'];
+    };
+    expect(await ratio({})).toBeCloseTo(0.8);
+    expect(await ratio({ boosts: { synonym: 0.5 } })).toBeCloseTo(0.5);
+    expect(await ratio({ boosts: { synonym: 1 } })).toBeCloseTo(1);
+  });
+
+  test('a query changes some boosts and keeps those of createSearch', async () => {
+    const pages = [page('/whole/', 'Tabs', 'About tabs.')];
+    const search = await createSearch({ language: 'en', documents: pages, boosts: { exact: 4 } });
+    const score = async (options: QueryOptions) =>
+      (await search.query('tabs', { detail: true, ...options })).pages[0].score!;
+    const base = await score({});
+    expect((await score({ boosts: { title: 0 } })) / base).toBeCloseTo(1 / (4 * 1.15));
+    expect((await score({ boosts: { exact: 2 } })) / base).toBeCloseTo(0.5);
+  });
+});
+
 test('an option given to createSearch is the default of every query', async () => {
   const search = await open({ limit: 1, match: 'any' });
   expect((await search.query('install windows')).pages).toHaveLength(1);
@@ -232,6 +302,10 @@ test.each<[string, object, RegExp]>([
   ['a match', { match: 'some' }, /"match" is/],
   ['a limit', { limit: -1 }, /"limit" is a whole number/],
   ['a switch', { typos: 'no' }, /"typos" is true or false/],
+  ['a boost', { boosts: { titel: 2 } }, /unknown boost "titel"/],
+  ['a boost that is not a number', { boosts: { title: '2' } }, /the boost "title" is a number/],
+  ['a boost below 0', { boosts: { exact: -1 } }, /the boost "exact" is a number, 0 or more/],
+  ['boosts that are a list', { boosts: [2] }, /"boosts" is an object/],
 ])('a query rejects %s it does not know', async (_, options, message) => {
   await expect((await open()).query('x', options)).rejects.toThrow(message);
 });

@@ -281,6 +281,19 @@ describe('the search options', () => {
     expect(await found(options, 'alpha', { section: 'x' })).toEqual(['/c/', '/d/']);
   });
 
+  test('change the boosts of the ranking', async () => {
+    // "Corsets" has the query at the start of its title. The page with the whole word passes it
+    // when that counts for more.
+    const first = async (options: object) => {
+      const { controller } = setup(site);
+      controller.configure({ options });
+      await search(controller, 'cors');
+      return controller.pages[0]?.url;
+    };
+    expect(await first({})).toBe('/a/');
+    expect(await first({ boosts: { exact: 100 } })).toBe('/b/');
+  });
+
   test('give the synonyms of the site', async () => {
     expect(await found({}, 'stays')).toEqual([]);
     expect(await found({ synonyms: [['stays', 'corsets']] }, 'stays')).toEqual(['/a/']);

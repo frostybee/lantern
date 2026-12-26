@@ -63,10 +63,30 @@ Give these to `query(text, options)` for one search, or to `createSearch` as the
 | `sections` | number | all | The most sections to return for each page. | no |
 | `counts` | string[] | `[]` | The filter fields to count the found pages by. | no |
 | `detail` | boolean | `false` | Add a score and the matched words to each page and section. | no |
+| `boosts` | object | see below | How much four parts of the ranking count. See [`boosts`](#boosts). | yes |
 
 With `detail`, set a `limit` too on a large site: the text of every returned page is read again.
 
 A phrase between quotation marks in the text of a query is not an option: a page needs it whatever `match` is, and `typos` does not change the words between the marks. See [Exact phrases](/docs/guides/ranking/#exact-phrases).
+
+### `boosts`
+
+`boosts` changes four numbers of the [ranking](/docs/guides/ranking/). A part that is left out keeps its value, and a query changes the parts it names and keeps those of `createSearch`.
+
+| Part | Default | What it changes |
+|------|---------|-----------------|
+| `exact` | `2` | A page that has every word of the search as a whole word scores this many times higher. `1` gives such a page no advantage over one that has only the beginning of a word. |
+| `title` | `1` | How strongly a title counts for [the way it holds the search](/docs/guides/ranking/#how-well-the-title-matches). `0` removes the effect, and `2` doubles what each case adds: a title that is the search then counts 7 times and not 4. |
+| `parent` | `1.5` | A page whose title has every word scores this many times higher when another result is filed under its address. `1` turns this off. |
+| `synonym` | `0.8` | A page found by a [synonym](/docs/guides/keywords-and-synonyms/) scores this share of the same page found by the typed word. `1` ranks both alike. |
+
+```js
+const { pages } = await search.query('tabs', { boosts: { title: 2, parent: 1 } });
+```
+
+→ Titles count twice as strongly, and a page gains nothing from the pages under its address.
+
+Each part is a number, 0 or more. The defaults are the values the ranking is tuned with, on test searches over documentation sites in English. Try a change on your own searches before you keep it: the [playground](/docs/playground/) shows the score of each result.
 
 ### `filters`
 

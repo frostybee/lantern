@@ -1,0 +1,114 @@
+/* The playground: the controls beside the results, one column on a small screen. */
+.playground {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) 2fr;
+  gap: 1.5rem;
+  align-items: start;
+  margin-block: 1.5rem;
+  font-size: 0.9rem;
+}
+@media (max-width: 50rem) {
+  .playground {
+    grid-template-columns: 1fr;
+  }
+}
+/* A fieldset is as wide as its content unless told otherwise, and a slider is wide. */
+.playground form,
+.playground fieldset {
+  min-width: 0;
+}
+.playground fieldset {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--sd-border);
+  border-radius: 0.5rem;
+}
+.playground legend {
+  padding-inline: 0.25rem;
+  font-weight: 600;
+}
+.playground label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.35rem;
+}
+.playground label > span:first-child {
+  flex: 0 0 5.5rem;
+}
+.playground input[type='search'],
+.playground select,
+.playground textarea {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--sd-border);
+  border-radius: 0.375rem;
+  background: var(--sd-bg);
+  color: var(--sd-text);
+  font: inherit;
+}
+.playground textarea,
+.playground pre,
+.playground output {
+  font-family: var(--sd-font-mono, monospace);
+  font-size: 0.8rem;
+}
+.playground input[type='range'] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.playground output {
+  flex: 0 0 2.25rem;
+  text-align: end;
+}
+.playground button {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--sd-border);
+  border-radius: 0.375rem;
+  background: var(--sd-bg-surface);
+  color: var(--sd-text);
+  font: inherit;
+  cursor: pointer;
+}
+.playground .playground-error {
+  color: var(--sd-text-danger, #b91c1c);
+}
+.playground .playground-status {
+  margin-block: 0.75rem 0.5rem;
+  color: var(--sd-text-muted);
+}
+.playground ol {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+.playground li {
+  margin-block: 0.6rem;
+}
+.playground .playground-score {
+  float: inline-end;
+  font-variant-numeric: tabular-nums;
+  color: var(--sd-text-accent);
+}
+.playground .playground-words,
+.playground .playground-sections {
+  color: var(--sd-text-muted);
+  font-size: 0.8rem;
+}
+.playground .playground-sections {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.playground .playground-sections li {
+  margin-block: 0.1rem;
+}
+.playground pre {
+  margin: 0;
+  padding: 0.5rem;
+  overflow: auto;
+  border-radius: 0.375rem;
+  background: var(--sd-bg-surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

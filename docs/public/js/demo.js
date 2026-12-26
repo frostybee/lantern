@@ -1,6 +1,7 @@
 // The live demos of the pages, on the index of this site. A button with data-demo="modal" opens a
 // search modal of its own, and an element with data-demo="blocks" is filled with the separate
-// components. They are the ones the site's own search uses.
+// components. They are the ones the site's own search uses. An element with
+// data-demo="playground" gets the playground of playground.js.
 (function () {
   const buttons = document.querySelectorAll('[data-demo="modal"]');
   const blocks = document.querySelectorAll('[data-demo="blocks"]');
@@ -72,6 +73,9 @@
     });
     button.disabled = false;
   });
+
+  // The playground has a file of its own, loaded on its page only.
+  if (document.querySelector('[data-demo="playground"]')) void import(`${base}/js/playground.js`);
 
   if (blocks.length) void import(`${vendor}lantern-ui.js`);
   blocks.forEach((place, index) => {

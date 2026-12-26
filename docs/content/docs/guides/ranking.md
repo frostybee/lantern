@@ -138,5 +138,6 @@ When such a search can also be a typo, the commoner of the two words comes first
 - **Readers use another name for a term of the site:** add both to the [synonyms](/docs/guides/keywords-and-synonyms/#add-synonyms-for-the-site).
 - **A field counts too much or too little:** change its weight with the [`fields` option](/docs/reference/search-options/#options-of-createsearch).
 - **Typos are not to be corrected:** set `typos` to `false`.
+- **Titles, whole words, parent pages or synonyms count too much or too little:** change their part of the [`boosts` option](/docs/reference/search-options/#boosts).
 
-The multipliers on this page are not options. They are tuned together on test searches over three documentation sites, all in English and about software.
+The other multipliers on this page are not options. All of them are tuned together on test searches over three documentation sites, all in English and about software, so try a change in the [playground](/docs/playground/) before you keep it.

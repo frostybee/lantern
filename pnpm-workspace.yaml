@@ -1,5 +1,7 @@
 packages:
   - 'packages/*'
+  # The sites that the recipes of the documentation are tried on.
+  - 'examples/*'
 
 allowBuilds:
   esbuild: false # https://github.com/evanw/esbuild/issues/4085#issuecomment-2696009329

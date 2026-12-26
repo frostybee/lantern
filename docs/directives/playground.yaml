@@ -1,0 +1,9 @@
+# A search on the pages of this site with its options as controls, and the score of each result.
+# docs/public/js/playground.js fills the element, and docs/public/js/demo.js loads that file.
+#
+#   :::playground
+#   :::
+name: playground
+kind: leaf
+label: 'Playground'
+description: 'A search with its options as controls, and the score of each result'

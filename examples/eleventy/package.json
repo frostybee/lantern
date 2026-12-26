@@ -1,0 +1,14 @@
+{
+  "name": "lantern-example-eleventy",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "An Eleventy site that writes its search index for Lantern.",
+  "type": "module",
+  "scripts": {
+    "build": "eleventy"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^3.2.0"
+  }
+}

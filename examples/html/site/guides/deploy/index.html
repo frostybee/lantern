@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Deploy the site | Harbor docs</title>
+    <meta name="description" content="Publish the site to a static host." />
+  </head>
+  <body>
+    <header><a href="/">Harbor docs</a></header>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/guides/deploy/">Deploy</a>
+      <a href="/guides/theme/">Theme</a>
+      <a href="/fr/">Français</a>
+    </nav>
+    <main>
+      <h1>Deploy the site</h1>
+      <p>The build writes the site to the <code>dist</code> folder.</p>
+      <div class="toc" data-search-ignore><a href="#github-pages">GitHub Pages</a><a href="#netlify">Netlify</a></div>
+      <h2 id="github-pages">GitHub Pages</h2>
+      <p>Push the site to GitHub.</p><p>Turn on Pages in the settings.</p>
+      <pre><code>harbor build
+harbor deploy --target=pages</code></pre>
+      <h3 id="custom-domain">Custom domain</h3>
+      <ul><li>Add a <code>CNAME</code> file.</li><li>Point the DNS record to GitHub.</li></ul>
+      <h2 id="netlify">Netlify</h2>
+      <p>Connect the repository, and set the publish folder.</p>
+    </main>
+    <footer>Made with care. Deploy, theme and sidebar are words of the menu, not of this page.</footer>
+  </body>
+</html>
