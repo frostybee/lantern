@@ -1,4 +1,4 @@
-import { parseQuery } from '../tokenizer/query';
+import { type ParsedQuery, parseQuery } from '../tokenizer/query';
 import type {
   Engine,
   Filters,
@@ -16,6 +16,7 @@ import { infixMatches, titleMatches, wordsWith } from './fallbacks';
 import { groupHits, rankGroups } from './groups';
 import { phraseMatches, rankByPhrase } from './phrase';
 import { quotedPages } from './quotes';
+import { type Ranked, mergeReadings, synonymTable } from './synonyms';
 import { typoReader } from './typos';
 
 // wordHits gives, for each word of a query, the hits that match it. They are taken from the hits
@@ -69,22 +70,25 @@ const DEFAULT_RULES: SearchRules = {
 // A phrase between quotation marks must be in a page as it is written (see quotedPages). Only the
 // pages that have every quoted phrase are ranked, and no source is added after them.
 //
+// The query comes already read, since a reading with a synonym has phrases that were not typed.
+//
 // rules changes this. match "any" also lists the pages with only some of the words when others have
 // them all, and "all" never lists those. whole matches no word beginnings and no part of a word.
 // Without typos the last sources are left out.
 function pagesAsTyped(
   engine: Engine,
-  query: string,
+  parsed: ParsedQuery,
   index: SiteIndex,
   tokenizer: Tokenizer,
   filters: Filters | undefined,
   rules: SearchRules,
 ): PageGroup[] {
   const { match, whole } = rules;
-  const parsed = parseQuery(query);
   const term = parsed.text;
   const quoted = parsed.phrases.length
-    ? quotedPages(parsed, index, filters, tokenizer, engine.positions)
+    ? quotedPages(parsed, index, filters, tokenizer, engine.positions, (word) =>
+        engine.search(word, { whole: true, filters }),
+      )
     : null;
   const run = (text: string, how: SearchHow) =>
     groupHits(engine.search(text, { whole, ...how, filters }), index.pages);
@@ -170,6 +174,10 @@ export interface Found {
 //      that one too, and its pages come last.
 //
 // A query of stop words, and the words between quotation marks, are left as they are.
+//
+// With synonyms, the query as typed and every reading above are also searched with the other terms
+// of the table in the place of their own, and the pages of all of them are merged (see
+// mergeReadings). A term of the table is never read as a typo.
 export function findPages(
   engine: Engine,
   query: string,
@@ -178,11 +186,22 @@ export function findPages(
   filters?: Filters,
   rules: SearchRules = DEFAULT_RULES,
 ): Found {
-  const asTyped = (text: string) => pagesAsTyped(engine, text, index, tokenizer, filters, rules);
+  const table = rules.synonyms?.length ? synonymTable(rules.synonyms, tokenizer) : null;
+  const ranked = (read: ParsedQuery): Ranked => ({
+    groups: pagesAsTyped(engine, read, index, tokenizer, filters, rules),
+    count: tokenizer.terms(read.text).length,
+  });
+  const asTyped = (text: string): PageGroup[] => {
+    const read = parseQuery(text);
+    const readings = table ? table.readings(text, read) : [];
+    if (!readings.length) return ranked(read).groups;
+    const lists = [ranked(read), ...readings.map((reading) => ranked(reading.parsed))];
+    return mergeReadings(lists, rules.match === 'any');
+  };
   const parsed = parseQuery(query);
   const terms = tokenizer.terms(parsed.text);
   if (!rules.typos || !terms.length) return { pages: asTyped(query) };
-  const reader = typoReader(engine, tokenizer, parsed, filters);
+  const reader = typoReader(engine, tokenizer, parsed, filters, table?.matches(query, parsed));
   // The pages for another reading, and after them those of the query that they leave out.
   const read = (text: string | null): PageGroup[] =>
     text === null ? [] : asTyped(text).map((g) => ({ ...g, fuzzy: true }));

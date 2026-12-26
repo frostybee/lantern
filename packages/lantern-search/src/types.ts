@@ -13,6 +13,9 @@ export interface SearchDocument {
   description?: string;
   section?: string;
   tags?: string[];
+  /** Words the page should be found by that its text does not have, such as an abbreviation. They
+   * are searched and never shown. */
+  keywords?: string[];
   version?: string;
   breadcrumb?: string;
   kind?: 'page' | 'heading';
@@ -37,6 +40,11 @@ export interface SiteIndex {
   pages: Record<string, SearchDocument>;
   headings: SearchDocument[];
 }
+
+/** An entry of the synonyms of a site. A list is a group of terms that each find the others:
+ * `['k8s', 'kubernetes']`. An object works one way: `{ word: 'db', also: ['postgres'] }` also
+ * searches "postgres" for "db", and not the reverse. A term is one word or several. */
+export type SynonymEntry = readonly string[] | { word: string; also: readonly string[] };
 
 /** What a search is limited to: the value a document must have, by field. With a list, any of its
  * values will do. An empty value, or an empty list, does not limit. An empty string in a list stands
@@ -73,6 +81,8 @@ export interface SearchRules {
   whole: boolean;
   typos: boolean;
   exactAccents: boolean;
+  /** The synonyms of the site (see synonymTable). */
+  synonyms?: readonly SynonymEntry[] | undefined;
 }
 
 /** A matching section of a page. */

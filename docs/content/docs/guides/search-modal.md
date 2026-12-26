@@ -2,7 +2,7 @@
 title: Add the search modal
 description: "Connect the search modal to a button, the keyboard and your search index"
 sidebar:
-  order: 3
+  order: 4
   label: Search modal
 ---
 

@@ -51,12 +51,13 @@ Only `id`, `url` and `title` are required.
 | `content` | string | Plain text. For a page, the text before its first heading. For a heading, the text under it. |
 | `description` | string | A summary of the page. |
 | `tags` | string[] | Labels of the page. |
+| `keywords` | string[] | Words that find the page and that its text does not have. See [Keywords and synonyms](/docs/guides/keywords-and-synonyms/). |
 | `section` | string | The part of the site the page is in. The modal makes a filter of each section. |
 | `version` | string | The version of the documentation the page belongs to. |
 | `breadcrumb` | string | The path shown under the title in the modal. Separate its parts with ` > `. |
 | `weight` | number | Multiplies the score of the page. Default `1`. |
 
-The title, tags, description and content are searched. A heading without a `section` or `version` has the value of its page.
+The title, tags, keywords, description and content are searched. A heading without a `section` or `version` has the value of its page.
 
 A document can have other fields. They come back with the results, and [search options](/docs/reference/search-options/) can make them searchable.
 

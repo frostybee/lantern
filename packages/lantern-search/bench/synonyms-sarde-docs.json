@@ -1,0 +1,20 @@
+[
+  ["admonition", "callout", "aside"],
+  ["l10n", "localization", "i18n", "internationalization"],
+  ["front matter", "frontmatter"],
+  ["gh pages", "github pages"],
+  ["og image", "social card"],
+  ["color scheme", "colour scheme", "dark mode"],
+  ["env var", "environment variable"],
+  ["command line", "cli"],
+  ["hot reload", "live reload"],
+  ["hotkey", "keyboard shortcut"],
+  ["slideshow", "slides"],
+  ["latex", "equation", "formula", "math"],
+  ["hosting", "deployment"],
+  ["upgrade", "update"],
+  ["release notes", "changelog"],
+  ["command palette", "telescope"],
+  {"word": "diagram", "also": ["mermaid"]},
+  {"word": "zoom", "also": ["lightbox"]}
+]

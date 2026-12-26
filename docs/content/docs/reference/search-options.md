@@ -21,19 +21,33 @@ The [components](/docs/reference/components/) take some of these options in thei
 | `stopwords` | string[] | none | The `stopwords` export of a stemmer module: common words that are left out of a search. | `stemmer` |
 | `fields` | object[] | see below | The fields that are searched, each as `{ name, weight }`. A weight of `0` leaves a field out. | yes |
 | `filterFields` | string[] | `["section", "version"]` | The fields that `filters` and `counts` can name. | yes |
+| `synonyms` | array | `[]` | Terms that mean the same on the site. See [`synonyms`](#synonyms). | yes |
 
-Without `fields`, a match counts 5 in the title, 2.5 in the tags, 2 in the description and 1 in the content. `fields` changes the fields it names and keeps the others:
+Without `fields`, a match counts 5 in the title, 2.5 in the tags and in the keywords, 2 in the description and 1 in the content. `fields` changes the fields it names and keeps the others:
 
 ```js
 fields: [
-  { name: 'keywords', weight: 3 },
+  { name: 'summary', weight: 3 },
   { name: 'tags', weight: 0 },
 ];
 ```
 
-→ `keywords` is searched too, `tags` no longer is, and the title, description and content keep their weights.
+→ `summary`, a field of the site's own, is searched too. `tags` no longer is, and the other fields keep their weights.
 
 In JavaScript, `filterFields` replaces the default list. In the components, `section` and `version` always stay.
+
+### `synonyms`
+
+Each entry of `synonyms` is a group or a one-way entry:
+
+| Entry | Example | Effect |
+|-------|---------|--------|
+| A list of two terms or more | `['k8s', 'kubernetes']` | A search with one term also finds the pages with the others. |
+| An object with `word` and `also` | `{ word: 'db', also: ['postgres'] }` | A search with `word` also finds the pages with the terms of `also`, and not the reverse. |
+
+A term is one word or several. A search uses at most three other terms for a term, the first of the table, and at most four other readings of a query. An entry of another shape throws a `TypeError` that shows it.
+
+[Keywords and synonyms](/docs/guides/keywords-and-synonyms/) shows how a term is matched.
 
 ## Options of a query
 

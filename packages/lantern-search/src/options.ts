@@ -2,7 +2,7 @@
 // with no functions, so that they can be sent to a Web Worker. The defaults of the ranking are the
 // values the benchmark is tuned on.
 import { FIELD_WEIGHTS } from './ranking/constants';
-import type { Filters, LanguageData, SearchDocument } from './types';
+import type { Filters, LanguageData, SearchDocument, SynonymEntry } from './types';
 
 /** A field of a document that is searched, and how many times more a match in it counts than a
  * match in the text. A weight of 0 leaves the field out of the search. */
@@ -44,10 +44,14 @@ export interface SearchOptions extends LanguageData, QueryDefaults {
   language: string;
   documents: SearchDocument[];
   /** Changes the weight of a searched field, or adds a field of the consumer's own. Default: title
-   * 5, tags 2.5, description 2, content 1. */
+   * 5, tags 2.5, keywords 2.5, description 2, content 1. */
   fields?: readonly FieldWeight[];
   /** The fields that can be filtered on and counted. Default: section and version. */
   filterFields?: readonly string[];
+  /** Terms that mean the same on this site. A list is a group whose terms find each other, and
+   * `{ word, also }` works one way. A query with one of them also finds the pages with the others,
+   * a little lower. None by default. */
+  synonyms?: readonly SynonymEntry[];
 }
 
 type Resolved = Required<QueryDefaults>;
@@ -63,7 +67,15 @@ const DEFAULTS: Resolved = {
   detail: false,
 };
 const DEFAULT_FILTER_FIELDS = ['section', 'version'];
-const SEARCH_ONLY = ['language', 'stemmer', 'stopwords', 'documents', 'fields', 'filterFields'];
+const SEARCH_ONLY = [
+  'language',
+  'stemmer',
+  'stopwords',
+  'documents',
+  'fields',
+  'filterFields',
+  'synonyms',
+];
 
 const quoted = (names: Iterable<string>) => [...names].map((name) => `"${name}"`).join(', ');
 
@@ -103,10 +115,32 @@ function resolve(given: QueryDefaults, base: Resolved, filterFields: readonly st
   return out as unknown as Resolved;
 }
 
+// Checks the synonyms of a site: a list of groups of two terms or more, and of one-way entries.
+function checkSynonyms(given: unknown): readonly SynonymEntry[] {
+  if (given === undefined) return [];
+  if (!Array.isArray(given)) fail('"synonyms" is a list of groups and of { word, also } entries');
+  const isTerm = (term: unknown) => typeof term === 'string' && /[\p{L}\p{N}]/u.test(term);
+  for (const entry of given as unknown[]) {
+    const wrong = (why: string) => fail(`a synonym ${why}, not ${JSON.stringify(entry)}`);
+    if (Array.isArray(entry)) {
+      if (entry.length < 2 || !entry.every(isTerm)) wrong('group is a list of two terms or more');
+      continue;
+    }
+    if (typeof entry !== 'object' || entry === null) wrong('is a list of terms or { word, also }');
+    const { word, also, ...others } = entry as Record<string, unknown>;
+    if (Object.keys(others).length || !isTerm(word) || !Array.isArray(also) || !also.length) {
+      wrong('that works one way is { word, also }, with a term and a list of terms');
+    }
+    if (!(also as unknown[]).every(isTerm)) wrong('has terms with a letter or a digit');
+  }
+  return given as SynonymEntry[];
+}
+
 export interface SearchSettings {
   /** The weight of each field that is searched. */
   weights: Record<string, number>;
   filterFields: readonly string[];
+  synonyms: readonly SynonymEntry[];
   /** The settings of one query. Throws on an option or a filter it does not know. */
   forQuery(given: QueryOptions): Resolved & { filters: Filters };
 }
@@ -129,6 +163,7 @@ export function resolveOptions(options: SearchOptions): SearchSettings {
   return {
     weights,
     filterFields,
+    synonyms: checkSynonyms(options.synonyms),
     forQuery(given) {
       checkNames('query option', given, ['filters', ...Object.keys(DEFAULTS)]);
       const filters = given.filters ?? {};

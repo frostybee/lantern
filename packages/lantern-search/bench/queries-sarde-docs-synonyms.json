@@ -1,0 +1,22 @@
+[
+  {"query": "admonition", "expect": ["/docs/extensions/aside/"], "set": "tuned"},
+  {"query": "l10n", "expect": ["/docs/guides/internationalization/"], "set": "tuned"},
+  {"query": "front matter", "expect": ["/docs/reference/frontmatter/"], "set": "tuned"},
+  {"query": "gh pages", "expect": ["/docs/deployment/github-pages/"], "set": "tuned"},
+  {"query": "color scheme", "expect": ["/docs/guides/themes-and-styling/"], "set": "tuned"},
+  {"query": "env var", "expect": ["/docs/reference/configuration/environment-variables/"], "set": "tuned"},
+  {"query": "latex", "expect": ["/docs/extensions/math/", "/docs/plugins/katex/"], "set": "tuned"},
+  {"query": "hosting", "expect": ["/docs/deployment/", "/docs/start-here/deploying/", "/docs/deployment/other-hosts/"], "set": "tuned"},
+  {"query": "upgrade sarde", "expect": ["/docs/start-here/updating-sarde/"], "set": "tuned"},
+  {"query": "diagram", "expect": ["/docs/extensions/mermaid/", "/docs/plugins/mermaid/"], "set": "tuned"},
+  {"query": "localization", "expect": ["/docs/guides/internationalization/"], "set": "holdout"},
+  {"query": "command line", "expect": ["/docs/reference/cli-commands/"], "set": "holdout"},
+  {"query": "hot reload", "expect": ["/docs/advanced/dev-server/"], "set": "holdout"},
+  {"query": "hotkeys", "expect": ["/docs/plugins/keyboard-nav/"], "set": "holdout"},
+  {"query": "slideshow", "expect": ["/docs/teaching/writing-slides/", "/docs/teaching/slides-collection/", "/docs/teaching/courses-with-slides/", "/docs/plugins/slideviewer/"], "set": "holdout"},
+  {"query": "equations", "expect": ["/docs/extensions/math/", "/docs/plugins/katex/"], "set": "holdout"},
+  {"query": "release notes", "expect": ["/docs/resources/changelog/"], "set": "holdout"},
+  {"query": "command palette", "expect": ["/docs/plugins/telescope/"], "set": "holdout"},
+  {"query": "og image", "expect": ["/docs/plugins/social-cards/"], "set": "holdout"},
+  {"query": "zoom images", "expect": ["/docs/plugins/image-lightbox/"], "set": "holdout"}
+]

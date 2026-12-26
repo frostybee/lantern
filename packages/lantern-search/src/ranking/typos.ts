@@ -70,10 +70,15 @@ export function typoReader(
   tokenizer: Tokenizer,
   parsed: ParsedQuery,
   filters: Filters | undefined,
+  synonyms: readonly { start: number; end: number }[] = [],
 ): TypoReader {
   const { positions } = engine;
+  // The words that are left as typed: those between quotation marks, and a term that the site
+  // gives synonyms for, which is a word it knows.
   const quoted = (span: WordSpan) =>
-    parsed.phrases.some(({ start, end }) => span.start >= start && span.end <= end);
+    [...parsed.phrases, ...synonyms].some(
+      ({ start, end }) => span.start >= start && span.end <= end,
+    );
 
   // Whether a word can be read as another: not a short one, a stop word, a number, or one in a
   // script without spaces, where one character is a word.

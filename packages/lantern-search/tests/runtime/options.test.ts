@@ -99,11 +99,11 @@ test('limit and sections cut the lists, not the totals', async () => {
 describe('fields', () => {
   test('a field of the consumer is searched when it is given a weight', async () => {
     const pages = [
-      page('/i18n/', 'Internationalization', 'Several languages.', { keywords: ['l10n'] }),
+      page('/i18n/', 'Internationalization', 'Several languages.', { alias: ['l10n'] }),
       page('/other/', 'Other', 'Nothing.'),
     ];
     expect(await urls('l10n', {}, { documents: pages })).toEqual([]);
-    const fields = [{ name: 'keywords', weight: 3 }];
+    const fields = [{ name: 'alias', weight: 3 }];
     expect(await urls('l10n', {}, { documents: pages, fields })).toEqual(['/i18n/']);
     // The other fields are still searched.
     expect(await urls('languages', {}, { documents: pages, fields })).toEqual(['/i18n/']);
@@ -197,6 +197,20 @@ test('every field of a document comes back', async () => {
   expect(found.page['icon']).toBe('key.svg');
 });
 
+test('synonyms find the pages with another term for a word, and keywords are searched', async () => {
+  const pages = [
+    page('/setup/', 'Setup', 'Get the installer.'),
+    page('/other/', 'Other', 'Nothing.', { keywords: ['windows'] }),
+  ];
+  expect(await urls('install', {}, { documents: pages })).toEqual(['/setup/']);
+  expect(await urls('download', {}, { documents: pages })).toEqual([]);
+  const synonyms = [['download', 'installer'], { word: 'win', also: ['windows'] }];
+  expect(await urls('download', {}, { documents: pages, synonyms })).toEqual(['/setup/']);
+  expect(await urls('win', {}, { documents: pages, synonyms })).toEqual(['/other/']);
+  // A table is plain data.
+  expect(structuredClone(synonyms)).toEqual(synonyms);
+});
+
 test('an option given to createSearch is the default of every query', async () => {
   const search = await open({ limit: 1, match: 'any' });
   expect((await search.query('install windows')).pages).toHaveLength(1);
@@ -226,6 +240,9 @@ test.each<[object, RegExp]>([
   [{ boost: {} }, /unknown option "boost"/],
   [{ filters: {} }, /unknown option "filters"/],
   [{ fields: [{ name: 'title', weight: -1 }] }, /weight of 0 or more/],
+  [{ synonyms: { k8s: ['kubernetes'] } }, /"synonyms" is a list/],
+  [{ synonyms: [['k8s']] }, /a synonym group is a list of two terms or more/],
+  [{ synonyms: [{ word: 'k8s' }] }, /a synonym that works one way is \{ word, also \}/],
 ])('createSearch rejects %o', async (options, message) => {
   await expect(open(options)).rejects.toThrow(message);
 });

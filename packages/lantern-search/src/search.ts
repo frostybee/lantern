@@ -5,6 +5,7 @@ import { createEngine } from './engine';
 import { type QueryOptions, type SearchOptions, resolveOptions } from './options';
 import { fieldValues } from './ranking/groups';
 import { findPages, searchPages } from './ranking/search-pages';
+import { synonymTable } from './ranking/synonyms';
 import { stemmerModule } from './tokenizer/language';
 import { createTokenizer } from './tokenizer/tokenizer';
 import type { Filters, PageGroup, PageInfo, SearchDocument, SiteIndex } from './types';
@@ -12,7 +13,7 @@ import type { Filters, PageGroup, PageInfo, SearchDocument, SiteIndex } from './
 export type { MatchSpan, MatchSpans } from './display/spans';
 export type { TextWindow } from './display/snippet';
 export type { FieldWeight, QueryDefaults, QueryOptions, SearchOptions } from './options';
-export type { Filters, LanguageData, PageInfo, SearchDocument } from './types';
+export type { Filters, LanguageData, PageInfo, SearchDocument, SynonymEntry } from './types';
 
 /** What the `detail` option adds to a page and to a section. */
 export interface Detail {
@@ -115,6 +116,11 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
   const engine = createEngine(tokenizer, documents, settings.weights);
   const index = siteIndex(documents);
   const fields = Object.keys(settings.weights);
+  const { synonyms } = settings;
+  const table = synonyms.length ? synonymTable(synonyms, tokenizer) : null;
+  // The parts of a text that show a query, and with synonyms the other terms for its words.
+  const spans = (text: string | undefined, query: string) =>
+    table ? table.spans(text, query) : matchSpans(text, query, tokenizer);
 
   // The words of a query that some documents have between them in the fields that are searched.
   function matched(docs: PageInfo[], query: string): string[] {
@@ -123,7 +129,7 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
     for (const doc of docs) {
       for (const field of fields) {
         const text = fieldValues(doc, field).join(' ');
-        for (const span of matchSpans(text, query, tokenizer)) mask |= span.mask;
+        for (const span of spans(text, query)) mask |= span.mask;
       }
     }
     return words.filter((_, i) => mask & (1 << Math.min(i, 30)));
@@ -133,7 +139,8 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
     // eslint-disable-next-line @typescript-eslint/require-await
     async query(text, given = {}) {
       const how = settings.forQuery(given);
-      const run = (filters: Filters) => findPages(engine, text, index, tokenizer, filters, how);
+      const rules = { ...how, synonyms };
+      const run = (filters: Filters) => findPages(engine, text, index, tokenizer, filters, rules);
       const { pages: groups, corrected } = run(how.filters);
 
       const counts: SearchResult['counts'] = {};
@@ -164,9 +171,8 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
       });
       return { pages, total: groups.length, counts, ...(corrected && { corrected }) };
     },
-    highlight: (text, query) => matchSpans(text, query, tokenizer),
-    snippet: (text, query, length) =>
-      snippetWindows(matchSpans(text, query, tokenizer), text.length, length),
+    highlight: spans,
+    snippet: (text, query, length) => snippetWindows(spans(text, query), text.length, length),
   };
 }
 

@@ -71,17 +71,18 @@ The `options` attribute takes JSON and changes how words match:
 | `exactAccents` | `true` | For a query typed with accents, rank text with the same accents a little higher. |
 | `fields` | see below | The fields that are searched, and how much each counts. |
 | `filterFields` | `section`, `version` | The fields that `filters` can name. |
+| `synonyms` | none | Terms that mean the same on the site, such as `[["k8s","kubernetes"]]`. See [Keywords and synonyms](/docs/guides/keywords-and-synonyms/). |
 
-A match in the title counts 5 times a match in the text, a tag 2.5 times, and the description 2 times. `fields` changes these numbers, or adds a field of your own:
+A match in the title counts 5 times a match in the text, a tag or a keyword 2.5 times, and the description 2 times. `fields` changes these numbers, or adds a field of your own:
 
 ```html
 <lantern-modal
   src="/search-index.en.json"
-  options='{"typos":false,"fields":[{"name":"keywords","weight":3}]}'
+  options='{"typos":false,"fields":[{"name":"summary","weight":3}]}'
 ></lantern-modal>
 ```
 
-→ A search no longer corrects typos, and also finds words in the `keywords` field of each document.
+→ A search no longer corrects typos, and also finds words in the `summary` field of each document.
 
 This button opens a modal that searches without typo correction (`typos` is `false`):
 

@@ -8,6 +8,9 @@ export interface QuotedPhrase {
   /** Where it is in the query as typed, between its marks. */
   start: number;
   end: number;
+  /** The words may be in other forms, as "regular expressions" for "regular expression". Set for a
+   * synonym of several words, never for a phrase that was typed. */
+  forms?: boolean;
 }
 
 export interface ParsedQuery {

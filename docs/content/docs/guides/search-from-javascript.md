@@ -2,7 +2,7 @@
 title: Search from JavaScript
 description: "Run a search with your own code, read the result, and mark the matched words"
 sidebar:
-  order: 7
+  order: 8
   label: Searching with JavaScript
 ---
 

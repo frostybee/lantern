@@ -6,10 +6,11 @@ sidebar:
   icon: file-text
 ---
 
-These guides follow the order of the work. Most sites need the first and the third.
+These guides follow the order of the work. Most sites need the first and the fourth.
 
 - [Search index](/docs/guides/search-index/) has every field, and a function that makes the documents of a page.
 - [Filters and weights](/docs/guides/filters-and-weights/) limits a search to part of the site, and moves pages up or down.
+- [Keywords and synonyms](/docs/guides/keywords-and-synonyms/) lets readers find a page by words it does not contain.
 - [Add the search modal](/docs/guides/search-modal/) connects it to a button and to your search index.
 - [Build a search page](/docs/guides/search-page/) uses the parts of the modal as separate components.
 - [Theming and styling](/docs/guides/theming/) lists the CSS variables that change its look.

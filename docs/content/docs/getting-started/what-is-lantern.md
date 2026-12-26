@@ -23,6 +23,7 @@ Lantern adds search to a documentation site without a server. The site build wri
 - **Names from code:** `box-shadow` and `var_dump` are found whole, or by one of their words.
 - **Typos:** a word that is not on the site is read as the common word that was most likely meant, so `positon` finds "position". Words of three letters or fewer are not corrected.
 - **Words inside longer words:** when few pages match, `leiste` finds "Seitenleiste".
+- **Words that a page does not have:** a page lists [keywords](/docs/guides/keywords-and-synonyms/), and a table of synonyms for the site makes `k8s` find "Kubernetes".
 
 ## Modal, building blocks and library
 

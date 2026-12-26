@@ -83,6 +83,24 @@ test('the demo without typo correction finds nothing for a mistyped word', async
   await expect(modal.locator('.result').first()).toBeVisible();
 });
 
+test('the demo with a synonym finds the page that the site search does not', async ({ page }) => {
+  await page.goto('docs/guides/keywords-and-synonyms/');
+  await page.getByRole('button', { name: 'Search with a synonym' }).click();
+  const demo = page.locator('lantern-modal[instance="demo-0"]');
+  await demo.locator('input').fill('i18n');
+  await expect(demo.locator('.result-title').first()).toHaveText('Internationalization');
+  await expect(demo.locator('.result-title mark').first()).toHaveText('Internationalization');
+  await page.keyboard.press('Escape');
+
+  // The site's own search has no table, and this is the one page that says "i18n".
+  await page.keyboard.press('Control+k');
+  const modal = page.locator('#sarde-search-modal');
+  await modal.locator('input').fill('i18n');
+  await expect(modal.locator('.result:not(.section):not(.more) .result-title')).toHaveText([
+    'Keywords and synonyms',
+  ]);
+});
+
 test('the search of the site opens and finds a page', async ({ page }) => {
   await page.goto('');
   await page.keyboard.press('Control+k');

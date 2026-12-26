@@ -44,10 +44,18 @@ export function matchSpans(
   tokenizer?: Tokenizer | null,
 ): MatchSpans {
   if (!text || !query) return withAll([], 1);
+  return parsedSpans(text, parseQuery(query), tokenizer);
+}
+
+/** matchSpans for a query that is already read, as a reading with a synonym is. */
+export function parsedSpans(
+  text: string,
+  parsed: ParsedQuery,
+  tokenizer?: Tokenizer | null,
+): MatchSpans {
   const source = text;
-  const parsed = parseQuery(query);
   if (parsed.phrases.length && tokenizer) return quotedSpans(text, parsed, tokenizer);
-  query = parsed.text;
+  const query = parsed.text;
   const found: MatchSpan[] = [];
   function literal(typed: string, mask: number): void {
     const re = new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
@@ -109,7 +117,7 @@ export function matchSpans(
 
 // mergeSpans puts the parts of a text in order and makes one of those that touch, or that only the
 // punctuation of a name separates.
-function mergeSpans(text: string, found: MatchSpan[]): MatchSpan[] {
+export function mergeSpans(text: string, found: MatchSpan[]): MatchSpan[] {
   found.sort(function (a, b) {
     return a.start - b.start || b.end - a.end;
   });
@@ -129,7 +137,7 @@ function mergeSpans(text: string, found: MatchSpan[]): MatchSpan[] {
 
 // quotedSpans gives the parts of a text to highlight for a query with quoted phrases: each phrase as
 // it is written, whatever the case and the accents, and the words outside the quotation marks as
-// matchSpans does. A phrase shows its words, so its mask has their bits. One of stop words has none,
+// matchSpans does. A phrase that allows other forms of its words, a synonym, is shown in them too. A phrase shows its words, so its mask has their bits. One of stop words has none,
 // and gets a bit of its own.
 function quotedSpans(text: string, query: ParsedQuery, tokenizer: Tokenizer): MatchSpans {
   const matches = tokenizer.matcher(query.text);
@@ -146,9 +154,10 @@ function quotedSpans(text: string, query: ParsedQuery, tokenizer: Tokenizer): Ma
 
   const words = tokenizer.spans(text);
   const written = words.map((s) => foldAccents(s.word));
-  for (const { text: phrase, open } of query.phrases) {
+  for (const { text: phrase, open, forms } of query.phrases) {
     const read = tokenizer.read(phrase);
     const wanted = read.words.map(foldAccents);
+    const wantedForms = forms ? read.words.map((word) => tokenizer.forms(word)) : null;
     let mask = bitsOf(tokenizer.terms(phrase));
     if (!mask) mask = 1 << Math.min(32 - Math.clz32(all), 30);
     all |= mask;
@@ -156,7 +165,10 @@ function quotedSpans(text: string, query: ParsedQuery, tokenizer: Tokenizer): Ma
     for (let i = 0; i + last < words.length; i++) {
       const here = wanted.every((word, k) => {
         const other = written[i + k];
-        if (open && k === last ? !other.startsWith(word) : other !== word) return false;
+        if (wantedForms) {
+          const its = tokenizer.forms(words[i + k].word);
+          if (!its.some((form) => wantedForms[k].includes(form))) return false;
+        } else if (open && k === last ? !other.startsWith(word) : other !== word) return false;
         // The words of a name are joined in the text as in the query.
         const between = k ? text.slice(words[i + k - 1].end, words[i + k].start) : '';
         return !read.joins[k] || tokenizer.read(`a${between}a`).joins[1] === read.joins[k];

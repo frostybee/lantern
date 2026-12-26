@@ -14,6 +14,7 @@ A search gives these results:
 - For a query of several words, the pages that have every word, ordered by how close together the words are.
 - For a phrase between quotation marks, only the pages that have those words in that order.
 - For a mistyped word, the pages with the word that was most likely meant (`positon` finds "position").
+- For a word that a page does not have, the pages that list it in their keywords, and the pages with a synonym from the site's table (`k8s` finds "Kubernetes").
 
 ## Install
 
@@ -63,6 +64,7 @@ for (const { page } of pages) console.log(page.title, page.url);
 - [Quick start](https://frostybee.github.io/lantern/docs/getting-started/quick-start/): a working search on a page
 - [Search index](https://frostybee.github.io/lantern/docs/guides/search-index/): the documents your site build writes
 - [Theming](https://frostybee.github.io/lantern/docs/guides/theming/) and [internationalization](https://frostybee.github.io/lantern/docs/guides/internationalization/) of the modal
+- [Keywords and synonyms](https://frostybee.github.io/lantern/docs/guides/keywords-and-synonyms/): find a page by words it does not contain
 - [Ranking](https://frostybee.github.io/lantern/docs/guides/ranking/): how results are ordered
 - [Components](https://frostybee.github.io/lantern/docs/reference/components/) and [search options](https://frostybee.github.io/lantern/docs/reference/search-options/): the reference
 - [Changelog](https://github.com/frostybee/lantern/releases)

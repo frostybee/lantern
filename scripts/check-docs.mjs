@@ -1,5 +1,5 @@
-// Fails when the documentation leaves out something a site can set: a search option, an attribute
-// of the components, a loader option, a CSS variable, a string or a stemmer. The names come from the
+// Fails when the documentation leaves out something a site can set: a search option, a field of a
+// document, an attribute of the components, a loader option, a CSS variable, a string or a stemmer. The names come from the
 // source, and each needs to be in the page that lists its kind. It needs neither a build nor Sarde.
 //
 //   node scripts/check-docs.mjs
@@ -30,6 +30,14 @@ const kinds = [
       'filters',
     ],
     'reference/search-options',
+  ],
+  [
+    'document fields',
+    // Both consumers write the anchor of a heading, and nothing reads it.
+    members(source('types.ts'), 'export interface SearchDocument').filter(
+      (name) => name !== 'anchor',
+    ),
+    'guides/search-index',
   ],
   [
     'result fields',

@@ -2,7 +2,7 @@
 title: Internationalization
 description: "Set the language of a search, translate the text of the components, and handle sites in several languages"
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Two settings depend on the language of your site: how words match, and the text of the search components.

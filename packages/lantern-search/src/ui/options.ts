@@ -2,7 +2,15 @@
 // pages and sections are drawn, and the counts on the chips.
 import type { SearchOptions } from '../search';
 
-const ALLOWED = ['match', 'whole', 'typos', 'exactAccents', 'fields', 'filterFields'] as const;
+const ALLOWED = [
+  'match',
+  'whole',
+  'typos',
+  'exactAccents',
+  'fields',
+  'filterFields',
+  'synonyms',
+] as const;
 
 /** Options of `createSearch` that the components take. See the README for what each one does. */
 export type ComponentOptions = Pick<SearchOptions, (typeof ALLOWED)[number]>;

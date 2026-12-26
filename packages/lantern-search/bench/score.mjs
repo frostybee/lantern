@@ -2,7 +2,7 @@
 // the index takes to build, and how long a query takes. Needs a build (`pnpm build`), and no other
 // repository.
 //
-//   node score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path]
+//   node score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path] [--synonyms=<file>]
 //
 // Without a query list, queries-mdn.json is used, for the MDN site of sarde-benchmark.
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ const [indexPath, queriesPath = fileURLToPath(new URL("queries-mdn.json", import
 if (!indexPath) throw new Error("usage: node score.mjs <search-index.json> [queries.json] [--lang=en] [--base=]");
 const lang = flag("lang", "en");
 
-const site = loadSite(indexPath, queriesPath, flag("base", "") || undefined);
+const site = loadSite(indexPath, queriesPath, flag("base", "") || undefined, flag("synonyms", "") || undefined);
 const tokenizer = lantern.createTokenizer(lang, await loadLanguage(new URL("../dist/stemmers/", import.meta.url), lang));
 const t = performance.now();
 const engine = lantern.createEngine(tokenizer, site.docs);

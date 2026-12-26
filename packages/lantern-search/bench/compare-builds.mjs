@@ -1,7 +1,7 @@
 // Compares two builds of Lantern on a site: the scores of both, and every query whose first page
 // changed. Both use the stemmers of the current build.
 //
-//   node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]
+//   node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose] [--synonyms=<file>]
 //
 // --verbose also lists the queries whose top five changed. Keep a copy of dist/ in .cache/, which
 // git ignores, before changing the ranking.
@@ -11,7 +11,7 @@ const { positional, flag, has } = parseArgs(process.argv.slice(2));
 const [indexPath, queriesPath] = positional;
 if (!indexPath || !queriesPath || !flag("before", "")) throw new Error("usage: node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]");
 
-const site = loadSite(indexPath, queriesPath);
+const site = loadSite(indexPath, queriesPath, undefined, flag("synonyms", "") || undefined);
 const after = new URL("../dist/", import.meta.url);
 const runs = [];
 for (const [name, folder] of [["before", folderUrl(flag("before", ""))], ["after", after]]) {

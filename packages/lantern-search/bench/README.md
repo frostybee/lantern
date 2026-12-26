@@ -21,8 +21,8 @@ Until the index is changed on purpose, the three must report the same full list 
 Run them from `packages/lantern-search/`:
 
 ```sh
-node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path]
-node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose]
+node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/path] [--synonyms=<file>]
+node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose] [--synonyms=<file>]
 node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses] [--absent=<search-index.json>] [--dist=<dist folder>]
 node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<dir>] [--lang=en] [--base=/path] [--verbose]
 ```
@@ -32,6 +32,8 @@ node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<d
 `score.mjs` uses `queries-mdn.json` when no query list is given. `--misses` lists the titles that were not found.
 
 `--base` is put before the expected URLs. Without it, the script takes the shortest page URL in the index. `--stemmers=<dir>` uses the stemmer modules of another folder in place of `dist/stemmers`. `--verbose` lists every query whose first page differs, not only the first 12, and in `compare-builds.mjs` also the queries whose top five changed.
+
+`--synonyms=<file>` searches with the synonyms of a site: a JSON file with the value of the `synonyms` option. A build from before synonyms ignores it, so `compare-builds.mjs` with this flag shows what a table changes.
 
 The scripts print to the terminal and write no files.
 
@@ -82,6 +84,8 @@ Quote the holdout and fresh lists in public, not the tuned ones: Lantern's ranki
 | MDN, 10,001 pages | `site/dist/search-index.en.json` in sarde-benchmark, built with every section (leave out `-sections`) and `-max 10000` | `bench/queries-mdn.json` |
 | MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `bench/queries-mdn.json` (65, with expected pages), a copy of `score/queries.json` in sarde-benchmark |
 | MDN, 1,730 pages | the same | `bench/queries-mdn-fresh.json` (45, with expected pages), written before Lantern or Pagefind was run on them. Do not tune on it |
+| MDN, 1,730 pages | the same | `bench/queries-mdn-synonyms.json` (30, with expected pages), searched with `--synonyms=bench/synonyms-mdn.json` |
+| Sarde docs, 142 pages | the same as above | `bench/queries-sarde-docs-synonyms.json` (20, with expected pages), searched with `--synonyms=bench/synonyms-sarde-docs.json` |
 
 An index depends on the Sarde that built it. Sarde's page descriptions became plain text on 2026-12-23, and on an MDN index built since then `nullish coalescing` has its page second, so the tuned set scores 24/26 where the older index scores 25/26. Say which index a recorded number was measured on.
 
@@ -98,6 +102,30 @@ First pages, out of the queries whose page is on the site, before and after word
 | MDN, 1,730 pages | `queries-mdn.json` | 25/26 | 8/8 |
 | MDN, 1,730 pages | `queries-mdn-phrases.json` | 7/11 | 8/12 |
 | Sarde docs | `queries-sarde-docs.json` | 27/29 | 26/29 |
+
+## Synonyms
+
+The two synonym lists ask for a page with a word that the site uses rarely or not at all, such as `l10n`, `regex` or `hashmap`, and each has a table that a site owner could write. The tables and the expected pages were written from the page titles on 2026-12-25, before any search was run with them. Half of each list is `tuned` and half `holdout`.
+
+First pages and top five, without and with the table (2026-12-25, the build with synonyms):
+
+| Site | Set | Without the table | With the table |
+|---|---|---|---|
+| Sarde docs | tuned (10) | 7, 7 | 10, 10 |
+| Sarde docs | holdout (10) | 4, 8 | 9, 10 |
+| MDN, 1,730 pages | tuned (15) | 7, 11 | 15, 15 |
+| MDN, 1,730 pages | holdout (15) | 8, 11 | 14, 15 |
+
+The lists do not measure the weight of a synonym match: every value of `SYNONYM_WEIGHT` from 0.3 to 1.2 gives these same numbers, because most of the queries use a word the site does not have. The MDN list is written for the 1,730-page site. On the 10,001-page index other pages are right too, such as the page titled "Clickjacking", so its numbers there (13 and 13 first) say little.
+
+A query with a term of the table runs once more for each reading. Median of seven runs, in Node:
+
+| Query | 1,730 pages, without and with | 10,001 pages, without and with |
+|---|---|---|
+| `modulo`, one reading of one word | 0.1 ms, 0.4 ms | 0.2 ms, 0.6 ms |
+| `regex`, two readings, one a phrase | 1.0 ms, 7.9 ms | 1.3 ms, 13 ms |
+| `power operator`, one reading | 4.0 ms, 7.2 ms | 12 ms, 23 ms |
+| `lambda regex flags`, four readings | 4.5 ms, 25 ms | 7.0 ms, 73 ms |
 
 ## What Sarde's runtime was compared with
 

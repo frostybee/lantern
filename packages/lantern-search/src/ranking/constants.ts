@@ -1,8 +1,9 @@
 // The boosts and limits of the ranking. They are tuned together on the benchmark.
 
 // The fields of a document that are searched, and how many times more a match in a field counts than
-// a match in the text.
-export const FIELD_WEIGHTS = { title: 5, content: 1, description: 2, tags: 2.5 };
+// a match in the text. A document has keywords for the words that readers search for and its text
+// lacks, and they count as its tags do.
+export const FIELD_WEIGHTS = { title: 5, content: 1, description: 2, tags: 2.5, keywords: 2.5 };
 
 // A page that holds every query word as a whole word, not as the start of
 // a longer one, scores this many times higher.
@@ -65,6 +66,14 @@ export const COMMONER = 20;
 // at most this many itself.
 export const MIN_PART_LENGTH = 3;
 export const MAX_JOINED_LENGTH = 20;
+
+// A page found by a synonym of a query word scores this much of a page found by the word itself.
+export const SYNONYM_WEIGHT = 0.8;
+
+// The most other terms that a term of a query is searched as, the first of the table, and the most
+// other readings of a query that are searched. Each reading is a search of its own.
+export const MAX_SYNONYMS = 3;
+export const MAX_READINGS = 4;
 
 // The most pages the search inside titles adds.
 export const MAX_INFIX = 50;

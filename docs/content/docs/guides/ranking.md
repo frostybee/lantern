@@ -2,7 +2,7 @@
 title: How results are ranked
 description: "Which pages a search lists, in which order, and how to change it"
 sidebar:
-  order: 8
+  order: 9
   label: Ranking
 ---
 
@@ -22,6 +22,7 @@ A word counts more in some fields than in others:
 |-------|--------|
 | Title | 5 times |
 | Tags | 2.5 times |
+| Keywords | 2.5 times |
 | Description | 2 times |
 | Content | 1 time |
 
@@ -112,6 +113,14 @@ A mistyped word can be on the site too. Lantern reads it as another word in two 
 
 In full search, the modal marks the pages found by a correction with `~`.
 
+## Synonyms
+
+With [synonyms](/docs/guides/keywords-and-synonyms/#add-synonyms-for-the-site), a search also runs with the other terms of the table in the place of its own, and the lists are merged into one.
+
+A page found by a synonym scores 80% of what the same match on the typed word scores. With `['k8s', 'kubernetes']`, the search `k8s` still lists the page titled "Kubernetes" before a page that mentions "k8s" once, because a title counts for much more than that difference.
+
+For a search of several words, a synonym counts as its word: for `k8s cluster`, a page with "kubernetes" and "cluster" has every word.
+
 ## Late additions
 
 When fewer than five pages match, Lantern looks further and adds what it finds at the end of the list:
@@ -125,7 +134,8 @@ When such a search can also be a typo, the commoner of the two words comes first
 ## Change the order
 
 - **One page comes too high or too low:** give it a [weight](/docs/guides/filters-and-weights/#move-a-page-up-or-down).
-- **A page is missing for a word it does not contain:** add the word to its `tags` or `description`.
+- **A page is missing for a word it does not contain:** add the word to its [keywords](/docs/guides/keywords-and-synonyms/#add-keywords-to-a-page).
+- **Readers use another name for a term of the site:** add both to the [synonyms](/docs/guides/keywords-and-synonyms/#add-synonyms-for-the-site).
 - **A field counts too much or too little:** change its weight with the [`fields` option](/docs/reference/search-options/#options-of-createsearch).
 - **Typos are not to be corrected:** set `typos` to `false`.
 

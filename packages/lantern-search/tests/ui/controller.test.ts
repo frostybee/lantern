@@ -252,7 +252,7 @@ describe('the query', () => {
 
 describe('the search options', () => {
   const site = [
-    { id: '/a/', url: '/a/', title: 'Corsets', content: 'Corsets here.', keywords: ['l10n'] },
+    { id: '/a/', url: '/a/', title: 'Corsets', content: 'Corsets here.', alias: ['l10n'] },
     { id: '/b/', url: '/b/', title: 'Sharing', content: 'About CORS.', team: 'web' },
     { id: '/c/', url: '/c/', title: 'Both', content: 'Alpha and beta.', section: 'x' },
     { id: '/d/', url: '/d/', title: 'One', content: 'Only alpha.', section: 'x' },
@@ -275,10 +275,20 @@ describe('the search options', () => {
 
   test('add a field to search, and one to filter on beside the section', async () => {
     expect(await found({}, 'l10n')).toEqual([]);
-    expect(await found({ fields: [{ name: 'keywords', weight: 3 }] }, 'l10n')).toEqual(['/a/']);
+    expect(await found({ fields: [{ name: 'alias', weight: 3 }] }, 'l10n')).toEqual(['/a/']);
     const options = { filterFields: ['team'] };
     expect(await found(options, 'cors', { team: 'web' })).toEqual(['/b/']);
     expect(await found(options, 'alpha', { section: 'x' })).toEqual(['/c/', '/d/']);
+  });
+
+  test('give the synonyms of the site', async () => {
+    expect(await found({}, 'stays')).toEqual([]);
+    expect(await found({ synonyms: [['stays', 'corsets']] }, 'stays')).toEqual(['/a/']);
+    const { controller } = setup(site);
+    controller.configure({ options: { synonyms: [['stays', 'corsets']] } });
+    await search(controller, 'stays');
+    const spans = controller.spans('Corsets here.');
+    expect(spans.map(({ start, end }) => [start, end])).toEqual([[0, 7]]);
   });
 
   test('that change under a query run it again', async () => {

@@ -2,7 +2,7 @@
 title: Build a search page
 description: "Place the search field, filters, results and preview on a page of your own"
 sidebar:
-  order: 4
+  order: 5
   label: Search page
 ---
 

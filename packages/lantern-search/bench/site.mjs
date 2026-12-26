@@ -45,7 +45,8 @@ export function loadDocuments(indexPath) {
 // A site's documents and the queries to run on it. queries.json is a list of strings, or of
 // { query, expect, set } as in sarde-benchmark's score/queries.json. `base` is put before the
 // expected URLs; without it, the shortest page URL of the index is taken, as score.mjs does.
-export function loadSite(indexPath, queriesPath, base) {
+// synonymsPath names the synonyms of the site, a JSON file with the value of the `synonyms` option.
+export function loadSite(indexPath, queriesPath, base, synonymsPath) {
   const { docs, pages, index } = loadDocuments(indexPath);
   const queries = JSON.parse(readFileSync(queriesPath, "utf8")).map((q) => (typeof q === "string" ? { query: q } : q));
   return {
@@ -54,6 +55,7 @@ export function loadSite(indexPath, queriesPath, base) {
     index,
     base: base ?? Object.keys(pages).reduce((a, b) => (a.length <= b.length ? a : b)).replace(/\/$/, ""),
     queries,
+    synonyms: synonymsPath ? JSON.parse(readFileSync(synonymsPath, "utf8")) : undefined,
     title: (url) => (pages[url] ? pages[url].title : url),
   };
 }
@@ -63,9 +65,11 @@ export function loadSite(indexPath, queriesPath, base) {
 // score of each query set that has expected pages, and the query times.
 export async function runQueries(lantern, engine, tokenizer, site) {
   const lists = {}, sets = {}, times = [];
+  // The rules of a search with every option at its default, and the synonyms of the site.
+  const rules = site.synonyms && { match: "auto", whole: false, typos: true, exactAccents: true, synonyms: site.synonyms };
   for (const { query, expect, set = "tuned" } of site.queries) {
     const t = performance.now();
-    const groups = lantern.searchPages(engine, query, site.index, tokenizer, {});
+    const groups = rules ? lantern.searchPages(engine, query, site.index, tokenizer, {}, rules) : lantern.searchPages(engine, query, site.index, tokenizer, {});
     times.push(performance.now() - t);
     lists[query] = groups.map((g) => g.url);
     if (!expect) continue;
