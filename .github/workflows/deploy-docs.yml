@@ -1,0 +1,61 @@
+name: Deploy docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'packages/lantern-search/src/**'
+      - 'scripts/docs.mjs'
+      - '.github/workflows/deploy-docs.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+# GitHub Pages rejects overlapping deployments, so they wait for each other.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # The full history: Sarde takes the date of a page from its last commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+      # Installs the latest release of Sarde. The site it builds here is replaced by the next step,
+      # which puts this repository's build of the library in it.
+      - uses: getsarde/action@292b7f77834babd8f7d020c588254dea2ac32574 # v1
+        with:
+          path: docs
+          upload-pages-artifact: 'false'
+      - run: pnpm docs:build
+      # Opens every page and live demo. A broken one stops the deployment.
+      - run: pnpm -F lantern-search exec playwright install --with-deps chromium
+      - run: pnpm test:docs
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        id: deployment

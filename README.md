@@ -5,6 +5,8 @@
 # Lantern
 Client-side search for documentation sites: word forms in 30+ languages, typo tolerance, phrase-aware ranking, and results grouped by page and section. No server, runs in the browser.
 
+**[Documentation](https://frostybee.github.io/lantern/)**
+
 The library is published on npm as [`lantern-search`](https://www.npmjs.com/package/lantern-search). The [package README](packages/lantern-search/README.md) describes how to use it.
 
 ## Development
@@ -19,7 +21,7 @@ pnpm test
 
 ### Build the documentation
 
-The documentation site is in `docs/`. It is built with [Sarde](https://github.com/getsarde/sarde), which needs to be a version that has Lantern's search modal. Install the `sarde` command, or set the `SARDE_BIN` environment variable to its path:
+The documentation site is in `docs/`. It is built with [Sarde](https://github.com/getsarde/sarde), version 1.10.0 or later. Install the `sarde` command, or set the `SARDE_BIN` environment variable to its path:
 
 ```sh
 pnpm docs:dev     # serve the site, and rebuild it as files change

@@ -25,6 +25,8 @@ Give the modal the language of the documents and the address of its stemmer:
 
 Without `lang`, the modal uses the `lang` attribute of the page. A page built with a bundler loads the stemmer as a module: see [Add the search modal](/docs/guides/search-modal/#load-the-stemmer-with-a-bundler).
 
+The components read right to left on a page that does, one with `dir="rtl"`.
+
 ## Sites in several languages
 
 Write one search index for each language, such as `search-index.en.json` and `search-index.fr.json`. On each page, give the modal the index and the stemmer of the page's language.
