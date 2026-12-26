@@ -2,10 +2,24 @@
   <img src="brand/lantern-logo.svg" alt="Lantern" width="160">
 </p>
 
-# Lantern
-Client-side search for documentation sites: word forms in 30+ languages, typo tolerance, phrase-aware ranking, and results grouped by page and section. No server, runs in the browser.
+<h1 align="center">Lantern</h1>
 
-**[Documentation](https://frostybee.github.io/lantern/)**
+<p align="center">
+  <a href="https://www.npmjs.com/package/lantern-search"><img src="https://img.shields.io/npm/v/lantern-search.svg" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://github.com/frostybee/lantern/actions/workflows/ci.yml"><img src="https://github.com/frostybee/lantern/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+</p>
+
+<p align="center">
+  <a href="https://frostybee.github.io/lantern/"><strong>Documentation</strong></a> ·
+  <a href="https://frostybee.github.io/lantern/docs/getting-started/quick-start/">Quick start</a> ·
+  <a href="https://frostybee.github.io/lantern/docs/reference/components/">Components</a> ·
+  <a href="https://frostybee.github.io/lantern/docs/reference/search-options/">Search options</a> ·
+  <a href="packages/lantern-search/CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/frostybee/lantern/releases">Releases</a>
+</p>
+
+Client-side search for documentation sites: word forms in 30+ languages, typo tolerance, phrase-aware ranking, and results grouped by page and section. No server, runs in the browser.
 
 The library is published on npm as [`lantern-search`](https://www.npmjs.com/package/lantern-search). The [package README](packages/lantern-search/README.md) describes how to use it.
 
