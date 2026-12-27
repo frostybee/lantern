@@ -2,6 +2,7 @@
 // can find, such as a missing name, a wrong role or too little contrast, and not everything.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
+import { pressShortcut } from './keys';
 
 // A colour that is still fading from one state to the next would be measured in between.
 test.use({ reducedMotion: 'reduce' });
@@ -45,7 +46,7 @@ for (const theme of ['light', 'dark']) {
     await check(page, 'nothing found, in a section');
 
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(page.locator('.recent')).toBeVisible();
     await check(page, 'recent searches');
   });

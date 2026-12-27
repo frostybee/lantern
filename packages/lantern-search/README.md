@@ -34,7 +34,7 @@ Put a button and one `<lantern-modal>` on the page, with the address of the [sea
 <lantern-modal src="/search-index.en.json" lang="en"></lantern-modal>
 ```
 
-Then bind the button. The loader is under 1 KB gzipped, and loads the rest when the reader first opens the search:
+Then bind the button. The loader is under 2 KB gzipped, and loads the rest when the reader first opens the search:
 
 ```js
 import { bindSearch } from 'lantern-search/ui/loader';

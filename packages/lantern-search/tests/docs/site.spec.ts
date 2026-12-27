@@ -1,5 +1,6 @@
 // The built documentation site: every page loads, and every live demo searches.
 import { type Page, expect, test } from '@playwright/test';
+import { pressShortcut } from '../ui/keys';
 
 // The pages, from the search index of the site, so that a new page is tested too.
 async function pages(page: Page): Promise<string[]> {
@@ -77,7 +78,7 @@ test('the demo without typo correction finds nothing for a mistyped word', async
   await page.keyboard.press('Escape');
 
   // The site's own search corrects the same word, as the page says.
-  await page.keyboard.press('Control+k');
+  await pressShortcut(page, 'k', '[data-search-trigger]');
   const modal = page.locator('#sarde-search-modal');
   await modal.locator('input').fill('stemmre');
   await expect(modal.locator('.result').first()).toBeVisible();
@@ -93,7 +94,7 @@ test('the demo with a synonym finds the page that the site search does not', asy
   await page.keyboard.press('Escape');
 
   // The site's own search has no table: it lists the pages that say "i18n", and not that one.
-  await page.keyboard.press('Control+k');
+  await pressShortcut(page, 'k', '[data-search-trigger]');
   const modal = page.locator('#sarde-search-modal');
   await modal.locator('input').fill('i18n');
   const titles = modal.locator('.result:not(.section):not(.more) .result-title');
@@ -139,7 +140,7 @@ test('the playground searches with the options it shows', async ({ page }) => {
 
 test('the search of the site opens and finds a page', async ({ page }) => {
   await page.goto('');
-  await page.keyboard.press('Control+k');
+  await pressShortcut(page, 'k', '[data-search-trigger]');
   const modal = page.locator('#sarde-search-modal');
   await modal.locator('input').fill('search index');
   await expect(modal.locator('.result-title').first()).toHaveText('Search index');

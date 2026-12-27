@@ -3,6 +3,7 @@
 //   dir=rtl          the page reads right to left
 //   theme=dark       the page is dark
 //   eager            the components are loaded at once, not on first use
+//   shortcut         the shortcut of the search, as JSON
 //   src, filters, options, query-param, storage-key, strings, lang
 //                    set as attributes on the element with the settings
 //
@@ -26,6 +27,7 @@ for (const settings of document.querySelectorAll('lantern-modal, lantern-config'
 }
 
 const load = () => import('../../../dist/lantern-ui.js');
-window.searchBinding = bindSearch({ load });
+const shortcut = JSON.parse(params.get('shortcut') ?? 'true');
+window.searchBinding = bindSearch({ load, shortcut });
 if (params.has('eager') || document.querySelector('lantern-config')) await load();
 window.componentsReady = true;

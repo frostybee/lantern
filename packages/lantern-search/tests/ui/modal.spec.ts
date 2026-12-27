@@ -1,5 +1,6 @@
 // <lantern-modal> in a browser, on the made-up site of site.ts.
 import { type Page, expect, test } from '@playwright/test';
+import { pressShortcut } from './keys';
 import { WIDGETS, makeSite } from './site';
 
 const trigger = (page: Page) => page.locator('[data-lantern-trigger]');
@@ -54,18 +55,18 @@ test.describe('opening and closing', () => {
     await expect(dialog).toBeHidden();
     await expect(trigger(page)).toBeFocused();
 
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(dialog).toBeVisible();
     await expect(field(page)).toHaveValue('');
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toBeHidden();
 
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(dialog).toBeVisible();
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(dialog).toBeHidden();
 
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(dialog).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
@@ -232,12 +233,87 @@ test.describe('results', () => {
   });
 });
 
+test.describe('the shortcut', () => {
+  const dialog = (page: Page) => page.getByRole('dialog');
+
+  async function bind(page: Page, shortcut: unknown): Promise<void> {
+    await page.goto(`modal.html?shortcut=${encodeURIComponent(JSON.stringify(shortcut))}`);
+    await page.waitForFunction(() => 'componentsReady' in window);
+  }
+
+  test('is the one that the site chooses', async ({ page }) => {
+    await bind(page, 'Mod+J');
+    await expect(trigger(page)).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+J$/);
+    await pressShortcut(page, 'k');
+    await pressShortcut(page, 'Shift+j');
+    await expect(dialog(page)).toBeHidden();
+    await pressShortcut(page, 'j');
+    await expect(dialog(page)).toBeVisible();
+    await pressShortcut(page, 'j');
+    await expect(dialog(page)).toBeHidden();
+  });
+
+  test('can be one of several, and a character when nothing is typed into', async ({ page }) => {
+    await bind(page, ['Mod+K', '/']);
+    await expect(trigger(page)).toHaveAttribute('aria-keyshortcuts', /^(Control|Meta)\+K \/$/);
+    await page.evaluate(() => {
+      document
+        .querySelector('main')!
+        .insertAdjacentHTML(
+          'afterbegin',
+          '<input id="name"><p id="note" contenteditable="true">Note</p>',
+        );
+    });
+
+    await page.locator('#name').focus();
+    await page.keyboard.press('/');
+    await expect(page.locator('#name')).toHaveValue('/');
+    await page.locator('#note').focus();
+    await page.keyboard.press('/');
+    await expect(page.locator('#note')).toContainText('/');
+    await expect(dialog(page)).toBeHidden();
+
+    // Ctrl+K types nothing, so it works from a field too.
+    await page.locator('#name').focus();
+    await pressShortcut(page);
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toBeHidden();
+
+    await page.locator('#other').focus();
+    await page.keyboard.press('/');
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue('');
+    // The field of the modal is in a shadow root.
+    await page.keyboard.press('/');
+    await expect(field(page)).toHaveValue('/');
+    await expect(dialog(page)).toBeVisible();
+  });
+
+  test('can be turned off', async ({ page }) => {
+    await bind(page, false);
+    await expect(trigger(page)).toBeEnabled();
+    await expect(trigger(page)).not.toHaveAttribute('aria-keyshortcuts');
+    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Meta+k');
+    await expect(dialog(page)).toBeHidden();
+    await trigger(page).click();
+    await expect(dialog(page)).toBeVisible();
+  });
+
+  test('is refused when it cannot be read', async ({ page }) => {
+    const error = page.waitForEvent('pageerror');
+    await page.goto('modal.html?shortcut=%22Cmd%2BK%22');
+    expect((await error).message).toContain('"Cmd+K" is not a shortcut');
+  });
+});
+
 test.describe('recent searches', () => {
   test('saves a search, offers it again and clears the list', async ({ page }) => {
     await open(page);
     await search(page, 'install');
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Control+k');
+    await pressShortcut(page);
     await expect(page.locator('.recent-header')).toContainText('Recent');
     await page.getByRole('button', { name: 'install' }).click();
     await expect(field(page)).toHaveValue('install');

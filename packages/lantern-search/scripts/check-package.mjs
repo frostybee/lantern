@@ -32,9 +32,10 @@ assert.deepEqual(
   ['/a/'],
 );
 // The components need a browser, so they are not loaded here: tests/ui/ runs them in one. The
-// loader imports nothing and touches the page only when it is called.
+// loader touches the page only when it is called, and has labels for a site build to write.
 const loader = await import('lantern-search/ui/loader');
 assert.equal(typeof loader.bindSearch, 'function');
+assert.deepEqual(loader.shortcutLabels('Mod+K', true), ['⌘', 'K']);
 const uiPath = fileURLToPath(import.meta.resolve('lantern-search/ui'));
 assert.match(readFileSync(uiPath, 'utf8'), /from "\.\/lantern-search\.js"/);
 console.log(

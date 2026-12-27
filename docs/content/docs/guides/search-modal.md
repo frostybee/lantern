@@ -27,7 +27,7 @@ The button is `disabled` until the script below has run, so that a click is neve
 
 ## Connect them
 
-`bindSearch` enables the button, listens for ::kbd[Ctrl+K] and ::kbd[Cmd+K], and loads the modal when a reader first uses the search:
+`bindSearch` enables the button, listens for ::kbd[Ctrl+K] (::kbd[Cmd+K] on a Mac), and loads the modal when a reader first uses the search:
 
 ```js title="search.js"
 import { bindSearch } from 'lantern-search/ui/loader';
@@ -37,7 +37,7 @@ bindSearch({ load: () => import('lantern-search/ui') });
 
 → The button opens the modal. The first use requests the modal, the library and the search index. Later ones request nothing.
 
-Load this script on every page. It is under 1 KB compressed.
+Load this script on every page. It is under 2 KB compressed.
 
 ## Load the stemmer with a bundler
 
@@ -70,7 +70,53 @@ bindSearch({
 });
 ```
 
-To show the right key next to the button, use the `data-lantern-mac` attribute, which `bindSearch` adds to the button on a Mac:
+## Choose the shortcut
+
+Pass `shortcut` to open the search with other keys:
+
+```js
+bindSearch({ load: () => import('lantern-search/ui'), shortcut: 'Mod+J' });
+```
+
+→ ::kbd[Cmd+J] opens the search on a Mac, and ::kbd[Ctrl+J] on other computers. The same keys close it.
+
+A shortcut is one key, after any of these modifiers:
+
+| Modifier | On a Mac | On other computers |
+|----------|----------|--------------------|
+| `Mod` | Command | Ctrl |
+| `Ctrl` | Control | Ctrl |
+| `Alt` | Option | Alt |
+| `Shift` | Shift | Shift |
+
+The key is a letter, a digit, a punctuation character other than `+`, or `F1` to `F12`. `bindSearch` throws an error for anything else.
+
+For several shortcuts, pass a list:
+
+```js
+bindSearch({ load: () => import('lantern-search/ui'), shortcut: ['Mod+K', '/'] });
+```
+
+→ ::kbd[/] opens the search too, except while the reader types in a field. The same holds for every shortcut without `Mod` or `Ctrl`.
+
+For no shortcut, pass `shortcut: false`.
+
+Browsers keep some shortcuts for themselves, such as ::kbd[Ctrl+T] for a new tab. Try yours in the browsers that your readers use.
+
+## Show the shortcut on the button
+
+`shortcutLabels` gives the names of the keys for the reader's computer:
+
+```js
+import { isMac, shortcutLabels } from 'lantern-search/ui/loader';
+
+const labels = shortcutLabels('Mod+J', isMac());
+document.querySelector('.site-search .keys').textContent = labels.join(' ');
+```
+
+→ The element shows `⌘ J` on a Mac, and `Ctrl J` on other computers.
+
+To do it in CSS instead, use the `data-lantern-mac` attribute, which `bindSearch` adds to the button on a Mac:
 
 ```css
 .site-search .key::after {
@@ -80,8 +126,6 @@ To show the right key next to the button, use the `data-lantern-mac` attribute, 
   content: '⌘ K';
 }
 ```
-
-If the site uses ::kbd[Ctrl+K] for something else, pass `shortcut: false`.
 
 ## Open it from your code
 
@@ -115,4 +159,4 @@ Some sites replace the page content without a full load. Before the old page goe
 
 - **"The search index is not available.":** the browser could not load the file, or an option is wrong. Check the address in `src`, and look in the browser's console.
 - **Nothing is found for another form of a word:** the stemmer is not loaded. Check the `stemmer` attribute or `languageData`.
-- **The button stays disabled:** `bindSearch` did not run, or the button does not match `triggers`.
+- **The button stays disabled:** `bindSearch` did not run, the button does not match `triggers`, or `shortcut` is not a shortcut. The browser's console shows an error for the last one.

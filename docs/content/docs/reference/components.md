@@ -66,7 +66,7 @@ They exist once `lantern-search/ui` is loaded.
 
 | Key | Does |
 |-----|------|
-| ::kbd[Ctrl+K] or ::kbd[Cmd+K] | Opens or closes the modal, with the loader |
+| ::kbd[Ctrl+K], or ::kbd[Cmd+K] on a Mac | Opens or closes the modal, with the loader. The `shortcut` option [changes the keys](/docs/guides/search-modal/#choose-the-shortcut). |
 | ::kbd[↑] ::kbd[↓] | Moves through the results, from the search field |
 | ::kbd[Enter] | Opens the selected result, or shows the rest of a page's sections |
 | ::kbd[Ctrl+Space] | Switches the modal between the list and full search |
@@ -81,7 +81,7 @@ They exist once `lantern-search/ui` is loaded.
 | `load` | function | required | Loads the components, and returns a promise. It is called once. |
 | `triggers` | string | `"[data-lantern-trigger]"` | A selector for the elements that open the modal. |
 | `modal` | string or element | the first `lantern-modal` | The modal, or a selector for it. |
-| `shortcut` | boolean | `true` | Whether ::kbd[Ctrl+K] and ::kbd[Cmd+K] work. |
+| `shortcut` | string, string[] or boolean | `"Mod+K"` | The [keys that open the search](/docs/guides/search-modal/#choose-the-shortcut). `false` is for none, and `true` for the default. |
 
 It returns an object with two methods:
 
@@ -90,4 +90,11 @@ It returns an object with two methods:
 | `open()` | Loads the components if needed, and opens the modal. Returns a promise. |
 | `destroy()` | Removes the listeners. |
 
-It enables a disabled `<button>` that matches `triggers`. On a Mac, it adds the `data-lantern-mac` attribute to each match.
+It enables a disabled `<button>` that matches `triggers`, and names the shortcut in the `aria-keyshortcuts` attribute of each match. On a Mac, it adds the `data-lantern-mac` attribute too. It throws an error when `shortcut` is not a shortcut.
+
+The loader has two more functions, to [show the shortcut](/docs/guides/search-modal/#show-the-shortcut-on-the-button):
+
+| Function | Description |
+|----------|-------------|
+| `isMac()` | Whether the reader's computer has a Command key. Needs a browser. |
+| `shortcutLabels(shortcut, mac)` | The names of the keys, such as `['⌘', 'K']` or `['Ctrl', 'K']`. Works in a site build too. |
