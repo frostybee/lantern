@@ -58,19 +58,21 @@ Measured on 2026-12-25 with 300 titles, 300 words for each of two seeds, and the
 node bench/compare-pagefind.mjs <built site folder> [queries.json ...] [--dist=<dist folder>] [--verbose] [--save=<results.json>]
 ```
 
-Measured on 2026-12-25 on the 1,730-page MDN site with Pagefind 1.6.0, both with their defaults. Lantern is `0.4.0` (commit `f80d16e`):
+Measured on 2026-12-27 on the 1,730-page MDN site as Sarde v1.11.0 builds it, with Pagefind 1.6.0, both with their defaults. Lantern is `0.5.0` (commit `14dba84`):
 
 | Measure | Lantern | Pagefind |
 |---|---|---|
-| `queries-mdn.json`, tuned: first, top five | 25/26, 26/26 | 13/26, 22/26 |
+| `queries-mdn.json`, tuned: first, top five | 24/26, 26/26 | 13/26, 22/26 |
 | `queries-mdn.json`, holdout | 8/8, 8/8 | 3/8, 6/8 |
 | `queries-mdn-phrases.json`, tuned | 7/11, 11/11 | 7/11, 11/11 |
-| `queries-mdn-phrases.json`, holdout | 8/12, 11/12 | 9/12, 12/12 |
-| `queries-mdn-fresh.json` | 27/45, 38/45 | 19/45, 33/45 |
+| `queries-mdn-phrases.json`, holdout | 8/12, 11/12 | 8/12, 12/12 |
+| `queries-mdn-fresh.json` | 27/45, 38/45 | 20/45, 33/45 |
 | Titles with a typo, `keys` and `random` | 98.7%, 98.7% | 22.0%, 24.3% |
 | The same titles typed right | 100% | 97.7% |
-| First search at 10 Mbit/s and 40 ms: time, download | 2.5 s, 1,943 KB | 0.5 s, 159 KB |
-| Second search: time, download | 0.01 s, nothing | 0.16 s, 54 KB |
+| First search at 10 Mbit/s and 40 ms: time, download | 2.5 s, 1,931 KB | 0.5 s, 159 KB |
+| Second search: time, download | 0.01 s, nothing | 0.15 s, 55 KB |
+
+With `0.4.0` on the site as Sarde built it on 2026-12-22, Lantern had 25/26 on the tuned list, and Pagefind 9/12 on the phrase holdout and 19/45 on the fresh list. The pages changed, not the libraries: Sarde writes page descriptions as plain text since 2026-12-23.
 
 Quote the holdout and fresh lists in public, not the tuned ones: Lantern's ranking was tuned on those. Sarde's search guide shows these numbers for the build that Sarde vendors, so measure again with `--dist` when that build changes.
 
