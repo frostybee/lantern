@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { makeSite } from './site';
+import { makeLargeSite, makeSite } from './site';
 
 export default defineConfig({
   root: fileURLToPath(new URL('../../', import.meta.url)),
@@ -19,7 +19,15 @@ export default defineConfig({
           response.setHeader('Content-Type', 'application/json');
           response.end(JSON.stringify(makeSite()));
         });
-        // The search index of a real site, for the demo page: the one file that the
+        // A site of 15,000 documents, for the test of what building its index does to the page.
+        // Made on the first request and kept.
+        let large: string | undefined;
+        server.middlewares.use('/fixtures/large.json', (_request, response) => {
+          large ??= JSON.stringify(makeLargeSite());
+          response.setHeader('Content-Type', 'application/json');
+          response.end(large);
+        });
+        // The search index of a real site, for the demo page and for that test: the one file that the
         // LANTERN_DEMO_INDEX environment variable names.
         server.middlewares.use('/fixtures/own.json', (_request, response) => {
           const file = process.env['LANTERN_DEMO_INDEX'];

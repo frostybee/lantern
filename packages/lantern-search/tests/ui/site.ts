@@ -110,3 +110,56 @@ export function makeSite(): SearchDocument[] {
   }
   return documents;
 }
+
+/** A search for this word finds pages of the large site. The MDN site has it too. */
+export const LARGE_QUERY = 'flexbox';
+
+// The same numbers on every run, from 0 up to 1 (mulberry32).
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A made-up site that is large enough for its index to take a browser about a second to build:
+ * each page has nine headings, and each document a text of made-up words. The text is the same on
+ * every run. */
+export function makeLargeSite(pages = 1500): SearchDocument[] {
+  const random = seeded(7);
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+  const syllables =
+    'ba be bi bo da de di do fa fe ga go ka ke ki la le li lo ma me mi mo na ne no pa pe pi ra re ri ro sa se si ta te ti to va ve vi za zo'.split(
+      ' ',
+    );
+  const vocabulary = Array.from({ length: 6000 }, () =>
+    Array.from({ length: 2 + Math.floor(random() * 3) }, () => pick(syllables)).join(''),
+  );
+  // A few words are common and most are rare, as in a real text.
+  const word = () => vocabulary[Math.floor(random() ** 3 * vocabulary.length)];
+  const text = (words: number) => Array.from({ length: words }, word).join(' ');
+  const title = () => {
+    const words = text(2 + Math.floor(random() * 3));
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
+
+  const documents: SearchDocument[] = [];
+  for (let i = 1; i <= pages; i++) {
+    const url = `/large/page-${i}/`;
+    // One page in fifty is about the word that the tests search for.
+    const about = i % 50 === 0 ? `${LARGE_QUERY} ` : '';
+    documents.push(
+      page(
+        url,
+        i % 50 === 0 ? `Flexbox ${i}` : title(),
+        about + text(80),
+        pick(['guides', 'reference', 'blog']),
+      ),
+    );
+    for (let h = 1; h <= 9; h++) documents.push(heading(url, `part-${h}`, title(), text(80)));
+  }
+  return documents;
+}

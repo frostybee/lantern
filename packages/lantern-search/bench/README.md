@@ -2,9 +2,9 @@
 
 The scripts here measure a build of the library on the search index of a real site. They need a build (`pnpm build`) and a `search-index.<lang>.json` file from a built Sarde site, and no other repository.
 
-`score.mjs` scores Lantern on a query list with expected pages, and reports index build and query time.
+`score.mjs` scores Lantern on a query list with expected pages, and reports index build and query time. It builds the index twice: in one go, and in slices, as `createSearch` builds it for a site. The second build runs on code that the first has warmed up, so compare each number with the same one of another run.
 
-`compare-builds.mjs` compares two builds of Lantern: their scores, speed, and every query whose first page changed. Copy `dist/` to a folder in `.cache/` before a change, and give it as `--before`.
+`compare-builds.mjs` compares two builds of Lantern: their scores, speed, and every query whose first page changed. A build that can index in slices is run that way, and its line says so. Copy `dist/` to a folder in `.cache/` before a change, and give it as `--before`.
 
 `typos.mjs` makes mistyped queries from a site's own titles and words, the same ones on every run, and reports how often they find what was meant. Its `words` set is judged by the first page, and a common word can be right by chance, so compare two versions and not the number alone.
 

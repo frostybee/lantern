@@ -1,5 +1,6 @@
 // Compares two builds of Lantern on a site: the scores of both, and every query whose first page
-// changed. Both use the stemmers of the current build.
+// changed. Both use the stemmers of the current build. A build that can index in slices, as
+// createSearch does, is measured that way.
 //
 //   node compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose] [--synonyms=<file>]
 //
@@ -18,13 +19,13 @@ for (const [name, folder] of [["before", folderUrl(flag("before", ""))], ["after
   const lantern = await import(new URL("lantern-search.js", folder));
   const tokenizer = lantern.createTokenizer("en", await loadLanguage(new URL("stemmers/", after), "en"));
   const t = performance.now();
-  const engine = lantern.createEngine(tokenizer, site.docs);
+  const engine = await (lantern.createEngineInSlices ?? lantern.createEngine)(tokenizer, site.docs);
   const buildMs = performance.now() - t;
   // Once to warm up, so that the build measured first is not the slower one for it.
   await runQueries(lantern, engine, tokenizer, site);
   const run = await runQueries(lantern, engine, tokenizer, site);
   runs.push(run);
-  console.log(`${name}: index build ${buildMs.toFixed(0)} ms; query time median ${run.median.toFixed(1)} ms, slowest ${run.slowest.toFixed(0)} ms, all queries ${run.total.toFixed(0)} ms`);
+  console.log(`${name}: index build ${buildMs.toFixed(0)} ms${lantern.createEngineInSlices ? " in slices" : ""}; query time median ${run.median.toFixed(1)} ms, slowest ${run.slowest.toFixed(0)} ms, all queries ${run.total.toFixed(0)} ms`);
   for (const line of scoreLines(run)) console.log(line);
 }
 

@@ -30,6 +30,8 @@ for (const { page, sections } of pages) {
 
 Create the search once and keep it. Creating it takes most of the time, and each query after that is fast.
 
+On a large site, `createSearch` builds the index in slices of about 16 milliseconds. Between two slices the browser handles what the reader typed and draws the page, so the page does not freeze before the promise resolves.
+
 ## Read the result
 
 Each entry of `pages` stands for one page of the site:

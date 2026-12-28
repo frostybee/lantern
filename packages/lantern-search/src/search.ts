@@ -7,7 +7,7 @@ import {
   wholeWords,
 } from './display/snippet';
 import { type MatchSpans, matchSpans } from './display/spans';
-import { createEngine } from './engine';
+import { createEngine, createEngineInSlices } from './engine';
 import { type QueryOptions, type SearchOptions, resolveOptions } from './options';
 import { fieldValues } from './ranking/groups';
 import { findPages, searchPages } from './ranking/search-pages';
@@ -118,15 +118,21 @@ function countValues(groups: PageGroup[], field: string): Record<string, number>
   );
 }
 
-// Asynchronous, though nothing here waits yet, so that the index can move to a Web Worker (Phase 7)
-// without a change for the consumer.
-// eslint-disable-next-line @typescript-eslint/require-await
+// The index is built in slices of time, so that a reader can type and scroll while a large site is
+// indexed. A small site is done within the first slice.
 export async function createSearch(options: SearchOptions): Promise<Search> {
+  const start = performance.now();
   const settings = resolveOptions(options);
   const { language, stemmer, stopwords } = options;
   const documents = inheritFilterFields(options.documents, settings.filterFields);
   const tokenizer = createTokenizer(language, { stemmer, stopwords });
-  const engine = createEngine(tokenizer, documents, settings.weights);
+  const engine = await createEngineInSlices(
+    tokenizer,
+    documents,
+    settings.weights,
+    undefined,
+    start,
+  );
   const index = siteIndex(documents);
   const fields = Object.keys(settings.weights);
   const { synonyms } = settings;
@@ -193,6 +199,7 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
 export {
   bestWindow,
   createEngine,
+  createEngineInSlices,
   createTokenizer,
   matchSpans,
   searchPages,

@@ -1,5 +1,6 @@
 // The search behind the components, without a browser: what it loads, and what it holds for the
 // views after each thing a reader does.
+import { type SearchDocument, createSearch } from '../../src/search';
 import { type Dependencies, SearchController } from '../../src/ui/controller';
 import type { RecentsStorage } from '../../src/ui/recents';
 import { WIDGETS, makeSite } from './site';
@@ -161,6 +162,93 @@ describe('a search index that is still growing', () => {
     controller.use();
     await vi.advanceTimersByTimeAsync(0);
     expect(fetched).toHaveLength(2);
+  });
+});
+
+// The index of a large site is built in slices of time, and the page has turns meanwhile. Here a
+// build waits until the test lets it end.
+describe('an index that takes a while to build', () => {
+  function heldBuilds() {
+    const builds: { documents: SearchDocument[]; finish(): void }[] = [];
+    const held: Dependencies['createSearch'] = (options) =>
+      new Promise((resolve, reject) => {
+        const finish = () => void createSearch(options).then(resolve, reject);
+        builds.push({ documents: options.documents, finish });
+      });
+    return { builds, createSearch: held };
+  }
+
+  test('text typed meanwhile is searched when the index is built', async () => {
+    const { builds, createSearch } = heldBuilds();
+    const { controller } = setup(makeSite(), { createSearch });
+    controller.use();
+    controller.setTerm('widget', true);
+    await vi.waitFor(() => expect(builds).toHaveLength(1));
+    expect(controller.phase).toBe('searching');
+    builds[0].finish();
+    await vi.waitFor(() => expect(controller.phase).toBe('results'));
+    expect(controller.pages).toHaveLength(WIDGETS);
+  });
+
+  test('a source that changes meanwhile is the one that is searched', async () => {
+    const { builds, createSearch } = heldBuilds();
+    const other = makeSite().slice(0, 6);
+    const fetch: Dependencies['fetch'] = (url) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(url === '/other.json' ? other : makeSite()),
+      });
+    const { controller } = setup(undefined, { createSearch, fetch });
+    controller.use();
+    await vi.waitFor(() => expect(builds).toHaveLength(1));
+    controller.configure({ src: '/other.json' });
+    await vi.waitFor(() => expect(builds).toHaveLength(2));
+    expect(builds[1].documents).toHaveLength(6);
+
+    // The index of the first source is ready last, and must not replace the other.
+    builds[1].finish();
+    await controller.load();
+    builds[0].finish();
+    await new Promise((done) => setTimeout(done, 20));
+    await search(controller, 'widget');
+    expect(controller.phase).toBe('empty');
+    await search(controller, 'install');
+    expect(controller.pages[0]?.page.title).toBe('Install');
+  });
+
+  test('a list that is still growing is asked for again only after the build', async () => {
+    vi.useFakeTimers();
+    try {
+      const { builds, createSearch } = heldBuilds();
+      let revision = 0;
+      const { controller, fetched } = setup(
+        () => ({ documents: makeSite(), building: true, revision: ++revision }),
+        { createSearch },
+      );
+      const release = controller.use();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(builds).toHaveLength(1);
+      // Not while the index is built, however long that takes.
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fetched).toHaveLength(1);
+
+      builds[0].finish();
+      await vi.advanceTimersByTimeAsync(499);
+      expect(fetched).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(fetched).toHaveLength(2);
+      expect(builds).toHaveLength(2);
+
+      // Search that is opened again during a build waits for that build.
+      release();
+      controller.use();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(fetched).toHaveLength(2);
+      expect(builds).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

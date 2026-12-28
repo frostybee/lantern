@@ -79,6 +79,8 @@ export type Listener = (change: Change, from?: number) => void;
 export interface Dependencies {
   fetch: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
   importModule: (url: string) => Promise<unknown>;
+  /** Indexes the documents. The library's own, unless a test holds a build open with another. */
+  createSearch: typeof createSearch;
   storage?: RecentsStorage;
 }
 
@@ -92,6 +94,7 @@ const browser: Dependencies = {
   fetch: (url) => globalThis.fetch(url),
   // The address is known only when the page runs, so a bundler must leave this import as it is.
   importModule: (url) => import(/* @vite-ignore */ /* webpackIgnore: true */ url),
+  createSearch,
 };
 
 export class SearchController {
@@ -128,6 +131,8 @@ export class SearchController {
   private readonly listeners = new Set<Listener>();
   private search: Search | null = null;
   private ready: Promise<Search> | null = null;
+  /** The fetch and the build that are under way. */
+  private refreshing: Promise<void> | null = null;
   private language: Promise<LanguageData> | null = null;
   private revision: number | string | undefined;
   /** The search index answers with a revision, so it is asked again each time search is opened. */
@@ -216,6 +221,7 @@ export class SearchController {
     clearTimeout(this.pollTimer);
     this.search = null;
     this.ready = null;
+    this.refreshing = null;
     this.revision = undefined;
     this.live = false;
     this.spanCache.clear();
@@ -246,8 +252,20 @@ export class SearchController {
     return readDocumentList(payload);
   }
 
-  // Fetches the documents and indexes them, unless they are the ones already indexed.
-  private async refresh(): Promise<void> {
+  // Fetches the documents and indexes them, unless they are the ones already indexed. One at a
+  // time: the index of a large site is built in slices, and the page has turns meanwhile, in which
+  // search can be opened again. Whoever asks then waits for the build that is under way.
+  private refresh(): Promise<void> {
+    if (!this.refreshing) {
+      const running = this.fetchAndIndex().finally(() => {
+        if (this.refreshing === running) this.refreshing = null;
+      });
+      this.refreshing = running;
+    }
+    return this.refreshing;
+  }
+
+  private async fetchAndIndex(): Promise<void> {
     const source = this.settings;
     try {
       const [language, list] = await Promise.all([this.loadLanguage(), this.fetchList()]);
@@ -261,18 +279,16 @@ export class SearchController {
       this.unavailable = false;
       this.building = list.building;
       this.pageCount = list.documents.filter((doc) => doc.kind !== 'heading').length;
-      if (list.building && this.active) {
-        clearTimeout(this.pollTimer);
-        this.pollTimer = setTimeout(() => void this.refresh().catch(() => undefined), POLL_MS);
-      }
       if (this.search && list.revision === this.revision) {
+        this.pollWhileBuilding();
         this.emit('status');
         return;
       }
 
       const { stemmer, stopwords } = language;
+      let search: Search;
       try {
-        this.search = await createSearch({
+        search = await this.deps.createSearch({
           ...searchOptions(source.options),
           language: source.lang,
           stemmer,
@@ -284,10 +300,17 @@ export class SearchController {
         console.error(error);
         throw error;
       }
-      this.ready = Promise.resolve(this.search);
+      // The source can also change while the index is built.
+      if (!this.sameSource(source)) {
+        await this.load();
+        return;
+      }
+      this.search = search;
+      this.ready = Promise.resolve(search);
       const indexedBefore = this.revision !== undefined;
       this.revision = list.revision;
       this.spanCache.clear();
+      this.pollWhileBuilding();
 
       const sections = new Set<string>();
       for (const doc of list.documents) if (doc.section) sections.add(doc.section);
@@ -305,6 +328,14 @@ export class SearchController {
       this.emit('status');
       throw error;
     }
+  }
+
+  // Asks for a list that is still growing again in a while. Called when its index is built, so
+  // that the wait counts from there.
+  private pollWhileBuilding(): void {
+    clearTimeout(this.pollTimer);
+    if (!this.building || !this.active) return;
+    this.pollTimer = setTimeout(() => void this.refresh().catch(() => undefined), POLL_MS);
   }
 
   private sameSource(other: Settings): boolean {
