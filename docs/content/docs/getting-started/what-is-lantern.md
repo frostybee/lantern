@@ -13,6 +13,8 @@ Lantern adds search to a documentation site without a server. The site build wri
 
 → The search modal opens on the pages of this site.
 
+To try Lantern on a larger site, search the [demo](https://getsarde.github.io/sarde-benchmark/), which has about 1,730 pages of MDN Web Docs. Its [comparison page](https://getsarde.github.io/sarde-benchmark/compare/) runs one search in Lantern and in Pagefind, another search library for static sites, and shows the results side by side.
+
 ## What a search finds
 
 - **Pages, each listed once:** a page is followed by its matching sections, and each section links to its heading.

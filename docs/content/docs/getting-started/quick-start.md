@@ -64,14 +64,14 @@ Save this page next to the search index:
 
     <lantern-modal
       src="search-index.en.json"
-      stemmer="https://cdn.jsdelivr.net/npm/lantern-search@0.5.0/dist/stemmers/en.js"
+      stemmer="https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/stemmers/en.js"
     ></lantern-modal>
 
     <script type="module">
-      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lantern-search@0.5.0/dist/lantern-ui-loader.min.js';
+      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui-loader.min.js';
 
       bindSearch({
-        load: () => import('https://cdn.jsdelivr.net/npm/lantern-search@0.5.0/dist/lantern-ui.min.js'),
+        load: () => import('https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui.min.js'),
       });
     </script>
   </body>

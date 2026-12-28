@@ -68,7 +68,7 @@ Measured on 2026-12-25 with 300 titles, 300 words for each of two seeds, and the
 node bench/compare-pagefind.mjs <built site folder> [queries.json ...] [--dist=<dist folder>] [--verbose] [--save=<results.json>]
 ```
 
-Measured on 2026-12-27 on the 1,730-page MDN site as Sarde v1.11.0 builds it, with Pagefind 1.6.0, both with their defaults. Lantern is `0.5.0` (commit `14dba84`):
+Measured on 2026-12-28 on the 1,730-page MDN site as Sarde v1.11.0 builds it, with Pagefind 1.6.0, both with their defaults. Lantern is `0.6.0` (commit `17bb9fc`):
 
 | Measure | Lantern | Pagefind |
 |---|---|---|
@@ -80,7 +80,9 @@ Measured on 2026-12-27 on the 1,730-page MDN site as Sarde v1.11.0 builds it, wi
 | Titles with a typo, `keys` and `random` | 98.7%, 98.7% | 22.0%, 24.3% |
 | The same titles typed right | 100% | 97.7% |
 | First search at 10 Mbit/s and 40 ms: time, download | 2.5 s, 1,931 KB | 0.5 s, 159 KB |
-| Second search: time, download | 0.01 s, nothing | 0.15 s, 55 KB |
+| Second search: time, download | 0.01 s, nothing | 0.17 s, 55 KB |
+
+`0.5.0` had the same counts, percentages and first search on 2026-12-27.
 
 With `0.4.0` on the site as Sarde built it on 2026-12-22, Lantern had 25/26 on the tuned list, and Pagefind 9/12 on the phrase holdout and 19/45 on the fresh list. The pages changed, not the libraries: Sarde writes page descriptions as plain text since 2026-12-23.
 

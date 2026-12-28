@@ -69,6 +69,8 @@ for (const { page } of pages) console.log(page.title, page.url);
 - [Ranking](https://frostybee.github.io/lantern/docs/guides/ranking/): how results are ordered
 - [Components](https://frostybee.github.io/lantern/docs/reference/components/) and [search options](https://frostybee.github.io/lantern/docs/reference/search-options/): the reference
 - [Playground](https://frostybee.github.io/lantern/docs/playground/): change the options and see the score of each result
+- [Demo](https://getsarde.github.io/sarde-benchmark/): Lantern on about 1,730 pages of MDN Web Docs
+- [Comparison with Pagefind](https://getsarde.github.io/sarde-benchmark/compare/): one search in both libraries, side by side
 - [Changelog](https://github.com/frostybee/lantern/releases)
 
 ## Licence and credits
