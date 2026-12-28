@@ -133,7 +133,7 @@ test.describe('results', () => {
     // Again, with the keyboard: the first revealed section takes the row's place and selection.
     await search(page, 'install plugin');
     await search(page, 'install');
-    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
     await expect(more).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(page.locator('.result.section')).toHaveCount(5);
@@ -175,14 +175,62 @@ test.describe('results', () => {
     await expect(options(page)).toHaveCount(WIDGETS);
   });
 
+  for (const mode of ['normal', 'full']) {
+    test(`stays where it was scrolled to when pages are added, in ${mode} mode`, async ({
+      page,
+    }) => {
+      await open(page);
+      await search(page, 'widget');
+      if (mode === 'full') await page.keyboard.press('Control+Space');
+      await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+      const list = page.locator('.results');
+      const before = await list.evaluate((el) => {
+        el.scrollTo(0, el.scrollHeight);
+        return el.scrollTop;
+      });
+      await expect(options(page)).toHaveCount(40);
+      expect(await list.evaluate((el) => el.scrollTop)).toBeCloseTo(before, 0);
+    });
+  }
+
+  test('leaves the count to the chips and to screen readers', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    const count = page.getByRole('status').filter({ hasText: "2 results for 'install'" });
+    await expect(count).toHaveCount(1);
+    await expect(count.locator('.visually-hidden')).toHaveCount(1);
+    expect((await count.boundingBox())!.height).toBe(0);
+  });
+
+  test('opens the first result with Enter, right after typing', async ({ page }) => {
+    await open(page);
+    await search(page, 'deploy');
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/guides/deploy/');
+  });
+
+  test('leaves the keys to an input method while a word is composed', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    const press = (init: { key: string; isComposing?: boolean; keyCode?: number }) =>
+      field(page).evaluate((input, given) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...given }));
+      }, init);
+    await press({ key: 'ArrowDown', isComposing: true });
+    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    await press({ key: 'Enter', isComposing: true });
+    await press({ key: 'Enter', keyCode: 229 });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await press({ key: 'ArrowDown' });
+    await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  });
+
   test('selects with the arrow keys, names the row to the field, and opens it with Enter', async ({
     page,
   }) => {
     await open(page);
     await search(page, 'deploy');
     await expect(field(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(field(page)).not.toHaveAttribute('aria-activedescendant');
-    await page.keyboard.press('ArrowDown');
     const first = options(page).first();
     await expect(first).toHaveAttribute('aria-selected', 'true');
     await expect(field(page)).toHaveAttribute(
@@ -190,11 +238,21 @@ test.describe('results', () => {
       (await first.getAttribute('id'))!,
     );
     await expect(field(page)).toBeFocused();
+    await search(page, 'install');
+    const second = options(page).nth(1);
+    await page.keyboard.press('ArrowDown');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveAttribute('aria-selected', 'false');
+    await expect(field(page)).toHaveAttribute(
+      'aria-activedescendant',
+      (await second.getAttribute('id'))!,
+    );
+    await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
     await expect(first).toHaveAttribute('aria-selected', 'true');
 
     await page.keyboard.press('Enter');
-    await page.waitForURL('**/guides/deploy/');
+    await page.waitForURL('**/guides/install/');
   });
 
   test('closes when a result is followed, also to a place on the open page', async ({ page }) => {
@@ -342,14 +400,92 @@ test.describe('full search', () => {
     await expect(page.locator('.panel')).toHaveClass(/full/);
     await expect(options(page)).toHaveCount(2);
     await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
-    await expect(options(page).first().locator('.badge')).toHaveText('7');
+    const first = options(page).first();
+    await expect(first.locator('.badge')).toHaveText('7');
+    await expect(first.locator('.badge')).toHaveAttribute('title', '7 matches in this page');
+    await expect(first.locator('.compact-breadcrumb')).toHaveText('Guides');
+    await expect(first).not.toContainText('/guides/');
+    // One match is what a result has at least, so it is not counted.
+    await expect(options(page).nth(1).locator('.badge')).toHaveCount(0);
 
-    const preview = page.locator('.preview');
+    const preview = page.getByRole('region', { name: 'Preview' });
     await expect(preview.locator('.preview-title')).toHaveText('Install');
+    await expect(preview.getByRole('link', { name: 'Open page' })).toHaveText('Open page');
     await expect(preview.locator('.preview-match-count')).toHaveText('7 matches in this page');
     await expect(preview.locator('.preview-tag')).toHaveText(['setup', 'install']);
-    await expect(preview.locator('.preview-heading')).toHaveCount(5);
+    const sections = preview.getByRole('group', { name: 'Matching sections' });
+    await expect(sections.locator('.preview-card .preview-heading')).toHaveCount(5);
+    // One card more, for the text of the page itself.
+    await expect(preview.locator('.preview-card')).toHaveCount(6);
     await expect(preview.locator('.preview-snippet mark').first()).toBeVisible();
+  });
+
+  test('opens the page or a section from the card of its matches', async ({ page }) => {
+    for (const [card, address] of [
+      [0, '/guides/install/'],
+      [1, /\/guides\/install\/#\w+$/],
+    ] as const) {
+      await open(page);
+      await search(page, 'install');
+      await page.keyboard.press('Control+Space');
+      await page.locator('.preview-card').nth(card).click();
+      await page.waitForURL(typeof address === 'string' ? `**${address}` : address);
+    }
+  });
+
+  test('leaves a click that asks for a new tab to the browser', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    await page.keyboard.press('Control+Space');
+    const card = page.locator('.preview-card').first();
+    await expect(card).toBeVisible();
+    // Whether the click was cancelled is read, and then the tab is kept from opening.
+    const cancelled = await card.evaluate((link) => {
+      let result: boolean | undefined;
+      window.addEventListener(
+        'click',
+        (event) => {
+          result = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      link.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ctrlKey: true }),
+      );
+      return result;
+    });
+    expect(cancelled).toBe(false);
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('shows the preview of another page from its beginning', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 420 });
+    await page.route('**/fixtures/site.json', (route) =>
+      route.fulfill({
+        json: [1, 2].flatMap((n) => [
+          { id: `${n}`, url: `/${n}/`, title: `Panel ${n}`, content: 'A panel.', kind: 'page' },
+          ...['a', 'b', 'c', 'd', 'e', 'f'].map((anchor) => ({
+            id: `${n}${anchor}`,
+            url: `/${n}/#${anchor}`,
+            title: `Part ${anchor}`,
+            content: 'More about the panel.',
+            kind: 'heading',
+            anchor,
+          })),
+        ]),
+      }),
+    );
+    await open(page);
+    await search(page, 'panel');
+    await page.keyboard.press('Control+Space');
+    const preview = page.locator('.preview');
+    const top = () => preview.evaluate((element) => element.scrollTop);
+    await preview.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    expect(await top()).toBeGreaterThan(50);
+    await page.keyboard.press('ArrowDown');
+    await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+    expect(await top()).toBe(0);
   });
 
   test('follows the selection, by keyboard and by pointer, and opens from the preview', async ({
@@ -518,7 +654,7 @@ test.describe('the page around it', () => {
     expect(filter).toBe('blur(4px)');
     expect(await background()).toBe('rgb(1, 2, 3)');
     await search(page, 'install');
-    const mark = page.locator('mark').first();
+    const mark = page.locator('.result-excerpt mark').first();
     expect(await mark.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
       'rgb(4, 5, 6)',
     );

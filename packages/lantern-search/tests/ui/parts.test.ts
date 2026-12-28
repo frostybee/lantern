@@ -139,24 +139,45 @@ describe('quotes', async () => {
 
   test('a row quotes the places of a text, or its beginning', () => {
     const spans = search.highlight(far, 'install plugin');
-    const quote = excerpt(spans, far.length, 120);
+    const quote = excerpt(spans, far, 120);
     expect(quote.parts).toHaveLength(2);
     expect([quote.before, quote.after]).toEqual([false, false]);
     expect(showsQuery(spans)).toBe(true);
 
     const none = search.highlight(far, 'zebra');
     expect(showsQuery(none)).toBe(false);
-    expect(excerpt(none, far.length, 120)).toEqual({
-      parts: [{ start: 0, end: 120 }],
+    expect(excerpt(none, far, 120)).toEqual({
+      // Without the space that the 120 characters end with.
+      parts: [{ start: 0, end: 119 }],
       before: false,
       after: true,
     });
-    expect(excerpt(none, 0)).toEqual({ parts: [], before: false, after: false });
+    expect(excerpt(none, '')).toEqual({ parts: [], before: false, after: false });
+  });
+
+  test('a quote begins and ends with a whole word', () => {
+    const words = 'Explaining everything, carefully and thoroughly. '.repeat(6);
+    const text = `${words}Install it. ${words}`;
+    const spans = search.highlight(text, 'install');
+    const whole = /^[A-Za-z]+\b[^]*\b[A-Za-z]+[.,]?$/;
+    const known = new Set(text.match(/[A-Za-z]+/g));
+    for (let length = 40; length < 140; length += 3) {
+      const quotes = [
+        ...excerpt(spans, text, length).parts,
+        ...previewQuotes(spans, text, length),
+        ...excerpt(search.highlight(text, 'zebra'), text, length).parts,
+      ].map(({ start, end }) => text.slice(start, end));
+      expect(quotes).toHaveLength(3);
+      for (const quote of quotes) {
+        expect(quote).toMatch(whole);
+        for (const word of quote.match(/[A-Za-z]+/g)!) expect(known).toContain(word);
+      }
+    }
   });
 
   test('the preview quotes every place, and the best ones of many', () => {
     const spans = search.highlight(far, 'install plugin');
-    const quotes = previewQuotes(spans, far.length);
+    const quotes = previewQuotes(spans, far);
     expect(quotes.map((quote) => far.slice(quote.start, quote.end).includes('Install'))).toEqual([
       true,
       false,
@@ -165,7 +186,7 @@ describe('quotes', async () => {
     // Six places with "one", and one of them with "two" as well: of three kept, it is one.
     const part = `one ${'x '.repeat(80)}`;
     const many = `${part.repeat(3)}one two ${'x '.repeat(80)}${part.repeat(2)}`;
-    const kept = previewQuotes(search.highlight(many, 'one two'), many.length, 100, 3);
+    const kept = previewQuotes(search.highlight(many, 'one two'), many, 100, 3);
     expect(kept).toHaveLength(3);
     expect(kept.some((quote) => many.slice(quote.start, quote.end).includes('two'))).toBe(true);
     expect(kept.map((quote) => quote.start)).toEqual(

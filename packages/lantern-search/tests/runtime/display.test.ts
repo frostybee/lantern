@@ -146,3 +146,45 @@ test('a snippet does not begin or end inside a highlighted word', async () => {
   const many = 'install the plugin, then '.repeat(12);
   for (let length = 20; length <= 160; length += 7) cut(many, 'install plugin', length);
 });
+
+// Written here. With the text, the padding does not end inside a word either.
+test('a snippet begins and ends with whole words when it has the text', async () => {
+  const en = await tokenizerFor('en');
+  const cut = (text: string, query: string, length: number, given?: string) =>
+    snippetWindows(matchSpans(text, query, en), text.length, length, given).map((w) =>
+      text.slice(w.start, w.end),
+    );
+  const text = 'It explains, in detail, how you install the plugin on a website of your own.';
+  assert.deepEqual(cut(text, 'install', 40), ['detail, how you install the plugin on a ']);
+  assert.deepEqual(cut(text, 'install', 44), ['n detail, how you install the plugin on a we']);
+  assert.deepEqual(cut(text, 'install', 44, text), ['detail, how you install the plugin on a']);
+  // Nor does it begin with the comma of a word that was left out.
+  assert.deepEqual(cut(text, 'install', 54, text), [
+    'in detail, how you install the plugin on a website',
+  ]);
+
+  // A file name is one word, and no punctuation is left before the ellipsis.
+  const files = 'Edit the eleventy.config.js file to install the plugin, the lantern-search one';
+  for (let length = 8; length < files.length; length++) {
+    const [quote] = cut(files, 'install', length, files);
+    assert.ok(quote.length <= length);
+    assert.ok(!/^(config|js|\.)|[\s,.]$|eleventy(\.config)?$|lantern-?$/.test(quote), quote);
+  }
+  // A name too long for that is cut at one of its words.
+  const path = `${'part-'.repeat(12)}end install it`;
+  assert.match(cut(path, 'install', 90, path)[0], /^part-/);
+  const after = `install it${'-part'.repeat(20)}`;
+  assert.match(cut(after, 'install', 60, after)[0], /-part$/);
+
+  // The word searched for is kept whole when there is no room for more.
+  assert.deepEqual(cut(text, 'install', 7, text), ['install']);
+  // No text is longer than asked for, and no word of the query is lost.
+  for (let length = 8; length < 80; length++) {
+    const [quote] = cut(text, 'install', length, text);
+    assert.ok(quote.length <= length && quote.includes('install'));
+  }
+
+  // A stretch without spaces is cut where the length says, and not emptied.
+  const long = `${'x'.repeat(100)} install ${'y'.repeat(100)}`;
+  assert.equal(cut(long, 'install', 80, long)[0].length, 80);
+});

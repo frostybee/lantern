@@ -41,6 +41,12 @@ test('the keys of the field act on the list, and the selected row is announced',
   await page.waitForURL('**/guides/deploy/');
 });
 
+test('a card of the preview opens its section', async ({ page }) => {
+  await docs(page).getByRole('searchbox').fill('install');
+  await docs(page).locator('.preview-sections .preview-card').first().click();
+  await page.waitForURL(/\/guides\/install\/#\w+$/);
+});
+
 test('a chip filters the list', async ({ page }) => {
   await docs(page).getByRole('searchbox').fill('the search modal');
   await expect(docs(page).locator('.result')).toHaveCount(2);
@@ -59,5 +65,9 @@ test('two instances on one page are apart', async ({ page }) => {
   await expect(blog(page).locator('.result')).toHaveCount(1);
   await expect(blog(page).locator('.result-title')).toHaveText('Release notes');
   await expect(blog(page).locator('.result.compact')).toHaveCount(0);
+  // Unlike the modal, a page selects nothing by itself, and says how many pages it found.
+  await expect(blog(page).locator('.result.selected')).toHaveCount(0);
+  await expect(blog(page).locator('.count')).toHaveText("1 result for 'search'");
+  expect((await blog(page).locator('.count').boundingBox())!.height).toBeGreaterThan(0);
   await expect(docs(page).locator('.result')).toHaveCount(2);
 });

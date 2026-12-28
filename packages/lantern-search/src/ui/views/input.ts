@@ -67,6 +67,9 @@ export class InputView {
   }
 
   private onKey(event: KeyboardEvent): void {
+    // While a word is composed, as in Japanese, these keys belong to the input method. Safari ends
+    // the composition before the Enter that confirms it, and marks that key with the code 229.
+    if (event.isComposing || event.keyCode === 229) return;
     const { controller } = this;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();

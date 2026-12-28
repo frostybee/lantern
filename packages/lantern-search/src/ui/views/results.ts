@@ -16,6 +16,9 @@ export interface ResultsOptions {
    * a listbox whose rows are options, reached with the arrow keys from the field. Without it the
    * rows are plain links. */
   listId?: string;
+  /** The section chips are next to the results. They show how many pages were found, so the line that
+   * says the same is left to screen readers. */
+  chips?: boolean;
 }
 
 /** How near its end, in pixels, the list brings in more pages. */
@@ -92,7 +95,10 @@ export class ResultsView {
       this.showHint(strings.text('minLength', { min: MIN_TERM_LENGTH }));
     } else if (phase === 'results') {
       const pages = controller.pages.length;
-      count.textContent = strings.plural('resultsCount', pages, { term: controller.term });
+      const quiet = this.options.chips === true && controller.sections.length > 0;
+      const found = strings.plural('resultsCount', pages, { term: controller.term });
+      count.classList.toggle('quiet', quiet);
+      count.append(el('div', quiet ? 'visually-hidden' : '', found));
       if (controller.corrected) {
         const note = strings.text('correctedTo', { term: controller.corrected });
         count.append(el('div', 'corrected', note));
@@ -187,7 +193,7 @@ export class ResultsView {
     } else {
       this.append(from);
     }
-    this.showSelection();
+    this.markSelected();
     // The first rows may not fill the list, and then it cannot be scrolled to ask for more.
     const { clientHeight } = list;
     if (controller.hasMore && clientHeight > 0 && list.scrollHeight <= clientHeight) {
@@ -216,14 +222,19 @@ export class ResultsView {
     });
   }
 
-  private showSelection(): void {
-    const { controller } = this;
+  private markSelected(): void {
     this.rowElements.forEach((element, index) => {
-      const selected = index === controller.selected;
+      const selected = index === this.controller.selected;
       element.classList.toggle('selected', selected);
       if (this.options.listId) element.setAttribute('aria-selected', String(selected));
-      if (selected) element.scrollIntoView({ block: 'nearest' });
     });
+  }
+
+  // The list scrolls only when the selection moves. Rows that are added while the reader scrolls
+  // must not bring the list back to the selected one.
+  private showSelection(): void {
+    this.markSelected();
+    this.rowElements[this.controller.selected]?.scrollIntoView({ block: 'nearest' });
   }
 
   private buildRow(row: Row, index: number): HTMLElement {
@@ -250,13 +261,15 @@ export class ResultsView {
     const title = el('div', 'result-title');
     const name = doc.title || doc.url || '';
     title.append(marked(name, controller.spans(name)));
-    content.append(title);
+    const head = el('div', 'result-head');
+    head.append(title);
+    content.append(head);
 
     const crumbs = isSection ? '' : doc.breadcrumb || doc.section || '';
     if (crumbs) {
       const trail = el('div', 'result-breadcrumb');
       trail.append(breadcrumb(crumbs, (part) => controller.spans(part), CHEVRON_RIGHT));
-      content.append(trail);
+      head.append(trail);
     }
 
     // A page row above its sections shows an excerpt only when the page's own text has every word
@@ -267,7 +280,7 @@ export class ResultsView {
     const quote = el('div', 'result-excerpt');
     if (text && (alone || showsQuery(controller.spans(text)))) {
       const spans = controller.spans(text);
-      quote.append(quoted(text, spans, excerpt(spans, text.length)));
+      quote.append(quoted(text, spans, excerpt(spans, text)));
     } else if (description && (alone || showsQuery(controller.spans(description)))) {
       quote.append(marked(description, controller.spans(description)));
     }
@@ -322,14 +335,19 @@ export class ResultsView {
       badge.title = controller.strings.text('fuzzyMatch');
       badge.setAttribute('aria-label', badge.title);
       titleRow.append(badge);
-    } else if (matches > 0) {
-      titleRow.append(el('span', 'badge', String(matches)));
+    } else if (matches > 1) {
+      const badge = el('span', 'badge', String(matches));
+      badge.title = controller.strings.plural('matchesInPage', matches);
+      titleRow.append(badge);
     }
+    row.append(titleRow);
 
-    const meta = el('div', 'compact-meta');
-    meta.append(el('span', 'compact-path', doc.url));
-    if (doc.section) meta.append(el('span', 'compact-section', capitalized(doc.section)));
-    row.append(titleRow, meta);
+    const crumbs = doc.breadcrumb || capitalized(doc.section ?? '');
+    if (crumbs) {
+      const trail = el('div', 'compact-breadcrumb');
+      trail.append(breadcrumb(crumbs, (part) => controller.spans(part), CHEVRON_RIGHT));
+      row.append(trail);
+    }
     return row;
   }
 }

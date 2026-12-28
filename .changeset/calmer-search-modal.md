@@ -1,0 +1,29 @@
+---
+'lantern-search': minor
+---
+
+The search modal selects the first result, so Enter opens it right after typing. Before, nothing was selected until the first press of the down arrow. A search page built from the separate components still selects nothing by itself, except in full mode.
+
+Enter pressed before the results of the last typed letter are shown searches at once and opens nothing. Enter and the arrow keys are left to the input method while a word is composed, as in Japanese.
+
+The components have a new look:
+
+- Matched words have the accent color in titles, and a paler background in excerpts.
+- The selected row and the chosen section have a tint of the accent color.
+- The focus is a line under the search field, and no longer a box around the text.
+- The breadcrumb is on the line of the title, and the rows are closer together, so more results fit.
+- In the modal, the number of results is on the section chips only. Screen readers still announce it. Without sections, the line above the results stays.
+
+Full search and `<lantern-preview>` have a new layout:
+
+- The preview begins with the breadcrumb and the title, with an "Open page" button beside it. The address of the page is no longer shown.
+- The matches of the page, and of each matching section, are on a card that opens that place. A click with Ctrl, Cmd or Shift opens it in a new tab or window, as for any link.
+- A row of the list has the breadcrumb of the page in place of its address and section, and the number of matches from two up.
+- The preview of another page is shown from its beginning.
+
+No CSS variable was removed. **If your site sets these variables, check the result:**
+
+- `--lantern-accent-bg` is now behind the selected row, where `--lantern-surface` was. Its default is made from `--lantern-accent`.
+- `--lantern-mark-bg` and `--lantern-mark-text` apply to excerpts and tags, and no longer to titles.
+
+The result list also keeps its place when more pages are added while you scroll. In full search it could jump back to the selected row.

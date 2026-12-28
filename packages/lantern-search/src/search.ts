@@ -1,5 +1,11 @@
 // The entry point of the library. The API may still change until version 1.0.
-import { type TextWindow, bestWindow, snippetWindows, spanWords } from './display/snippet';
+import {
+  type TextWindow,
+  bestWindow,
+  snippetWindows,
+  spanWords,
+  wholeWords,
+} from './display/snippet';
 import { type MatchSpans, matchSpans } from './display/spans';
 import { createEngine } from './engine';
 import { type QueryOptions, type SearchOptions, resolveOptions } from './options';
@@ -179,7 +185,7 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
       return { pages, total: groups.length, counts, ...(corrected && { corrected }) };
     },
     highlight: spans,
-    snippet: (text, query, length) => snippetWindows(spans(text, query), text.length, length),
+    snippet: (text, query, length) => snippetWindows(spans(text, query), text.length, length, text),
   };
 }
 
@@ -193,4 +199,5 @@ export {
   snippetWindows,
   spanWords,
   stemmerModule,
+  wholeWords,
 };

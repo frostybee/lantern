@@ -394,6 +394,36 @@ describe('the rows', () => {
   });
 });
 
+describe('selecting the first row', () => {
+  test('is done for a new list and a new mode when asked', async () => {
+    const { controller } = setup();
+    controller.selectFirst = true;
+    await search(controller, 'install');
+    expect(controller.selected).toBe(0);
+    expect(controller.activate()).toBe('/guides/install/');
+    controller.move(1);
+    expect(controller.selected).toBe(1);
+    controller.setMode('full');
+    controller.setMode('normal');
+    expect(controller.selected).toBe(0);
+    await search(controller, 'zebra');
+    expect(controller.phase).toBe('empty');
+    expect(controller.selected).toBe(-1);
+  });
+
+  test('does not let Enter open a result of the query before', async () => {
+    const { controller } = setup();
+    controller.selectFirst = true;
+    await search(controller, 'install');
+    controller.setTerm('deploy');
+    // The rows are still those of "install". Enter searches at once and opens nothing.
+    expect(controller.activate()).toBeUndefined();
+    expect(controller.phase).toBe('searching');
+    await vi.waitFor(() => expect(controller.phase).toBe('results'));
+    expect(controller.activate()).toBe('/guides/deploy/');
+  });
+});
+
 describe('for the views', () => {
   test('Enter gives the address of the selected row', async () => {
     const { controller } = setup();

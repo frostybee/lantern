@@ -18,7 +18,7 @@ lantern-modal {
 :::demo[Open a modal with these colors] theme="amber"
 :::
 
-→ The modal has square corners, and the matched words are marked in amber.
+→ The modal has square corners. Matched words are amber in titles, and have an amber background in excerpts.
 
 Other CSS rules have no effect inside the components. Each one draws in a shadow root, a part of the page with styles of its own.
 
@@ -78,14 +78,14 @@ Each color has one default for a light page and one for a dark page:
 |---|---|---|---|
 | `--lantern-bg` | The panel | `#ffffff` | `#1e1e2e` |
 | `--lantern-text` | Titles and typed text | `#18181b` | `#f4f4f5` |
-| `--lantern-text-muted` | Excerpts, paths and hints | `#52525b` | `#b4b4be` |
+| `--lantern-text-muted` | Excerpts, breadcrumbs and hints | `#52525b` | `#b4b4be` |
 | `--lantern-border` | Lines and edges | `#e4e4e7` | `#3f3f50` |
-| `--lantern-surface` | A row that is selected or under the pointer | `#f4f4f5` | `#2c2c40` |
-| `--lantern-accent` | The "Show more sections" row and the bar of the selected row | `#1d4ed8` | `#93c5fd` |
-| `--lantern-accent-bg` | The "Show more sections" row when it is selected | `#eff6ff` | `#25324d` |
-| `--lantern-mark-bg` | Behind matched words | `oklch(0.96 0.12 99)` | `oklch(0.45 0.1 67)` |
-| `--lantern-mark-text` | Matched words | `currentColor` | `oklch(0.97 0.07 102)` |
-| `--lantern-focus-ring` | The outline of the focused control | `--lantern-accent` | `--lantern-accent` |
+| `--lantern-surface` | A row or a button under the pointer, and the keys in the footer | `#f4f4f5` | `#2c2c40` |
+| `--lantern-accent` | Matched words in titles, the chosen section, the "Show more sections" row, and the edge of a preview card under the pointer | `#1d4ed8` | `#93c5fd` |
+| `--lantern-accent-bg` | The selected row and the chosen section | 6% of `--lantern-accent` on `--lantern-bg` | 16% of it |
+| `--lantern-mark-bg` | Behind matched words in excerpts | `oklch(0.97 0.07 99)` | `oklch(0.39 0.07 67)` |
+| `--lantern-mark-text` | Matched words in excerpts | `currentColor` | `oklch(0.97 0.07 102)` |
+| `--lantern-focus-ring` | The line under the search field, and the outline of other focused controls | `--lantern-accent` | `--lantern-accent` |
 
 ### Modal
 
@@ -123,4 +123,8 @@ lantern-modal::part(mark) {
 
 ## Check the contrast
 
-The default colors meet the contrast of the Web Content Accessibility Guidelines (WCAG), level AA. After a change, check `--lantern-text-muted` against `--lantern-bg` and `--lantern-surface`, and `--lantern-mark-text` against `--lantern-mark-bg`.
+The default colors meet the contrast of the Web Content Accessibility Guidelines (WCAG), level AA. After a change, check these pairs:
+
+- `--lantern-text-muted` against `--lantern-bg`, `--lantern-surface` and `--lantern-accent-bg`
+- `--lantern-accent` against `--lantern-bg`, `--lantern-surface` and `--lantern-accent-bg`
+- `--lantern-mark-text` against `--lantern-mark-bg`

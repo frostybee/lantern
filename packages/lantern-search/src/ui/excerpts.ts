@@ -1,6 +1,6 @@
 // Which stretches of a text the components quote for a query. Offsets only: a view turns them into
 // elements.
-import { type MatchSpans, type TextWindow, snippetWindows, spanWords } from '../search';
+import { type MatchSpans, type TextWindow, snippetWindows, spanWords, wholeWords } from '../search';
 
 /** No highlighted part, for a text that is empty or a search that is not ready. */
 export const NO_SPANS: MatchSpans = Object.assign([], { all: 0 });
@@ -20,14 +20,20 @@ export interface Excerpt {
   after: boolean;
 }
 
+/** The first `maxLen` characters of a text, or a little less, to end with a whole word. */
+export function beginning(text: string, maxLen: number): TextWindow {
+  return wholeWords(text, { start: 0, end: Math.min(text.length, maxLen) }, 0, 0);
+}
+
 /** About `maxLen` characters of a text for a result row: the place that shows the most words of the
  * query, more than one place when the words are far apart, or the beginning of the text when it
  * has no word of the query. */
-export function excerpt(spans: MatchSpans, length: number, maxLen = 120): Excerpt {
-  const parts = snippetWindows(spans, length, maxLen);
+export function excerpt(spans: MatchSpans, text: string, maxLen = 120): Excerpt {
+  const { length } = text;
+  const parts = snippetWindows(spans, length, maxLen, text);
   if (!parts.length) {
-    const end = Math.min(length, maxLen);
-    return { parts: end ? [{ start: 0, end }] : [], before: false, after: end < length };
+    const start = beginning(text, maxLen);
+    return { parts: start.end ? [start] : [], before: false, after: start.end < length };
   }
   return { parts, before: parts[0].start > 0, after: parts[parts.length - 1].end < length };
 }
@@ -37,7 +43,7 @@ export function excerpt(spans: MatchSpans, length: number, maxLen = 120): Excerp
  * show the most different words of the query are kept. */
 export function previewQuotes(
   spans: MatchSpans,
-  length: number,
+  text: string,
   windowLen = 100,
   max = 5,
 ): TextWindow[] {
@@ -46,6 +52,7 @@ export function previewQuotes(
     order: number;
     score: number;
   }
+  const { length } = text;
   let merged: Quote[] = [];
   spans.forEach((span, i) => {
     const start = Math.max(0, span.start - Math.floor(windowLen / 2));
@@ -61,5 +68,8 @@ export function previewQuotes(
     merged.sort((a, b) => b.score - a.score || a.order - b.order);
     merged = merged.slice(0, max).sort((a, b) => a.order - b.order);
   }
-  return merged.map(({ start, end }) => ({ start, end }));
+  return merged.map((quote) => {
+    const inside = spans.filter((span) => span.start >= quote.start && span.end <= quote.end);
+    return wholeWords(text, quote, inside[0].start, inside[inside.length - 1].end);
+  });
 }

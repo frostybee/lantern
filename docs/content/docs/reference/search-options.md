@@ -132,6 +132,6 @@ With `detail`, each section has a `score` and `words` too.
 | Method | Returns |
 |--------|---------|
 | `highlight(text, query)` | The parts of the text to mark, each with `start` and `end` |
-| `snippet(text, query, length)` | The stretches to quote, each with `start` and `end`, about `length` characters in all |
+| `snippet(text, query, length)` | The stretches to quote, each with `start` and `end`, about `length` characters in all. A stretch begins and ends with a whole word, except in a text without spaces between words. |
 
 [Search from JavaScript](/docs/guides/search-from-javascript/) shows both in use.

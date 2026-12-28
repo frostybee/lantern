@@ -70,6 +70,7 @@ export class LanternModal extends SettingsElement {
     const parts = this.parts;
     if (!parts || parts.dialog.open) return;
     this.release = this.controller.use();
+    this.controller.selectFirst = true;
     parts.dialog.showModal();
     // The page behind the dialog does not scroll.
     const root = document.documentElement;
@@ -109,6 +110,7 @@ export class LanternModal extends SettingsElement {
     this.whileOpen.abort();
     this.whileOpen = undefined;
     document.documentElement.style.overflow = this.scrollBefore;
+    this.controller.selectFirst = false;
     this.controller.reset();
     this.release?.();
     this.release = undefined;
@@ -139,6 +141,7 @@ export class LanternModal extends SettingsElement {
     const filters = new FiltersView(controller);
     const results = new ResultsView(controller, {
       listId: LIST_ID,
+      chips: true,
       focusInput,
       // The link of a result may lead to a heading of the page that is open, which does not load
       // a page. The dialog closes either way, once the browser has followed the link.

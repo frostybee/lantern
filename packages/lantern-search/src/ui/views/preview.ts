@@ -1,8 +1,8 @@
-// The preview of the selected page: its title and tags, the places of its own text that match, and
-// each matching section with its excerpts.
+// The preview of the selected page: its title and tags, then a card with the places of its own text
+// that match, and one for each matching section.
 import type { PageResult } from '../../search';
 import type { Change, SearchController } from '../controller';
-import { previewQuotes } from '../excerpts';
+import { beginning, previewQuotes } from '../excerpts';
 import { CHEVRON_RIGHT, HASH } from '../icons';
 import { breadcrumb, clear, el, icon, marked } from './dom';
 
@@ -24,6 +24,7 @@ export class PreviewView {
     private readonly options: PreviewOptions,
   ) {
     this.element.hidden = true;
+    this.element.setAttribute('role', 'region');
     this.unsubscribe = controller.subscribe((change) => this.update(change));
     this.update('all');
   }
@@ -40,6 +41,8 @@ export class PreviewView {
     if (group === this.shown && (change === 'selection' || change === 'rows')) return;
     this.shown = group;
     clear(element);
+    element.scrollTop = 0;
+    element.setAttribute('aria-label', controller.strings.text('preview'));
     element.hidden = !group;
     if (group) this.render(group);
   }
@@ -49,6 +52,8 @@ export class PreviewView {
     const link = el('a', className);
     link.href = href || '#';
     link.addEventListener('click', (event) => {
+      // A click that asks for a new tab or window is left to the browser.
+      if (href && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
       event.preventDefault();
       if (href) this.options.navigate(href);
     });
@@ -59,15 +64,14 @@ export class PreviewView {
   private quotes(parent: HTMLElement, text: string | undefined, max: number): boolean {
     if (!text) return false;
     const spans = this.controller.spans(text);
-    const quotes = previewQuotes(spans, text.length, 100, max);
-    quotes.forEach((quote, i) => {
-      if (i > 0) parent.append(el('div', 'preview-snippet-sep', '...'));
-      const snippet = el('div', 'preview-snippet');
-      if (quote.start > 0) snippet.append('...');
-      snippet.append(marked(text, spans, quote.start, quote.end));
-      if (quote.end < text.length) snippet.append('...');
+    const quotes = previewQuotes(spans, text, 100, max);
+    for (const { start, end } of quotes) {
+      const snippet = el('span', 'preview-snippet');
+      if (start > 0) snippet.append('...');
+      snippet.append(marked(text, spans, start, end));
+      if (end < text.length) snippet.append('...');
       parent.append(snippet);
-    });
+    }
     return quotes.length > 0;
   }
 
@@ -77,17 +81,6 @@ export class PreviewView {
     const doc = group.page;
     const spans = (text: string) => controller.spans(text);
 
-    const header = el('div', 'preview-header');
-    header.append(el('span', '', strings.text('preview')));
-    if (doc.url) {
-      const open = this.link('preview-open', doc.url);
-      open.append(icon(CHEVRON_RIGHT));
-      open.setAttribute('aria-label', strings.text('openPage'));
-      open.title = strings.text('openPage');
-      header.append(open);
-    }
-    element.append(header, el('div', 'preview-path', doc.url));
-
     const crumbs = doc.breadcrumb || doc.section || '';
     if (crumbs) {
       const trail = el('div', 'preview-breadcrumb');
@@ -95,10 +88,17 @@ export class PreviewView {
       element.append(trail);
     }
 
+    const head = el('div', 'preview-head');
     const title = el('div', 'preview-title');
     const name = doc.title || doc.url || '';
     title.append(marked(name, spans(name)));
-    element.append(title);
+    head.append(title);
+    if (doc.url) {
+      const open = this.link('preview-open', doc.url);
+      open.append(strings.text('openPage'), icon(CHEVRON_RIGHT));
+      head.append(open);
+    }
+    element.append(head);
 
     if (doc.tags?.length) {
       const tags = el('div', 'preview-tags');
@@ -115,29 +115,33 @@ export class PreviewView {
       element.append(el('div', 'preview-match-count', strings.plural('matchesInPage', matches)));
     }
 
-    const own = el('div', 'preview-snippets');
+    const own = this.link('preview-card', doc.url);
     const hasOwn = this.quotes(own, doc.content, 5);
     if (hasOwn) element.append(own);
 
     if (group.sections.length) {
-      const headings = el('div', 'preview-headings');
-      headings.append(el('div', 'preview-headings-label', strings.text('matchingSections')));
+      const sections = el('div', 'preview-sections');
+      sections.setAttribute('role', 'group');
+      sections.setAttribute('aria-label', strings.text('matchingSections'));
       for (const { document: section } of group.sections) {
-        const link = this.link('preview-heading', section.url);
+        const card = this.link('preview-card', section.url);
+        const heading = el('span', 'preview-heading');
         const label = el('span');
         label.append(marked(section.title, spans(section.title)));
-        link.append(icon(HASH), label);
-        headings.append(link);
-        this.quotes(headings, section.content, 2);
+        heading.append(icon(HASH), label);
+        card.append(heading);
+        this.quotes(card, section.content, 2);
+        sections.append(card);
       }
-      element.append(headings);
+      element.append(sections);
     }
     if (hasOwn || group.sections.length) return;
 
     // Nothing to quote: a page found by its title, or with a typo, that has no matching section.
     const text = doc.content ?? '';
     if (text) {
-      const plain = text.length > PLAIN_LENGTH ? `${text.slice(0, PLAIN_LENGTH)}...` : text;
+      const { end } = beginning(text, PLAIN_LENGTH);
+      const plain = end < text.length ? `${text.slice(0, end)}...` : text;
       element.append(el('div', 'preview-excerpt', plain));
     } else if (doc.description) {
       const description = el('div', 'preview-excerpt');

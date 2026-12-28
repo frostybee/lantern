@@ -156,11 +156,11 @@ Keep the words in braces as they are. The modal replaces them with a number or w
 | `filters` | Sections | Label of the section filters |
 | `filterAll` | All | The first filter |
 | `tryAllSections` | Try searching in all sections | Nothing was found in the chosen section |
-| `fuzzyMatch` | Fuzzy match | Tooltip of the `~` badge |
-| `correctedTo` | Showing results for '{term}' | Under the number of results, when a typo was corrected |
-| `preview` | Preview | Above the preview |
-| `openPage` | Open page | Label of the link in the preview |
-| `matchingSections` | Matching sections | In the preview |
+| `fuzzyMatch` | Fuzzy match | Tooltip of the `~` mark |
+| `correctedTo` | Showing results for '{term}' | Above the results, when a typo was corrected |
+| `preview` | Preview | Label of the preview, for screen readers |
+| `openPage` | Open page | Button beside the title in the preview |
+| `matchingSections` | Matching sections | Label of the sections in the preview, for screen readers |
 | `noPreview` | No preview available | The page has no text |
 | `loading` | Loading results | Label of the loading sign |
 | `indexing` | Indexing pages: {count} found so far | A development server is still collecting pages |

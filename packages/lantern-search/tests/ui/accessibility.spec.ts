@@ -26,9 +26,10 @@ for (const theme of ['light', 'dark']) {
     await check(page, 'nothing typed');
 
     await field.fill('install');
-    await expect(page.locator('.count')).toBeVisible();
+    await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+    await check(page, 'results, a page selected');
     await page.keyboard.press('ArrowDown');
-    await check(page, 'results, one selected');
+    await check(page, 'results, a section selected');
 
     await page.locator('.chip', { hasText: 'Guides' }).click();
     await expect(page.locator('.chip', { hasText: 'Guides' })).toHaveAttribute(

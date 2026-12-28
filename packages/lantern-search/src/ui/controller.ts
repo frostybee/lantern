@@ -116,6 +116,8 @@ export class SearchController {
   rows: Row[] = [];
   /** The selected row, or -1. */
   selected = -1;
+  /** Selects the first row of a new list, so that Enter opens it. Full mode always does. */
+  selectFirst = false;
   /** The search index is still growing, and how many pages it has so far. */
   building = false;
   pageCount = 0;
@@ -134,6 +136,8 @@ export class SearchController {
   private users = 0;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Something was typed that is not searched yet: the rows are those of the query before. */
+  private pending = false;
   private shown = GROUPS_PER_BATCH;
   private expanded = new Set<string>();
   private spanCache = new Map<string, MatchSpans>();
@@ -322,13 +326,17 @@ export class SearchController {
     const term = text.trim();
     this.term = term;
     clearTimeout(this.debounceTimer);
+    this.pending = false;
     if (term.length < MIN_TERM_LENGTH) {
       this.clearResults(term ? 'short' : 'initial');
       this.emit('results');
       return;
     }
     if (immediate) void this.run(term);
-    else this.debounceTimer = setTimeout(() => void this.run(term), DEBOUNCE_MS);
+    else {
+      this.pending = true;
+      this.debounceTimer = setTimeout(() => void this.run(term), DEBOUNCE_MS);
+    }
   }
 
   /** Limits the search to one section, or to none with "". */
@@ -344,13 +352,14 @@ export class SearchController {
     this.shown = GROUPS_PER_BATCH;
     this.computeRows();
     // The two modes list different rows, so the selection starts over.
-    this.selected = mode === 'full' && this.rows.length ? 0 : -1;
+    this.selected = this.firstSelected();
     this.emit('mode');
   }
 
   /** Back to the state before anything was typed, as when a modal closes. */
   reset(): void {
     clearTimeout(this.debounceTimer);
+    this.pending = false;
     this.term = '';
     this.section = '';
     this.mode = 'normal';
@@ -378,7 +387,12 @@ export class SearchController {
     this.spanCache.clear();
   }
 
+  private firstSelected(): number {
+    return this.rows.length && (this.mode === 'full' || this.selectFirst) ? 0 : -1;
+  }
+
   private async run(term: string): Promise<void> {
+    this.pending = false;
     this.clearResults('searching');
     this.emit('results');
     try {
@@ -398,7 +412,7 @@ export class SearchController {
       this.counts = found.counts['section'] ?? {};
       if (found.pages.length) this.recents.add(this.searched);
       this.computeRows();
-      if (this.mode === 'full' && this.rows.length) this.selected = 0;
+      this.selected = this.firstSelected();
     } catch {
       if (term !== this.term) return;
       this.clearResults('empty');
@@ -465,8 +479,13 @@ export class SearchController {
     if (delta > 0 && this.selected >= this.rows.length - 3) this.showMore();
   }
 
-  /** Acts on the selected row as Enter does: expands a "more" row, or gives the address to open. */
+  /** Acts on the selected row as Enter does: expands a "more" row, or gives the address to open.
+   * Just after typing, it searches at once instead: the rows are still those of the query before. */
   activate(): string | undefined {
+    if (this.pending) {
+      this.rerun();
+      return undefined;
+    }
     const row = this.rows[this.selected];
     if (!row) return undefined;
     if (row.kind === 'more') {
