@@ -18,7 +18,7 @@ This page is written by the developers of Lantern. [How it was checked](#how-it-
 - **[MiniSearch](https://lucaong.github.io/minisearch/)** suits a search that you design yourself. It is the smallest of the four, and leaves word forms, excerpts and the interface to your code.
 - **Lantern** suits documentation of up to a few thousand pages. Word forms, typo correction, exact phrases and a search modal work without setup, once the site has a [search index](/docs/guides/search-index/) and the stemmer of its language.
 
-ZBSearch is a fork of [Orama](https://github.com/oramasearch/orama), made in 2026. Its developers say that they are the original Orama team. Orama 3.1.18 gave the same answers as ZBSearch in the tests of this page, and its package has word forms for 28 languages. The index in parts and the Starlight plugin are additions of ZBSearch.
+ZBSearch is a fork of [Orama](https://github.com/oramasearch/orama), made in 2026. Its developers say that they are the original Orama team. In the tests of this page, Orama 3.1.18 gave the same answers as ZBSearch, except on text without spaces: it needs an extra package for Japanese and Chinese, and has none for Thai. Its package has word forms for 28 languages. The index in parts and the Starlight plugin are additions of ZBSearch.
 
 ## Features
 
@@ -33,8 +33,7 @@ ZBSearch is a fork of [Orama](https://github.com/oramasearch/orama), made in 202
 | Typos: `psoition` finds "position" | Yes | No | Option | Option |
 | Exact phrases: `"strict mode"` | Yes | Yes, also in other forms of the words | No | No |
 | Synonyms: `k8s` finds "Kubernetes" | Yes | Words added to a page | Words added to a page | Your code |
-| Words in Japanese and Chinese text | Yes | Yes | With an extra package | Your code |
-| Words in Thai text | Yes | Yes | Your code | Your code |
+| Words in Japanese, Chinese and Thai text | Yes | Yes | Option | Your code |
 
 Pagefind does not correct typos, but it finds some of them. For a word that is not on the site, it lists words with the same beginning, so `positon` finds "position".
 

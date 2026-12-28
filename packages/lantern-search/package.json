@@ -76,7 +76,6 @@
     "@zbsearch/plugin-data-persistence": "4.0.6",
     "@zbsearch/static": "4.0.6",
     "@zbsearch/stemmers": "4.0.6",
-    "@zbsearch/tokenizers": "4.0.6",
     "esbuild": "^0.28.2",
     "fast-check": "^3.0.0",
     "minisearch": "7.3.0",

@@ -175,9 +175,6 @@ importers:
       '@zbsearch/stemmers':
         specifier: 4.0.6
         version: 4.0.6
-      '@zbsearch/tokenizers':
-        specifier: 4.0.6
-        version: 4.0.6
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -856,10 +853,6 @@ packages:
 
   '@zbsearch/stemmers@4.0.6':
     resolution: {integrity: sha512-rA9fcXh19Od0VQDbU4G3J5coY2LdB3QHz8xuOt3wNkAADfgUYkYW3M3W3Huwg0QOrdgFXRo7DjWyeD7xmElgMw==}
-    engines: {node: '>= 20.0.0'}
-
-  '@zbsearch/tokenizers@4.0.6':
-    resolution: {integrity: sha512-oVMm2AOIoUJygsKkSShDkl9syYi5foHVc4t4Hz6sqQ1f04nX7macVAKLUrFmavSlBYC1HK72QvSpir/Ehdw6Jg==}
     engines: {node: '>= 20.0.0'}
 
   a-sync-waterfall@1.0.1:
@@ -2651,10 +2644,6 @@ snapshots:
       zbsearch: 4.0.6
 
   '@zbsearch/stemmers@4.0.6': {}
-
-  '@zbsearch/tokenizers@4.0.6':
-    dependencies:
-      zbsearch: 4.0.6
 
   a-sync-waterfall@1.0.1: {}
 

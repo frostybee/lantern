@@ -14,8 +14,6 @@ import { chromium } from "@playwright/test";
 import { Highlight } from "@zbsearch/highlight";
 import { persist, restore } from "@zbsearch/plugin-data-persistence";
 import { buildStaticIndex, createStaticSearchClient } from "@zbsearch/static";
-import { createTokenizer as japanese } from "@zbsearch/tokenizers/japanese";
-import { createTokenizer as mandarin } from "@zbsearch/tokenizers/mandarin";
 import MiniSearch from "minisearch";
 import * as pagefind from "pagefind";
 import * as zbsearch from "zbsearch";
@@ -87,15 +85,15 @@ const strict = ["/strict-a/", "/strict-b/"];
 // ---- ZBSearch
 
 {
-  const make = async (components, documents = pages) => {
-    const db = zbsearch.create({ schema: { title: "string", text: "string", group: "enum" }, ...(components && { components }) });
+  const make = async (options, documents = pages) => {
+    const db = zbsearch.create({ schema: { title: "string", text: "string", group: "enum" }, ...options });
     await zbsearch.insertMultiple(db, documents.map(({ url, title, text, group }) => ({ id: url, title, text, ...(group && { group }) })));
     return db;
   };
   const db = await make();
   const find = async (term, options, from = db) => (await zbsearch.search(from, { term, properties: ["title", "text"], ...options })).hits.map((h) => h.id);
   check("ZBSearch", "no word forms by default", await find("deploying"), []);
-  check("ZBSearch", "word forms with stemming", await find("deploying", {}, await make({ tokenizer: { stemming: true } })), ["/deploy/"]);
+  check("ZBSearch", "word forms with stemming", await find("deploying", {}, await make({ components: { tokenizer: { stemming: true } } })), ["/deploy/"]);
   check("ZBSearch", "accents", await find("informacion"), ["/info/"]);
   check("ZBSearch", "no typos by default", await find("positon"), []);
   check("ZBSearch", "a missing letter with tolerance 1", await find("positon", { tolerance: 1 }), ["/position/"]);
@@ -115,10 +113,10 @@ const strict = ["/strict-a/", "/strict-b/"];
   check("ZBSearch", "vector search", near.hits.map((h) => h.document.title), ["a"]);
   const { exports } = packageOf("@zbsearch/stemmers");
   check("ZBSearch", "32 languages with word forms in its package", Object.keys(exports).filter((name) => /^\.\/[a-z]+$/.test(name)).length, 32);
-  for (const [language, tokenizer] of [["ja", japanese()], ["zh", mandarin()], ["th", undefined]]) {
-    const { text, query } = unspaced[language];
-    const one = await make(tokenizer && { tokenizer }, [{ url: "/a/", title: "A", text }]);
-    check("ZBSearch", tokenizer ? `a word in ${language}, with its tokenizer` : `no word in ${language}`, await find(query, {}, one), tokenizer ? ["/a/"] : []);
+  for (const [language, { text, query }] of Object.entries(unspaced)) {
+    const documents = [{ url: "/a/", title: "A", text }];
+    check("ZBSearch", `no word in ${language} by default`, await find(query, {}, await make({}, documents)), []);
+    check("ZBSearch", `a word in ${language} in its multilingual mode`, await find(query, {}, await make({ language: "multilingual" }, documents)), ["/a/"]);
   }
   // The index in parts: a search asks for a few of its files.
   const records = Array.from({ length: 2000 }, (_, i) => ({ title: `Page ${i}`, content: Array.from({ length: 60 }, (_, j) => `w${(((i * 31 + j * 17) % 4000) * 7919 % 99991).toString(36)}x`).join(" ") }));
