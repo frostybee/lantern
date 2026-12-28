@@ -1,9 +1,11 @@
 name: Release
 permissions: {}
 
+# Started by hand only, from the Actions tab or with `gh workflow run release.yml`, so that pushes
+# to main neither open a release pull request nor publish. Run it once to open the pull request,
+# and once more after merging that pull request to publish.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 # One release run at a time, so that two pushes cannot publish the same version twice.
 concurrency: ${{ github.workflow }}-${{ github.ref }}
