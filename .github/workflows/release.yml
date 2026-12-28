@@ -13,7 +13,8 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 jobs:
   release:
     name: Release
-    if: ${{ github.repository_owner == 'frostybee' }}
+    # A run by hand can be started on any branch. Only main is released.
+    if: ${{ github.repository_owner == 'frostybee' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       # The release pull request, the git tags and the GitHub releases.
