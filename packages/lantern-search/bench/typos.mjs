@@ -14,12 +14,16 @@
 //            has the word that was meant, in any form, "wrong" when not, "nothing" when no page is
 //            found. A common word can be right by chance, so compare runs, not the number alone.
 //   joined   page titles with two neighbouring words written as one. Found as for keys.
+//   unfinished  page titles whose last word, of seven letters or more, is still being typed and has
+//            a typo: it loses its last one to three letters, and the rest gets a typo from
+//            neighbouring keys. Only the cases that begin no word of the site, for two seeds.
+//            Found as for keys. "begun right" is the same without the typo.
 //   absent   with --absent, correct words that are in at least five documents of that index and in
 //            none of this one. A page found for one by allowing a typo is a wrong correction, so
 //            lower is better.
 //
 // --dist measures another build, with the stemmers of the current one.
-import { canMistype, joinWords, mistype, seeded, shuffled, typo } from "./make-typos.mjs";
+import { canMistype, joinWords, leaveUnfinished, mistype, seeded, shuffled, typo } from "./make-typos.mjs";
 import { folderUrl, loadDocuments, loadLanguage, parseArgs } from "./site.mjs";
 
 const { positional, flag, has } = parseArgs(process.argv.slice(2));
@@ -60,6 +64,35 @@ const stopwords = new Set(language.stopwords);
 const known = new Set();
 for (const d of docs) for (const text of [d.title, d.description, d.content, ...(d.tags ?? [])]) for (const word of tokenizer.fold(text ?? "").split(" ")) known.add(word);
 const words = [...known].filter((word) => /^[a-z]{4,}$/.test(word) && !stopwords.has(word)).sort();
+
+const everyWord = [...known];
+const allTitles = [...new Set(Object.values(pages).map((d) => d.title))].sort();
+for (const seed of [11, 77]) {
+  const random = seeded(seed);
+  const inTopFive = (query, title) => search(query).slice(0, 5).some((g) => g.page.title === title);
+  const cases = [];
+  for (const title of shuffled(allTitles, random)) {
+    if (cases.length === titleCount) break;
+    const made = leaveUnfinished(title, random, true);
+    const typed = made?.query.split(" ").pop();
+    // A typo that still begins a word of the site is found as any unfinished word is.
+    if (made && !everyWord.some((word) => word.startsWith(typed))) cases.push({ title, ...made });
+  }
+  let found = 0, nothing = 0, control = 0;
+  const misses = [];
+  const t = performance.now();
+  for (const { title, query } of cases) {
+    if (inTopFive(query, title)) found++;
+    else misses.push(`    "${query}" (${title})`);
+  }
+  const ms = (performance.now() - t) / cases.length;
+  for (const { title, query, right } of cases) {
+    if (!search(query).length) nothing++;
+    if (inTopFive(right, title)) control++;
+  }
+  console.log(`  unfinished ${cases.length} titles (seed ${seed}): with a typo ${percent(found, cases.length)} found, no page at all ${percent(nothing, cases.length)}, begun right ${percent(control, cases.length)}; ${ms.toFixed(1)} ms a query`);
+  if (has("misses")) console.log(misses.join("\n"));
+}
 for (const seed of [7, 99]) {
   const random = seeded(seed);
   const counts = { right: 0, nothing: 0, wrong: 0 };

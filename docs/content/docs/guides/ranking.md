@@ -112,6 +112,8 @@ The last two rows have conditions. A wrong or extra letter counts 30% of the oth
 
 Words of three letters or fewer, words with a digit, and words in scripts without spaces, such as Japanese, are not corrected. Neither is the last word of a search while it is the beginning of a word on the site, because the reader may still be typing it.
 
+A last word that is unfinished and has a slip is read as the beginning of a word. For `attrbut`, no word of the site begins with it and no whole word is one slip away, so the search runs with "attribut" and finds the pages with "attribute" and "attributes". This applies from six typed letters, and only when no other reading fits.
+
 ### Typos that are words
 
 A mistyped word can be on the site too. Lantern reads it as another word in two cases:

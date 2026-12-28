@@ -94,6 +94,57 @@ describe('a word the site does not have', () => {
   });
 });
 
+describe('a word that is still being typed, with a slip', () => {
+  const pages: Spec[] = [
+    ['Import attributes', 'An attribute of the import.'],
+    ['Attribution', 'Who made it.'],
+    ['Closures', 'A closure keeps its scope.'],
+    ['Attr', 'The short name.'],
+  ];
+
+  test('is read as the beginning of a word, and finds the words that begin with it', async () => {
+    // "attrbut" begins no word, and no whole word is one slip away.
+    const begun = await find('en', pages, 'attrbut');
+    expect(begun.corrected).toBe('attribut');
+    expect(begun.titles.sort()).toEqual(['~Attribution', '~Import attributes']);
+    expect((await find('en', pages, 'attrbu')).corrected).toBe('attribu');
+    expect(await find('en', pages, 'clsour')).toMatchObject({
+      titles: ['~Closures'],
+      corrected: 'closur',
+    });
+    // The last word of a search of several words.
+    expect(await find('en', pages, 'import attrbut')).toMatchObject({
+      titles: ['~Import attributes'],
+      corrected: 'import attribut',
+    });
+  });
+
+  test('gives way to a whole word that is one slip away', async () => {
+    // "attrb" is "attr" with a letter too many.
+    expect((await find('en', pages, 'attrb')).corrected).toBe('attr');
+    expect((await find('en', pages, 'attrbute')).corrected).toBe('attribute');
+  });
+
+  test('is not read so when it is not the last word, or begun right, or short', async () => {
+    // A word before the last one is finished: it is read as a whole word, or left.
+    const first = await find('en', pages, 'attrbut import');
+    expect(first.corrected).toBeUndefined();
+    expect(first.titles).toEqual(['Import attributes']);
+    // Begun without a slip, it finds its words as typed.
+    const right = await find('en', pages, 'attribut');
+    expect(right.corrected).toBeUndefined();
+    expect(right.titles.sort()).toEqual(['Attribution', 'Import attributes']);
+    // Fewer than six letters are one slip away from the beginning of too many words.
+    expect((await find('en', pages, 'clsou')).titles).toEqual([]);
+    expect((await find('en', pages, 'clsu')).titles).toEqual([]);
+  });
+
+  test('is left as typed between quotation marks, and without typos', async () => {
+    expect((await find('en', pages, '"attrbut"')).titles).toEqual([]);
+    expect((await find('en', pages, 'attrbut', { typos: false })).titles).toEqual([]);
+  });
+});
+
 test.each([
   ['a short word', 'teh', [['The tea', 'tea']]],
   ['a word with a digit', 'es2016', [['ES', 'es2015']]],

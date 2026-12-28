@@ -61,6 +61,11 @@ export const CLOSE_WORDS = 20;
 // letters swapped: one change in a short word gives another word.
 export const MIN_FUZZY_LENGTH = 4;
 
+// The last word of a query is read as the beginning of a word with a slip in it when it has at
+// least this many letters: "attrbut" as "attribut", which begins "attribute". A shorter text is
+// one slip away from the beginning of too many words.
+export const MIN_BEGINNING_LENGTH = 6;
+
 // How likely a slip is that puts in a wrong letter or one too many, next to the likelier ones: two
 // letters swapped, one left out, one typed twice, a vowel for another (see slip).
 export const UNLIKELY_SLIP = 0.3;

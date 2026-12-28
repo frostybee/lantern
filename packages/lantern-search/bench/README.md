@@ -39,6 +39,16 @@ The scripts print to the terminal and write no files.
 
 `typos.mjs` also searches titles with two words written as one (`joined`). With `--absent`, the index of a larger site, it searches correct words that this site does not have (`absent`) and counts how many are taken for a typo, where lower is better. `--dist` measures another build, to compare two side by side.
 
+The `unfinished` set has page titles whose last word is still being typed and has a typo. Measured on 2026-12-27, before and after the last word is read as the beginning of a word with one slip, from six typed letters. The first seed chose the six letters, the second is the check. "Begun right" is the same titles without the typo:
+
+| Set | Sarde docs, before | after | begun right | MDN, 1,730 pages, before | after | begun right |
+|---|---|---|---|---|---|---|
+| `unfinished`, seed 11 | 51.3% | 77.6% | 92.1% | 81.3% | 92.0% | 95.0% |
+| `unfinished`, seed 77 | 54.5% | 77.9% | 92.2% | 79.0% | 89.3% | 92.7% |
+| `absent`, lower is better | 6.5% | 7.5% | | 8.0% | 8.8% | |
+
+The other sets gave the same numbers before and after, and no list of the 516 judged queries changed. From five letters, the first seed finds 84.2% on the Sarde docs and 92.3% on MDN, and `absent` is 8.8% and 9.8%. Reading only the likely slips finds 65.8% and 87.7% from six letters.
+
 Measured on 2026-12-25 with 300 titles, 300 words for each of two seeds, and the 10,001-page MDN index for `--absent`. Before is the build with word positions, after the one that reads a typo as the likeliest word:
 
 | Set | Sarde docs, before | after | MDN, 1,730 pages, before | after |

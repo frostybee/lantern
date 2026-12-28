@@ -9,6 +9,7 @@ import { closenessTo, runFinder } from './closeness';
 import {
   COMMONER,
   MAX_JOINED_LENGTH,
+  MIN_BEGINNING_LENGTH,
   MIN_FUZZY_LENGTH,
   MIN_PART_LENGTH,
   UNLIKELY_SLIP,
@@ -136,6 +137,33 @@ export function typoReader(
     return best;
   }
 
+  // The reading of a word that is still being typed and has a slip in it: the beginning of a
+  // longer word of the site, one slip away from what is typed. "attrbut" is read as "attribut",
+  // which begins "attribute". The reading is the beginning and not the word, so that the search
+  // finds every word that begins with it, as it does for a word begun without a slip. Its score
+  // is that of the commonest of those words.
+  function beginning(word: string): Reading | null {
+    const typed = foldAccents(word);
+    if (Array.from(typed).length < MIN_BEGINNING_LENGTH) return null;
+    const folded = foldedOf(positions);
+    let best: Reading | null = null;
+    for (let i = 1; i < folded.length; i++) {
+      const other = folded[i];
+      // A slip in the first letter is rare. A word that is no longer than what is typed is read
+      // whole, by slips.
+      if (other[0] !== typed[0] || other.length < typed.length) continue;
+      for (let length = typed.length - 1; length <= typed.length + 1; length++) {
+        if (length >= other.length) break;
+        const text = other.slice(0, length);
+        const score = slip(typed, text) * positions.documents[i];
+        if (!score || score <= (best?.score ?? 0)) continue;
+        // A stop word is never what was meant.
+        if (tokenizer.tokenize(positions.words[i], false).length) best = { text, score };
+      }
+    }
+    return best;
+  }
+
   function likeliest(word: string): Reading | null {
     const [one] = slips(word, 1);
     const two = split(word);
@@ -188,7 +216,8 @@ export function typoReader(
       let score = 0;
       const text = changed(query, (word, last) => {
         if (known(word) || (last && documentsOf(word, true))) return null;
-        const reading = likeliest(word);
+        // A last word may still be being typed: it is then read as the beginning of a word.
+        const reading = likeliest(word) ?? (last ? beginning(word) : null);
         score = Math.max(score, reading?.score ?? 0);
         return reading?.text;
       });

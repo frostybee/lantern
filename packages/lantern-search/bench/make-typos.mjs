@@ -71,6 +71,20 @@ export function mistype(title, random, keys) {
   return words.join(" ");
 }
 
+const LAST_WORD = /^[A-Za-z]{7,}$/;
+
+// A title as a reader has it while still typing its last word, with a slip: the word loses its
+// last one to three letters, and what is left gets one typo. right is the same without the typo.
+// Null when the last word has fewer than seven letters.
+export function leaveUnfinished(title, random, keys) {
+  const words = title.split(" ");
+  const last = words.pop();
+  if (!LAST_WORD.test(last)) return null;
+  const begun = last.toLowerCase().slice(0, last.length - 1 - random.below(3));
+  const before = words.length ? words.join(" ") + " " : "";
+  return { query: before + typo(begun, random, keys), right: before + begun };
+}
+
 /** A title with two neighbouring words written as one, or an empty string when it has no such pair. */
 export function joinWords(title, random) {
   const words = title.split(" ");
