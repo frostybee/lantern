@@ -34,6 +34,74 @@ test('a title with the word as typed comes before one with another form of it', 
   expect((await find('deploying')).slice(0, 2)).toEqual(['Deploying', 'Deploy']);
 });
 
+test('a title with a close form of the word comes before one with another word of its stem', async () => {
+  // The stemmer gives the three words one stem. Without the close form, the two pages score the
+  // same for "attribute" and stay in their order.
+  const find = await site('en', [
+    ['Attribution reporting', 'Read this page.'],
+    ['Import attributes', 'Read this page.'],
+    ...fillers,
+  ]);
+  expect((await find('attribute'))[0]).toBe('Import attributes');
+  expect((await find('attributes'))[0]).toBe('Import attributes');
+  expect((await find('attribution'))[0]).toBe('Attribution reporting');
+  // A close form is the shorter word too: "attribute" for "attributes".
+  const shorter = await site('en', [
+    ['Attribution reporting', 'Read this page.'],
+    ['Attribute reporting', 'Read this page.'],
+    ...fillers,
+  ]);
+  expect((await shorter('attributes'))[0]).toBe('Attribute reporting');
+  // Every word of the search is as typed or close.
+  expect((await find('import attribute'))[0]).toBe('Import attributes');
+});
+
+test('the word as typed comes before a close form of it', async () => {
+  const find = await site('en', [
+    ['Attribution', 'Read this page.'],
+    ['Attributes', 'Read this page.'],
+    ['Attribute', 'Read this page.'],
+    ...fillers,
+  ]);
+  expect((await find('attribute')).slice(0, 3)).toEqual(['Attribute', 'Attributes', 'Attribution']);
+  expect((await find('attributes')).slice(0, 3)).toEqual([
+    'Attributes',
+    'Attribute',
+    'Attribution',
+  ]);
+  expect((await find('attribution'))[0]).toBe('Attribution');
+});
+
+test('a stop word or a very short word of a title is not a close form', async () => {
+  // Two pages that differ by one word of the title, which the search does not look for. They
+  // score the same, and stay in their order, unless that word counts as a close form.
+  const pair = (first: string, second: string) =>
+    site('en', [[first, 'A glance.'], [second, 'A glance.'], ...fillers]);
+  // "at" is a stop word, and "attribution" begins with it.
+  const stop = await pair('Attributes of glance', 'Attributes at glance');
+  expect((await stop('attribution')).slice(0, 2)).toEqual([
+    'Attributes of glance',
+    'Attributes at glance',
+  ]);
+  // "ta" is no stop word, and "tabbed" begins with it.
+  const short = await pair('Tabs zz glance', 'Tabs ta glance');
+  expect((await short('tabbed')).slice(0, 2)).toEqual(['Tabs zz glance', 'Tabs ta glance']);
+  // A word of three letters counts: "tab" for "tabbed".
+  const long = await pair('Tabs zzz glance', 'Tabs tab glance');
+  expect((await long('tabbed'))[0]).toBe('Tabs tab glance');
+});
+
+test('fr: a close form counts without its accents', async () => {
+  // "génération" and "générateur" have one stem, and the search is typed without accents.
+  const find = await site('fr', [
+    ['Générateur du site', 'Lire la page.'],
+    ['Génération du site', 'Lire la page.'],
+    ...fillers,
+  ]);
+  expect((await find('generations'))[0]).toBe('Génération du site');
+  expect((await find('generateurs'))[0]).toBe('Générateur du site');
+});
+
 test.each([
   ['fr', 'marché', 'Un marche bien.', 'Un marché bien.'],
   ['es', 'más', 'Hay mas aquí.', 'Hay más aquí.'],

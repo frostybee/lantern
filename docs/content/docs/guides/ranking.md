@@ -39,7 +39,15 @@ The title of a page raises its score by how it holds the search. The best case t
 | has every word, for a search of several words | × 2 | |
 | has a word that begins with the search | × 1.5 | |
 
-Common words such as "the" do not count here, so `the sidebar` is the title "Sidebar". A title with the word as typed comes before one with another form of it, so for `tabs`, "Tabs" comes before "Tab".
+Common words such as "the" do not count here, so `the sidebar` is the title "Sidebar".
+
+Among the titles of one case, the form of the word decides:
+
+1. A title with the word as typed comes first. For `tabs`, "Tabs" comes before "Tab".
+2. A title with a close form comes next: a word that begins with the typed word, or that the typed word begins with. For `attribute`, "Attributes" comes before "Attribution".
+3. A title with another word of the same stem comes last.
+
+A plural that changes the end of a word is not a close form. For `policy`, "Policies" is ranked like any other word of the stem.
 
 The title of a heading gets a quarter of this effect.
 

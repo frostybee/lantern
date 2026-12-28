@@ -87,11 +87,23 @@ Quote the holdout and fresh lists in public, not the tuned ones: Lantern's ranki
 | MDN, 1,730 pages | `site/dist/search-index.en.json` in sarde-benchmark | `bench/queries-mdn.json` (65, with expected pages), a copy of `score/queries.json` in sarde-benchmark |
 | MDN, 1,730 pages | the same | `bench/queries-mdn-fresh.json` (45, with expected pages), written before Lantern or Pagefind was run on them. Do not tune on it |
 | MDN, 1,730 pages | the same | `bench/queries-mdn-synonyms.json` (30, with expected pages), searched with `--synonyms=bench/synonyms-mdn.json` |
+| MDN, 1,730 pages | the same | `bench/queries-mdn-forms.json` (26, with expected pages): words whose stem has several forms in page titles |
 | Sarde docs, 142 pages | the same as above | `bench/queries-sarde-docs-synonyms.json` (20, with expected pages), searched with `--synonyms=bench/synonyms-sarde-docs.json` |
 
 An index depends on the Sarde that built it. Sarde's page descriptions became plain text on 2026-12-23, and on an MDN index built since then `nullish coalescing` has its page second, so the tuned set scores 24/26 where the older index scores 25/26. Say which index a recorded number was measured on.
 
 The 1,730-page site has only the JavaScript and HTTP sections, and a query whose page is not in the index is skipped. That leaves 8 of the 30 holdout queries of `queries-mdn.json`, so use the 10,001-page index to judge the holdout set. The MDN text is CC BY-SA: keep a copy of an index in `.cache/`, which git ignores, and not in the repository.
+
+`queries-mdn-forms.json` has single words whose stem is that of several different words in page titles, such as `attribute`, with "attributes" and "attribution". It was written on 2026-12-27 from the page titles of the 1,730-page site, before the ranking was changed for it, without the owner. Only `attribute` had been searched before. It has three kinds of searches: those whose page is titled with a close form of the word (`accepts` for "Accept header"), those whose page is titled with another word of the stem (`negotiate` for "Content negotiation"), and controls. The expected pages are those of the 1,730-page site, so its score on the 10,001-page site says little.
+
+First pages on `queries-mdn-forms.json`, before and after a title with a close form counts 1.05 times more (2026-12-27, on the site as Sarde v1.11.0 builds it):
+
+| Set | Before | After |
+|---|---|---|
+| tuned (14) | 10 | 11 |
+| holdout (12) | 6 | 7 |
+
+`attribute` and `cache` gained their page. On the tuned and holdout sets of the other lists, on both MDN sites, the Sarde docs, php-book and the two synonym lists, no first page changed, and the typo sets gave the same numbers. The values 1.03, 1.05, 1.08 and 1.1 gave the same first pages on the tuned sets.
 
 `queries-mdn-phrases.json` has phrases, other word forms, and words that are near each other. Its expected pages were chosen from titles and page text on 2026-12-25, before any search was run with them.
 

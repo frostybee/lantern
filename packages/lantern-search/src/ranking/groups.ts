@@ -5,8 +5,10 @@ import type { Filters, Hit, PageGroup, PageInfo, SearchDocument } from '../types
 import {
   ACCENT_BOOST,
   AS_TYPED_BOOST,
+  CLOSE_FORM_BOOST,
   DEFAULT_BOOSTS,
   HEADING_SHARE,
+  MIN_CLOSE_FORM_LENGTH,
   TITLE_EQUAL_BOOST,
   TITLE_PHRASE_BOOST,
   TITLE_PREFIX_BOOST,
@@ -125,6 +127,9 @@ interface TitleWords {
   written: Set<string>;
   /** The tokens the title is indexed by, which leave the stop words out. */
   main: string;
+  /** The words that count, as written in lower case without accents: those a query word can be a
+   * close form of. Stop words and very short words are left out. */
+  counted: string[];
 }
 
 // The words of the titles seen, for each tokenizer. A search compares the title of every page and
@@ -144,10 +149,27 @@ function titleWordsOf(title: string, tokenizer: Tokenizer): TitleWords {
       folded: ` ${folded}`,
       written: new Set(folded.split(' ')),
       main: tokenizer.tokenize(title, false).join(' '),
+      counted: spelledWords(title, tokenizer).filter(
+        (word) => word.length >= MIN_CLOSE_FORM_LENGTH,
+      ),
     };
     titles.set(title, found);
   }
   return found;
+}
+
+// The words of a text that count, as they are written, in lower case and without accents. A name is
+// its parts.
+function spelledWords(text: string, tokenizer: Tokenizer): string[] {
+  return tokenizer.terms(text).flatMap((term) => tokenizer.fold(term).split(' '));
+}
+
+// Whether a title has a close form of a query word: a word that begins with it, or that it begins
+// with. "attributes" and "attribute" are close forms of each other, and "attribution" is not one
+// of either, though the three have one stem.
+function hasCloseForm(word: string, title: TitleWords): boolean {
+  if (word.length < MIN_CLOSE_FORM_LENGTH) return false;
+  return title.counted.some((its) => its.startsWith(word) || word.startsWith(its));
 }
 
 // titleTester makes the function that says how many times more a title counts for the way it holds the query. The tiers,
@@ -158,13 +180,16 @@ function titleWordsOf(title: string, tokenizer: Tokenizer): TitleWords {
 //   4. the title has a word that begins with the query as typed ("deploy" in "Deployment").
 // The second and fourth compare the query before stop words are dropped, which is what finds a page
 // titled "x is not a function". strength scales what a tier adds: 1 leaves it, 0 removes it.
+// In the first three tiers a title counts a little more when it has the words as they are typed,
+// and less than that when it has them in a close form (see hasCloseForm). The fourth is itself a
+// title with a word that begins with the query.
 function titleTester(query: string, tokenizer: Tokenizer, strength = 1): (title: string) => number {
   const words = tokenizer.words(query);
   const phrase = words.join(' ');
   const typed = tokenizer.fold(query);
   const main = tokenizer.tokenize(query, false).join(' ');
   // The words that count, as they are typed, a name as its parts.
-  const spelled = tokenizer.terms(query).flatMap((term) => tokenizer.fold(term).split(' '));
+  const spelled = spelledWords(query, tokenizer);
 
   function tier(title: TitleWords): number {
     if (main && title.main === main) return TITLE_EQUAL_BOOST;
@@ -179,8 +204,10 @@ function titleTester(query: string, tokenizer: Tokenizer, strength = 1): (title:
     const title = titleWordsOf(text, tokenizer);
     const factor = tier(title);
     if (factor === 1 || !spelled.length) return scaled(factor);
-    const typed = spelled.every((word) => title.written.has(word));
-    return scaled(typed ? factor * AS_TYPED_BOOST : factor);
+    if (spelled.every((word) => title.written.has(word))) return scaled(factor * AS_TYPED_BOOST);
+    if (factor === TITLE_PREFIX_BOOST) return scaled(factor);
+    const close = spelled.every((word) => title.written.has(word) || hasCloseForm(word, title));
+    return scaled(close ? factor * CLOSE_FORM_BOOST : factor);
   };
 }
 

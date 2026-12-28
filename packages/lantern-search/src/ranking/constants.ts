@@ -20,6 +20,12 @@ export const TITLE_TERMS_BOOST = 2;
 // A title in one of these tiers that has every query word spelled as in the query, and not only
 // another form of it, scores this many times higher: "Tabs" comes before "Tab" for "tabs".
 export const AS_TYPED_BOOST = 1.15;
+// A title that has every query word as typed or in a close form scores this many times higher. A
+// close form begins with the typed word, or the typed word begins with it: "attributes" for
+// "attribute". Another word of the same stem, such as "attribution", is not one.
+export const CLOSE_FORM_BOOST = 1.05;
+// A word shorter than this is not a close form of another: "in" is not one of "index".
+export const MIN_CLOSE_FORM_LENGTH = 3;
 // The share of the title boosts that the title of a section gets. A section is one of many in a
 // page, and a heading such as "Plugins" is in many pages.
 export const HEADING_SHARE = 0.25;
