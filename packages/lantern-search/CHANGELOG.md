@@ -1,5 +1,36 @@
 # lantern-search
 
+## 0.6.0
+
+### Minor Changes
+
+- 5206091: The `shortcut` option of `bindSearch` takes the keys that open the search, and not only `true` or `false`:
+  
+  ```js
+  bindSearch({ load: () => import('lantern-search/ui'), shortcut: ['Mod+K', '/'] });
+  ```
+  
+  `Mod` is Command on a Mac and Ctrl on other computers. A shortcut without `Mod` or `Ctrl`, such as `/`, does nothing while the reader types in a field. The guide to the [search modal](https://frostybee.github.io/lantern/docs/guides/search-modal/#choose-the-shortcut) lists the keys that a shortcut can have. The loader also exports `shortcutLabels`, which gives the names of the keys to show on a button.
+  
+  The default is still Ctrl+K, or Command+K on a Mac, with three differences:
+  
+  - On a Mac, Control+K no longer opens the search. It deletes to the end of the line in a text field there.
+  - Ctrl+Shift+K and Ctrl+Alt+K no longer open the search.
+  - The shortcut is also read by the place of the key on a keyboard that types no Latin letters, such as a Russian one.
+
+### Patch Changes
+
+- 4bb8f6d: A page titled with a close form of the typed word comes before a page titled with another word of the same stem. Searching `attribute` lists "Import attributes" before "Attribution reporting": the English stemmer gives "attribute", "attributes" and "attribution" one stem, and the three counted the same in a title.
+  
+  A close form is a word that begins with the typed word, or that the typed word begins with. A title with the word exactly as typed still comes first, and the other pages are found as before, after these.
+  
+  On the query lists of the benchmark, two searches gained their expected page as the first result and none lost it. The order of other results can change where titles differ only by the form of a word.
+- b6f4530: A word that is still being typed is found when it has a typo. `attrbut` found nothing: no word begins with it, and it is too short to be a typo of "attribute". It is now read as "attribut", the beginning of a word with one slip, so the results no longer disappear while a reader types a word with a mistake in it.
+  
+  This applies to the last word of a search, from six typed letters, and only when nothing else is found for it. The result has `corrected`, as for other typos, and the modal says what it searched for.
+  
+  On page titles with an unfinished, mistyped last word, the page is in the first five results for 89% to 92% of the titles of one documentation site, up from about 80%, and for 78% of another, up from about 53%. A correct word that a site does not have is taken for the beginning of another word about one point more often.
+
 ## 0.5.0
 
 ### Minor Changes
