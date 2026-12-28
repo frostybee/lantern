@@ -163,12 +163,30 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@zbsearch/highlight':
+        specifier: 4.0.6
+        version: 4.0.6
+      '@zbsearch/plugin-data-persistence':
+        specifier: 4.0.6
+        version: 4.0.6
+      '@zbsearch/static':
+        specifier: 4.0.6
+        version: 4.0.6
+      '@zbsearch/stemmers':
+        specifier: 4.0.6
+        version: 4.0.6
+      '@zbsearch/tokenizers':
+        specifier: 4.0.6
+        version: 4.0.6
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
       fast-check:
         specifier: ^3.0.0
         version: 3.23.2
+      minisearch:
+        specifier: 7.3.0
+        version: 7.3.0
       pagefind:
         specifier: ^1.6.0
         version: 1.6.0
@@ -181,6 +199,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      zbsearch:
+        specifier: 4.0.6
+        version: 4.0.6
 
 packages:
 
@@ -558,6 +579,10 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
+  '@msgpack/msgpack@3.1.3':
+    resolution: {integrity: sha512-47XIizs9XZXvuJgoaJUIE2lFoID8ugvc0jzSHP+Ptfk8nTbnR8g788wv48N03Kx0UkAv559HWRQ3yzOgzlRNUA==}
+    engines: {node: '>= 18'}
+
   '@orama/stemmers@3.1.18':
     resolution: {integrity: sha512-xXs5fpiUvBs4jJZtnayJmUSomdxxiwwwvTbAzPHSyI6geLM7bxXHgpVlYz4JeMBycHX8bHF7j9m7F35BxhuZ8g==}
     engines: {node: '>= 20.0.0'}
@@ -820,6 +845,23 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
+  '@zbsearch/highlight@4.0.6':
+    resolution: {integrity: sha512-3tP5cgzjZdrVIICPrPAr062mjR5qYZO7xkhQfQl9Xz54hr4aPPu+Cuq7EcDHZfDh4LtzQWA4oCGY6pspPLefDg==}
+
+  '@zbsearch/plugin-data-persistence@4.0.6':
+    resolution: {integrity: sha512-/q0UQc2/oHvVkQW8A9QIjKrJf/4PXfz+mwytNrId6Q1oMoDGSd4GUlZKe7rQMxZV66wnDodol1w07mg6J+iziw==}
+
+  '@zbsearch/static@4.0.6':
+    resolution: {integrity: sha512-TA+6H/XHpXC3x3NOv5jYUMZ47HLgVBrRyYKMAtklcXaBAAV3OaBG9FCQJKP4k3dTPHt7ifduLI3tSNF+kuAE3w==}
+
+  '@zbsearch/stemmers@4.0.6':
+    resolution: {integrity: sha512-rA9fcXh19Od0VQDbU4G3J5coY2LdB3QHz8xuOt3wNkAADfgUYkYW3M3W3Huwg0QOrdgFXRo7DjWyeD7xmElgMw==}
+    engines: {node: '>= 20.0.0'}
+
+  '@zbsearch/tokenizers@4.0.6':
+    resolution: {integrity: sha512-oVMm2AOIoUJygsKkSShDkl9syYi5foHVc4t4Hz6sqQ1f04nX7macVAKLUrFmavSlBYC1HK72QvSpir/Ehdw6Jg==}
+    engines: {node: '>= 20.0.0'}
+
   a-sync-waterfall@1.0.1:
     resolution: {integrity: sha512-RYTOHHdWipFUliRFMCS4X2Yn2X8M87V/OpSqWzKKOGhzqyUxzyVmhHDH9sAvG+ZuQf/TAOFsLCpMw09I1ufUnA==}
 
@@ -982,6 +1024,9 @@ packages:
   domutils@4.1.2:
     resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
+
+  dpack@0.6.22:
+    resolution: {integrity: sha512-WGPNlW2OAE7Bj0eODMpAHUcEqxrlg01e9OFZDxQodminIgC194/cRHT7K04Z1j7AUEWTeeplYGrIv/xRdwU9Hg==}
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
@@ -1417,6 +1462,9 @@ packages:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
 
+  minisearch@7.3.0:
+    resolution: {integrity: sha512-dFOn261UbRa6cNNnqBCclMQhxfsCKj1RoiYADll9z38mk0Usk791AASyc3iznUCXTmzRu7W0Gpd+tQJ6hlzKdQ==}
+
   moo@0.5.2:
     resolution: {integrity: sha512-iSAJLHYKnX41mKcJKjqvnAN9sf0LMDTXDEvFv+ffuRR9a1MIuXLjMNL6EsnDHSkKLTWNqQQ5uo61P4EbU4NU+Q==}
 
@@ -1725,6 +1773,10 @@ packages:
     resolution: {integrity: sha512-1gnZf7DFcoIcajTjTwjwuDjzuz4PPcY2StKPlsGAQ1+YH20IRVrBaXSWmdjowTJ6u8Rc01PoYOGHXfP1mYcZNQ==}
     engines: {node: '>= 18'}
 
+  seqproto@0.2.3:
+    resolution: {integrity: sha512-HpNyPYl7DJa2a6XQJ+MJAc6ft6Y9ZU+zRiuvTHFpLPeqvapcTAGFJyhMEIN7Y7VXhWT6NEdNVhbXFHwtaCOfCw==}
+    engines: {node: '>= 20.0.0'}
+
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
 
@@ -1951,6 +2003,10 @@ packages:
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
+
+  zbsearch@4.0.6:
+    resolution: {integrity: sha512-kjWmWSRIcNe8oIVhteMhG29NrKeKz0j7dA6fyI/0ckIIFz3O61Snw7AMMQ3pHPXdqpgdi7lT3lzS2T7NKnZK+Q==}
+    engines: {node: '>= 20.0.0'}
 
 snapshots:
 
@@ -2360,6 +2416,8 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
 
+  '@msgpack/msgpack@3.1.3': {}
+
   '@orama/stemmers@3.1.18': {}
 
   '@orama/stopwords@3.1.18': {}
@@ -2579,6 +2637,25 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
+  '@zbsearch/highlight@4.0.6': {}
+
+  '@zbsearch/plugin-data-persistence@4.0.6':
+    dependencies:
+      '@msgpack/msgpack': 3.1.3
+      dpack: 0.6.22
+      seqproto: 0.2.3
+      zbsearch: 4.0.6
+
+  '@zbsearch/static@4.0.6':
+    dependencies:
+      zbsearch: 4.0.6
+
+  '@zbsearch/stemmers@4.0.6': {}
+
+  '@zbsearch/tokenizers@4.0.6':
+    dependencies:
+      zbsearch: 4.0.6
+
   a-sync-waterfall@1.0.1: {}
 
   acorn-jsx@5.3.2(acorn@8.19.2):
@@ -2718,6 +2795,8 @@ snapshots:
       dom-serializer: 3.2.0
       domelementtype: 3.0.0
       domhandler: 6.0.1
+
+  dpack@0.6.22: {}
 
   ee-first@1.1.1: {}
 
@@ -3119,6 +3198,8 @@ snapshots:
 
   minipass@7.1.3: {}
 
+  minisearch@7.3.0: {}
+
   moo@0.5.2: {}
 
   morphdom@2.7.8: {}
@@ -3291,6 +3372,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  seqproto@0.2.3: {}
+
   setprototypeof@1.2.0: {}
 
   shebang-command@2.0.0:
@@ -3419,3 +3502,5 @@ snapshots:
   yaml@2.9.1: {}
 
   yocto-queue@0.1.0: {}
+
+  zbsearch@4.0.6: {}

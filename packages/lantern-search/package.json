@@ -72,12 +72,19 @@
     "@orama/stopwords": "3.1.18",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "@zbsearch/highlight": "4.0.6",
+    "@zbsearch/plugin-data-persistence": "4.0.6",
+    "@zbsearch/static": "4.0.6",
+    "@zbsearch/stemmers": "4.0.6",
+    "@zbsearch/tokenizers": "4.0.6",
     "esbuild": "^0.28.2",
     "fast-check": "^3.0.0",
+    "minisearch": "7.3.0",
     "pagefind": "^1.6.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zbsearch": "4.0.6"
   },
   "homepage": "https://frostybee.github.io/lantern/",
   "repository": {

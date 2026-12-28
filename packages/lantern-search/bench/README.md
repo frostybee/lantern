@@ -88,6 +88,16 @@ With `0.4.0` on the site as Sarde built it on 2026-12-22, Lantern had 25/26 on t
 
 Quote the holdout and fresh lists in public, not the tuned ones: Lantern's ranking was tuned on those. Sarde's search guide shows these numbers for the build that Sarde vendors, so measure again with `--dist` when that build changes.
 
+## Compare the features of other libraries
+
+`compare-features.mjs` checks the claims of the docs page "Compare with other libraries" (`docs/content/docs/comparison.md`). It gives the same small pages to Lantern, Pagefind, ZBSearch and MiniSearch, and compares what each finds with what the page says. It needs a build and Playwright's Chromium, and takes a few seconds:
+
+```sh
+node bench/compare-features.mjs [--dist=<dist folder>] [--verbose]
+```
+
+It exits with code 1 when a claim no longer holds. Run it before a release, and after raising the version of one of the libraries: then change the page, its versions and its date. CI does not run it, so that a release of another library cannot break this one's build.
+
 ## Query lists
 
 | Site | Index | Queries |
