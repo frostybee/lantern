@@ -1,0 +1,83 @@
+---
+title: Compare with other libraries
+description: "How Lantern differs from Pagefind, ZBSearch and MiniSearch, and which one suits your site"
+sidebar:
+  order: 6
+  label: Comparison
+  icon: scale
+---
+
+Lantern, Pagefind, ZBSearch and MiniSearch all search a site in the reader's browser, without a server. They differ in what they download, in what they find without setup, and in how much of the search you build yourself.
+
+This page is written by the developers of Lantern. [How it was checked](#how-it-was-checked) says what was tested.
+
+## Which one to choose
+
+- **[Pagefind](https://pagefind.app/)** suits a site with many thousands of pages, or readers on slow connections: a search downloads only the parts of the index it needs. It reads the built HTML of any site, and has a search modal.
+- **[ZBSearch](https://zbsearch.dev/)** suits content of any kind that your code puts in the index, and content that changes while the page is open. It also has vector search, which compares meanings and not words. It has plugins for Docusaurus, Starlight and VitePress.
+- **[MiniSearch](https://lucaong.github.io/minisearch/)** suits a search that you design yourself. It is the smallest of the four, and leaves word forms, excerpts and the interface to your code.
+- **Lantern** suits documentation of up to a few thousand pages. Word forms, typo correction, exact phrases and a search modal work without setup, once the site has a [search index](/docs/guides/search-index/) and the stemmer of its language.
+
+ZBSearch is a fork of [Orama](https://github.com/oramasearch/orama), made in 2026. Its developers say that they are the original Orama team. Orama 3.1.18 gave the same answers as ZBSearch in the tests of this page, and its package has word forms for 28 languages. The index in parts and the Starlight plugin are additions of ZBSearch.
+
+## Features
+
+"Your code" means that the library does not do it, and that you can add it. The versions are Lantern 0.6.0, Pagefind 1.6.0, ZBSearch 4.0.6 and MiniSearch 7.3.0, compared in December 2026.
+
+### What a search finds
+
+| | Lantern | Pagefind | ZBSearch | MiniSearch |
+|---|---|---|---|---|
+| Word forms: `deploying` finds "deployed" | 37 languages | 31 languages | 32 languages, off by default | Your code |
+| Accents: `informacion` finds "información" | Yes | Yes | Yes | Your code |
+| Typos: `psoition` finds "position" | Yes | No | Option | Option |
+| Exact phrases: `"strict mode"` | Yes | Yes, also in other forms of the words | No | No |
+| Synonyms: `k8s` finds "Kubernetes" | Yes | Words added to a page | Words added to a page | Your code |
+| Words in Japanese and Chinese text | Yes | Yes | With an extra package | Your code |
+| Words in Thai text | Yes | Yes | Your code | Your code |
+
+Pagefind does not correct typos, but it finds some of them. For a word that is not on the site, it lists words with the same beginning, so `positon` finds "position".
+
+### What a result shows
+
+| | Lantern | Pagefind | ZBSearch | MiniSearch |
+|---|---|---|---|---|
+| Sections listed under their page | Yes | Yes | In its plugins | Your code |
+| Excerpts with the words marked | Yes | Yes | With an extra package | Your code |
+| Search modal | Web components | Web components | React and Vue | No |
+| Filters | Yes | Yes | Yes | Yes |
+
+### How the index works
+
+| | Lantern | Pagefind | ZBSearch | MiniSearch |
+|---|---|---|---|---|
+| Made from | A JSON list of pages | Built HTML, or records | Documents in your code, or Markdown in its plugins | Documents in your code |
+| The browser downloads | The whole index | The parts a search needs | The whole index, or parts with an extra package | The whole index |
+| Index prepared before the visit | No, the browser builds it | Yes | With an extra package | Yes |
+| Pages added or removed while it runs | No | No | Yes | Yes |
+| License | MIT | MIT | Apache 2.0 | MIT |
+
+Lantern's own index started as a copy of MiniSearch 7.2.0. The language rules, phrases, typo correction, ranking and search modal were added to it.
+
+## Measured against Pagefind
+
+In a test on 1,730 pages of MDN Web Docs, Lantern put the expected page first more often, and Pagefind downloaded far less and answered the first search sooner:
+
+| Measure | Lantern 0.6.0 | Pagefind 1.6.0 |
+|---|---|---|
+| Expected page listed first | 43 of 65 searches | 31 of 65 searches |
+| Expected page in the first five | 57 of 65 searches | 51 of 65 searches |
+| Downloaded for the first search | 1.9 MB | 159 KB |
+| Time to the first results | 2.5 s | 0.5 s |
+
+The searches and their expected pages were chosen by Lantern's developers. The [conditions of the test](https://getsarde.github.io/sarde/docs/guides/search/#comparison-with-pagefind) are in the documentation of Sarde. To try your own searches, open the [live comparison](https://getsarde.github.io/sarde-benchmark/compare/).
+
+ZBSearch and MiniSearch are not in this test. Their results depend on the options and the code around them, so a score would mostly measure that setup.
+
+## How it was checked
+
+Each library got the same small pages and searches, first with its defaults, and then with the option that its documentation names. The script is [`compare-features.mjs`](https://github.com/frostybee/lantern/blob/main/packages/lantern-search/bench/compare-features.mjs) in Lantern's repository.
+
+These points come from the documentation of the libraries, and were not run: the languages of Pagefind, the search modals of Pagefind and ZBSearch, and the plugins of ZBSearch. Orama was tested with the same searches, and is not in the script.
+
+To report a mistake, or a change in a newer version, [open an issue](https://github.com/frostybee/lantern/issues).

@@ -51,6 +51,8 @@ Choose another tool in these cases:
 - Readers search content that changes between builds, or that is private to them.
 - The content is not documentation, such as products or records.
 
+[Compare with other libraries](/docs/comparison/) says which one suits these sites.
+
 ## Used by
 
 [Sarde](https://github.com/getsarde/sarde) includes Lantern: every Sarde site has it. For Starlight, the `starlight-lantern` plugin is in development.
