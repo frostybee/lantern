@@ -472,7 +472,13 @@ test.describe('the page around it', () => {
     await open(page);
     await search(page, 'install');
     const box = await page.locator('.panel').boundingBox();
-    expect(box).toMatchObject({ x: 0, y: 0, width: 400, height: 700 });
+    // Firefox can measure a size a small part of a pixel off.
+    expect(box).toMatchObject({
+      x: expect.closeTo(0, 1),
+      y: expect.closeTo(0, 1),
+      width: expect.closeTo(400, 1),
+      height: expect.closeTo(700, 1),
+    });
     await expect(page.locator('.footer')).toBeHidden();
     await page.keyboard.press('Control+Space');
     await expect(page.locator('.preview')).toBeHidden();
