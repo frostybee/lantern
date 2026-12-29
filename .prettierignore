@@ -27,6 +27,9 @@ packages/lantern-search/tests/stemmers/fixtures/
 packages/lantern-search/scripts/stemmers/sources.lock.json
 packages/lantern-search/.cache/
 
+# The sentences and searches of 8 languages, copied from ZBSearch.
+packages/lantern-search/tests/languages/fixtures/
+
 # The sites the recipes are tried on: built HTML, and the templates of Hugo and Eleventy.
 examples/html/site/
 examples/hugo/layouts/

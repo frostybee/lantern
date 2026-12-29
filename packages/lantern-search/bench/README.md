@@ -1,6 +1,6 @@
 # Bench
 
-The scripts here measure a build of the library on the search index of a real site. They need a build (`pnpm build`) and a `search-index.<lang>.json` file from a built Sarde site, and no other repository.
+The scripts here measure a build of the library on the search index of a real site. They need a build (`pnpm build`) and a `search-index.<lang>.json` file from a built Sarde site, and no other repository. `languages.mjs` is the exception: it searches sentences that are in this repository.
 
 `score.mjs` scores Lantern on a query list with expected pages, and reports index build and query time. It builds the index twice: in one go, and in slices, as `createSearch` builds it for a site. The second build runs on code that the first has warmed up, so compare each number with the same one of another run.
 
@@ -25,6 +25,7 @@ node bench/score.mjs <search-index.json> [queries.json] [--lang=en] [--base=/pat
 node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist folder> [--verbose] [--synonyms=<file>]
 node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses] [--absent=<search-index.json>] [--dist=<dist folder>]
 node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<dir>] [--lang=en] [--base=/path] [--verbose]
+node bench/languages.mjs [--verbose] [--dist=<dist folder>]
 ```
 
 `<queries.json>` is a list of query strings, or a list of `{ query, expect, set }` objects as in sarde-benchmark's `score/queries.json`. With the second form a script also reports how often an expected page comes first or in the top five.
@@ -97,6 +98,61 @@ node bench/compare-features.mjs [--dist=<dist folder>] [--verbose]
 ```
 
 It exits with code 1 when a claim no longer holds. Run it before a release, and after raising the version of one of the libraries: then change the page, its versions and its date. CI does not run it, so that a release of another library cannot break this one's build.
+
+## Languages
+
+`languages.mjs` searches 30 sentences in each of 8 languages and compares what it finds with the sentences each search expects. It needs a build and no search index:
+
+```sh
+node bench/languages.mjs [--verbose] [--dist=<dist folder>]
+```
+
+`--verbose` lists each search that misses a sentence or finds another one.
+
+The sentences and the searches are in `tests/languages/fixtures/`, copied from ZBSearch 4.0.6 (see `NOTICE`). Each sentence is indexed as one page, and each search is one word, run with the default options. The searches are of four kinds:
+
+- **Word forms:** the word is in the sentences in another form, such as `chevaux` for "cheval".
+- **Accents:** the word is typed without its accents, such as `foret` for "forêt".
+- **Exact word:** the word is in the sentences as typed.
+- **No result:** no sentence has the word.
+
+The first number of a cell counts the searches that find every expected sentence, and the second those that find these sentences and no other. Measured on 2026-12-28:
+
+| Language | Word forms | Accents | Exact word | No result |
+|---|---|---|---|---|
+| English | 5 and 3 of 5 | 2 and 2 of 2 | 5 and 5 of 5 | 3 of 3 |
+| Italian | 6 and 6 of 6 | 2 and 2 of 2 | 5 and 4 of 5 | 3 of 3 |
+| Spanish | 5 and 4 of 5 | 4 and 4 of 4 | 4 and 4 of 4 | 3 of 3 |
+| German | 6 and 5 of 6 | 2 and 2 of 2 | 5 and 5 of 5 | 3 of 3 |
+| French | 6 and 6 of 6 | 3 and 3 of 3 | 4 and 4 of 4 | 3 of 3 |
+| Portuguese | 5 and 5 of 6 | 4 and 4 of 4 | 3 and 2 of 3 | 3 of 3 |
+| Russian | 6 and 6 of 6 | 1 and 1 of 1 | 5 and 5 of 6 | 3 of 3 |
+| Arabic | 4 and 4 of 6 | 1 and 1 of 1 | 5 and 5 of 5 | 3 of 3 |
+| All | 43 and 39 of 46 | 19 and 19 of 19 | 36 and 34 of 37 | 24 of 24 |
+
+Four searches miss a sentence. Each time the stemmer gives the two forms different stems:
+
+| Search | Misses | Reason |
+|---|---|---|
+| Portuguese `caes` | "cão", in two sentences | Typed without its tilde, the word is stemmed as typed. The stemmer needs "cães" to see the plural of "cão". The sentence with "cães" is found. |
+| Russian `рынок` | "рынке" | The stemmer leaves "рынок" whole and gives "рынк" for "рынке", where the "о" drops out. |
+| Arabic `يلعب` | "لعبوا" | The stemmer leaves "يلعب" as it is and gives "لعب" for the past form. |
+| Arabic `قطة` | "القطة", in two sentences | The stemmer leaves the three letters of "قطة" whole and gives "القط" for the word with its article. Nothing is found. |
+
+Six searches find another sentence. Four do so because Lantern matches more than whole words, and two because the expected list leaves out a sentence that has the word:
+
+| Search | Also finds | Reason |
+|---|---|---|
+| English `baking` | "baker", "bakery" | A word also finds the words that it begins: the stem "bake" begins both. |
+| English `cats` | "catch" | The same: the stem "cat" begins "catch". |
+| Italian `pane` | "campanello" | A word of four letters or more is also looked for inside longer words. |
+| Portuguese `feira` | "quintas-feiras" | Each part of a word with a hyphen is a word too. |
+| Spanish `corriendo` | "El perro corre", which comes first | The sentence has "corre", the same form as in an expected sentence. |
+| German `häuser` | "hinter dem Haus" | The sentence has "Haus". |
+
+`tests/languages/sentences.test.ts` runs the same searches in CI and has these ten differences in its `KNOWN` table. It fails when a search that worked misses or finds another sentence, and when one of the ten starts to work. Remove the entry then.
+
+Thirty sentences say whether a language works: its stemmer joins the forms of a word, accents are optional, and a common word is not lost as a stop word. They do not say how well the language ranks. Do not tune on them. A judged query list on a real site exists for English only.
 
 ## Query lists
 
