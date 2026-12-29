@@ -56,7 +56,7 @@ Pagefind does not correct typos, but it finds some of them. For a word that is n
 | Pages added or removed while it runs | No | No | Yes | Yes |
 | License | MIT | MIT | Apache 2.0 | MIT |
 
-Lantern's own index started as a copy of MiniSearch 7.2.0. The language rules, phrases, typo correction, ranking and search modal were added to it.
+Lantern scores a word in a page as MiniSearch 7.2.0 does, and its tests compare the two. The index is Lantern's own, packed to take a fraction of the memory, and so are the language rules, phrases, typo correction, ranking and search modal.
 
 ## Measured against Pagefind
 

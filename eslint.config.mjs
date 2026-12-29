@@ -67,9 +67,22 @@ export default tseslint.config(
   // Which way the parts of the library may import. The core never imports the components: a site
   // that writes its own interface ships the core alone. The tokenizer stands alone, so that a site
   // build could run it, and the display code does not depend on the ranking.
+  //
+  // Nothing of the library imports MiniSearch's index (src/index/), the reference engine built on
+  // it (src/reference.ts), or the saved form of an index (src/saved.ts), which is internal until
+  // an index in parts. The tests and the bench reach them through the reference engine.
   {
     files: ['packages/lantern-search/src/**/*.ts'],
-    ignores: ['packages/lantern-search/src/ui/**'],
+    ignores: ['packages/lantern-search/src/ui/**', 'packages/lantern-search/src/reference.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['**/ui/*', '**/ui', '**/index/*', '**/reference', '**/saved'] },
+      ],
+    },
+  },
+  {
+    files: ['packages/lantern-search/src/reference.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/ui/*', '**/ui'] }] },
   },
   {
@@ -81,7 +94,17 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ['**/ranking/*', '**/engine', '**/ui/*', '**/ui'] },
+        {
+          patterns: [
+            '**/ranking/*',
+            '**/engine',
+            '**/ui/*',
+            '**/ui',
+            '**/index/*',
+            '**/reference',
+            '**/saved',
+          ],
+        },
       ],
     },
   },
@@ -108,8 +131,9 @@ export default tseslint.config(
     },
   },
 
-  // The index is MiniSearch's code, copied without hand edits so that its behaviour stays what its
-  // own tests pin. These are the rules it fails as copied. Turn one back on when the code it flags
+  // src/index/ is MiniSearch's code, copied without hand edits so that its behaviour stays what its
+  // own tests pin. The library searched through it until the packed index (src/packed.ts), which
+  // the tests and the bench now check against it. These are the rules it fails as copied. Turn one back on when the code it flags
   // is changed anyway.
   {
     files: ['packages/lantern-search/src/index/**/*.ts'],

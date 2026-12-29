@@ -16,6 +16,8 @@ export interface Positions {
   stream: Uint32Array;
   /** The fields that are kept, those that are searched. */
   fields: readonly string[];
+  /** For each document, a row with the start and the end of each field in the stream. */
+  ranges: Uint32Array;
   /** The number of a word, or undefined when no document has it. */
   numberOf(word: string): number | undefined;
   /** Where a field of a document is in the stream, from its first word to after its last. */
@@ -90,26 +92,52 @@ export function positionsBuilder(
       ranges[at + 1] = length;
     },
     finish() {
-      const table = Uint32Array.from(ranges);
       const kept = stream.slice(0, length);
-      const documents = Uint32Array.from(counts);
-      // The functions below keep this scope alive, and with it the lists it grew.
+      const made = positionsFrom(
+        {
+          words,
+          documents: Uint32Array.from(counts),
+          stream: kept,
+          fields,
+          ranges: Uint32Array.from(ranges),
+        },
+        rows,
+        numbers,
+      );
+      // The builder is kept alive by the functions it gave. Let go of the lists it grew.
       stream = new Uint32Array(0);
       ranges.length = counts.length = countedIn.length = 0;
-      return {
-        words,
-        documents,
-        stream: kept,
-        fields,
-        numberOf: (word) => numbers.get(word),
-        range(id, field) {
-          const at = rows.get(id);
-          const place = places.get(field);
-          if (at === undefined || place === undefined) return NOWHERE;
-          const start = at * width + place * 2;
-          return [table[start], table[start + 1]];
-        },
-      };
+      return made;
+    },
+  };
+}
+
+/** The positions over their arrays, as the builder leaves them or as a saved index has them. rows
+ * has the place of each document, by id. numbers has the number of each word, when it is known. */
+export function positionsFrom(
+  arrays: Pick<Positions, 'words' | 'documents' | 'stream' | 'fields' | 'ranges'>,
+  rows: ReadonlyMap<string, number>,
+  numbers?: ReadonlyMap<string, number>,
+): Positions {
+  const { words, fields, ranges } = arrays;
+  let numberOf = numbers;
+  if (!numberOf) {
+    const made = new Map<string, number>();
+    // The first word is no word: it stands for the end of a list item.
+    for (let number = 1; number < words.length; number++) made.set(words[number], number);
+    numberOf = made;
+  }
+  const places = new Map(fields.map((field, i) => [field, i]));
+  const width = fields.length * 2;
+  return {
+    ...arrays,
+    numberOf: (word) => numberOf.get(word),
+    range(id, field) {
+      const at = rows.get(id);
+      const place = places.get(field);
+      if (at === undefined || place === undefined) return NOWHERE;
+      const start = at * width + place * 2;
+      return [ranges[start], ranges[start + 1]];
     },
   };
 }

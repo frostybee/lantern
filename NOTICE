@@ -12,6 +12,10 @@ Tag v7.2.0, commit 3d239d1c3ae7aef1bf5d8945dd7b5f0709f646f5
 
 The index in packages/lantern-search/src/index/ and its tests in
 packages/lantern-search/tests/index/ started as copies of MiniSearch's src/ folder.
+The library searched through that index until it got its own, in
+packages/lantern-search/src/packed.ts, which scores documents as MiniSearch does.
+The copy is no longer in the published package. It stays in the repository as the
+reference that the tests and the benchmark compare the library's index with.
 packages/lantern-search/bench/reference/minisearch-7.2.0.js is MiniSearch built
 without changes, kept as the reference the benchmark compares against.
 

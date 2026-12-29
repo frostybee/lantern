@@ -82,7 +82,9 @@ const declared = stemmers.filter((file) =>
 assert.equal(declared.length, stemmers.length, 'a stemmer module has no declaration');
 
 const allowed = /^(dist\/|package\.json$|README\.md$|LICENSE$|NOTICE$|CHANGELOG\.md$)/;
-const unwanted = files.filter((file) => !allowed.test(file) || file.includes('lantern-index'));
+// The reference index of the bench, the engine on it and the saved form are not for a consumer.
+const internal = /lantern-(index|reference)|^dist\/types\/(index\/|reference\.|saved\.)/;
+const unwanted = files.filter((file) => !allowed.test(file) || internal.test(file));
 assert.deepEqual(unwanted, [], 'files that do not belong in the package');
 
 console.log(

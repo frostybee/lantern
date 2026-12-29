@@ -6,7 +6,8 @@
 // The components: dist/lantern-ui.js, which imports the library from the file next to it, and
 // dist/lantern-ui-loader.js, the small part a page loads at once. Each has a minified copy.
 // Its type declarations: dist/types/, written by tsc from tsconfig.build.json.
-// The index alone, dist/lantern-index.js, is for bench/compare-engines.mjs.
+// For the bench and not published: dist/lantern-index.js, MiniSearch's index alone, and
+// dist/lantern-reference.js, the engine on that index, which the packed index is compared with.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
 import { execFileSync } from 'node:child_process';
@@ -26,6 +27,7 @@ const path = (relative) => fileURLToPath(new URL(relative, root));
 const entryPoints = {
   'lantern-search': 'src/search.ts',
   'lantern-index': 'src/index/index.ts',
+  'lantern-reference': 'src/reference.ts',
 };
 
 const shared = {
@@ -43,8 +45,8 @@ function libraryBanner(credit) {
     '/**',
     ` * ${name} ${version}${commit ? `, built from commit ${commit}` : ''}. Built file; do not edit.`,
     ' * MIT licence. Copyright (c) 2026 FrostyBee.',
-    ' * The index started as a copy of MiniSearch 7.2.0 (tag v7.2.0, commit 3d239d1): MIT licence,',
-    ' * Copyright 2022 Luca Ongaro.',
+    ' * The scoring follows MiniSearch 7.2.0 (tag v7.2.0, commit 3d239d1), which the index started',
+    ' * as a copy of: MIT licence, Copyright 2022 Luca Ongaro.',
     ...(credit ? [credit] : []),
     ' * Licence texts: LICENSE and NOTICE in https://github.com/frostybee/lantern',
     ' */',

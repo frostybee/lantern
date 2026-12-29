@@ -126,13 +126,7 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
   const { language, stemmer, stopwords } = options;
   const documents = inheritFilterFields(options.documents, settings.filterFields);
   const tokenizer = createTokenizer(language, { stemmer, stopwords });
-  const engine = await createEngineInSlices(
-    tokenizer,
-    documents,
-    settings.weights,
-    undefined,
-    start,
-  );
+  const engine = await createEngineInSlices(tokenizer, documents, settings.weights, start);
   const index = siteIndex(documents);
   const fields = Object.keys(settings.weights);
   const { synonyms } = settings;

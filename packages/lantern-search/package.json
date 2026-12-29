@@ -46,6 +46,7 @@
   "files": [
     "dist",
     "!dist/lantern-index*",
+    "!dist/lantern-reference*",
     "NOTICE"
   ],
   "scripts": {

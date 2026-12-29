@@ -8,13 +8,17 @@ The scripts here measure a build of the library on the search index of a real si
 
 `typos.mjs` makes mistyped queries from a site's own titles and words, the same ones on every run, and reports how often they find what was meant. Its `words` set is judged by the first page, and a common word can be right by chance, so compare two versions and not the number alone.
 
-`compare-engines.mjs` checks the index against the MiniSearch it started as. It runs the same queries, with the library's tokenizer and ranking, on three indexes:
+`compare-engines.mjs` checks the library's packed index against MiniSearch 7.2.0, which the index started as a copy of. It runs the same queries, with the library's tokenizer and ranking, on three indexes:
 
 - **MiniSearch**, the unmodified 7.2.0 bundle in `reference/`.
-- **Lantern index**, the index inside `dist/lantern-search.js`, which is what a site gets.
-- **Index alone**, the build of `src/index/` in `dist/lantern-index.js`.
+- **Index alone**, the copy of MiniSearch in `src/index/`, built as `dist/lantern-index.js`. It must answer every call of the ranking as MiniSearch does, to the bit and in the same order.
+- **Lantern**, the packed index inside `dist/lantern-search.js`, which is what a site gets.
 
-Until the index is changed on purpose, the three must report the same full list for every query. The script exits with code 1 when they do not.
+For each call that the ranking makes, the packed index must find the same documents as MiniSearch, each with the same score and the same query words. Two scores count as the same within one part in 10^12: the packed index adds up the words that a query word begins in sorted order and MiniSearch in the order of its tree, which moves the last digits. Documents whose scores are the same may come in another order. The script exits with code 1 when a call breaks the rule, and lists the queries whose page lists differ.
+
+The first two run behind the reference engine, `createReferenceEngine` in `src/reference.ts`, which is what the library's engine was before the packed index. It is built as `dist/lantern-reference.js` for the bench and is not published.
+
+`memory.mjs` reports what an engine holds in memory on the packed index and on MiniSearch's, and the size and the time of saving the index and loading it back. Saving and loading are internal to the library until an index in parts.
 
 ## Run the scripts
 
@@ -26,6 +30,7 @@ node bench/compare-builds.mjs <search-index.json> <queries.json> --before=<dist 
 node bench/typos.mjs <search-index.json> [--titles=300] [--words=400] [--misses] [--absent=<search-index.json>] [--dist=<dist folder>]
 node bench/compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<dir>] [--lang=en] [--base=/path] [--verbose]
 node bench/languages.mjs [--verbose] [--dist=<dist folder>]
+node --expose-gc bench/memory.mjs <search-index.json> [--lang=en]
 ```
 
 `<queries.json>` is a list of query strings, or a list of `{ query, expect, set }` objects as in sarde-benchmark's `score/queries.json`. With the second form a script also reports how often an expected page comes first or in the top five.

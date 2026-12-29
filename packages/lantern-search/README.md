@@ -75,4 +75,4 @@ for (const { page } of pages) console.log(page.title, page.url);
 
 ## Licence and credits
 
-MIT. The index started as a copy of [MiniSearch](https://github.com/lucaong/minisearch) 7.2.0, the stemmers are generated from [Snowball](https://snowballstem.org/) 3.2.1, and the icons of the components are from [Lucide](https://lucide.dev). The `NOTICE` file in the package lists every included source with its licence.
+MIT. The index scores pages as [MiniSearch](https://github.com/lucaong/minisearch) 7.2.0 does, which it started as a copy of, the stemmers are generated from [Snowball](https://snowballstem.org/) 3.2.1, and the icons of the components are from [Lucide](https://lucide.dev). The `NOTICE` file in the package lists every included source with its licence.

@@ -1,16 +1,20 @@
-// Checks Lantern's index against the MiniSearch it started as: MiniSearch 7.2.0 built without
-// changes (reference/minisearch-7.2.0.js). Both run behind the library's own engine, tokenizer
+// Checks Lantern's packed index against the MiniSearch that the index started as: MiniSearch 7.2.0
+// built without changes (reference/minisearch-7.2.0.js). All run behind the library's tokenizer
 // and ranking (../dist/lantern-search.js, written by `pnpm build`), so the index is the only
 // difference between the runs.
 //
 //   node compare-engines.mjs <search-index.json> <queries.json> [--stemmers=<dir>] [--lang=en] [--base=/path] [--verbose]
 //
 // The runs:
-//   MiniSearch      the reference bundle.
-//   Lantern index   the index inside dist/lantern-search.js, which is what a site gets.
-//   Index alone     dist/lantern-index.js, the build of src/index/ by itself.
-// Until the index is changed on purpose, every run must give the same full list for every query,
-// and the script exits with code 1 when one does not.
+//   MiniSearch    the reference bundle, behind the reference engine (dist/lantern-reference.js).
+//   Index alone   dist/lantern-index.js, the build of src/index/, behind the same engine. It must
+//                 answer every call of the ranking as MiniSearch does, to the bit and in its order.
+//   Lantern       the packed index inside dist/lantern-search.js, which is what a site gets. On
+//                 every call it must find the same documents with the same scores and the same
+//                 query words. Scores count as the same within one part in 10^12, and documents
+//                 that score the same may come in another order.
+// The script exits with code 1 when a call breaks its rule. It also lists the queries whose page
+// lists differ, which the order of equal scores can cause.
 //
 // --stemmers is a folder of stemmer modules; without it, dist/stemmers is used.
 //
@@ -36,39 +40,46 @@ const lantern = await import(new URL("lantern-search.js", dist));
 const reference = new URL("reference/minisearch-7.2.0.js", import.meta.url);
 const { default: MiniSearch } = await import(reference);
 const { default: IndexAlone } = await import(new URL("lantern-index.js", dist));
+const { createReferenceEngine, tee } = await import(new URL("lantern-reference.js", dist));
 const stemmers = flag("stemmers", "");
 const language = await loadLanguage(stemmers ? folderUrl(stemmers) : new URL("stemmers/", dist), lang);
 
 const site = loadSite(indexPath, queriesPath, flag("base", "") || undefined);
 const { docs } = site;
 
-// The index class of each run. Without one, the engine uses the index it is built with.
+// How each run makes its engine, and whether it must answer as MiniSearch does to the bit.
 const engines = [
-  ["MiniSearch", MiniSearch],
-  ["Lantern index", undefined],
-  ["Index alone", IndexAlone],
+  ["MiniSearch", (tokenizer) => createReferenceEngine(tokenizer, docs, undefined, MiniSearch)],
+  ["Index alone", (tokenizer) => createReferenceEngine(tokenizer, docs, undefined, IndexAlone), true],
+  ["Lantern", (tokenizer) => lantern.createEngine(tokenizer, docs)],
 ];
 
 const runs = [];
-for (const [name, Index] of engines) {
+let first, broken = 0, listsDiffer = 0;
+console.log(`Index: ${Object.keys(site.pages).length} pages, ${docs.length} documents. Queries: ${site.queries.length}.\n`);
+for (const [name, make, exact] of engines) {
   const tokenizer = lantern.createTokenizer(lang, language);
   const t = performance.now();
-  const engine = lantern.createEngine(tokenizer, docs, undefined, Index);
+  const engine = make(tokenizer);
   const buildMs = performance.now() - t;
-  runs.push({ name, buildMs, ...(await runQueries(lantern, engine, tokenizer, site)) });
-}
-
-const [first] = runs;
-let differences = 0;
-console.log(`Index: ${Object.keys(site.pages).length} pages, ${docs.length} documents. Queries: ${site.queries.length}.\n`);
-for (const run of runs) {
-  console.log(`${run.name}`);
-  console.log(`  index build ${run.buildMs.toFixed(0)} ms; query time median ${run.median.toFixed(1)} ms, slowest ${run.slowest.toFixed(0)} ms, all queries ${run.total.toFixed(0)} ms`);
+  const run = { name, engine, ...(await runQueries(lantern, engine, tokenizer, site)) };
+  runs.push(run);
+  console.log(`${name}`);
+  console.log(`  index build ${buildMs.toFixed(0)} ms; query time median ${run.median.toFixed(1)} ms, slowest ${run.slowest.toFixed(0)} ms, all queries ${run.total.toFixed(0)} ms`);
   for (const line of scoreLines(run)) console.log(line);
-  if (run === first) continue;
+  if (!first) {
+    first = run;
+    continue;
+  }
+  // The ranking again, on MiniSearch, with this engine asked the same at every call.
+  const both = tee(first.engine, engine, exact);
+  await runQueries(lantern, both, tokenizer, site);
+  broken += both.differing;
+  console.log(`  against ${first.name}, ${both.calls} calls of the index: ${both.differing} differ${exact ? "" : " by more than the order of equal scores"}`);
+  for (const sample of both.samples) console.log(`    ${sample}`);
   const same = compareLists(site, first, run);
-  differences += same.n - same.all;
-  console.log(`  against ${first.name}: same first page ${same.first}/${same.n}; same top five in the same order ${same.top5}/${same.n}; same top five in any order ${same.top5Set}/${same.n}; same full list ${same.all}/${same.n}`);
+  listsDiffer += same.n - same.all;
+  console.log(`  page lists: same first page ${same.first}/${same.n}; same top five in the same order ${same.top5}/${same.n}; same top five in any order ${same.top5Set}/${same.n}; same full list ${same.all}/${same.n}`);
   for (const query of verbose ? same.differing : same.differing.slice(0, 12)) {
     console.log(`    "${query}"`);
     console.log(`       ${first.name}: ${first.lists[query].slice(0, 3).map(site.title).join(" | ") || "(nothing)"}`);
@@ -81,7 +92,8 @@ const size = (url) => {
   return `${(bytes.length / 1000).toFixed(1)} KB, ${(gzipSync(bytes, { level: 9 }).length / 1000).toFixed(1)} KB gzipped`;
 };
 console.log(`\nFiles: reference/minisearch-7.2.0.js ${size(reference)} (not minified); dist/lantern-index.min.js ${size(new URL("lantern-index.min.js", dist))}; dist/lantern-search.min.js ${size(new URL("lantern-search.min.js", dist))}`);
-if (differences) {
-  console.log(`\n${differences} lists differ from ${first.name}'s. If the index was changed on purpose, explain each in the roadmap.`);
+if (listsDiffer) console.log(`\n${listsDiffer} page lists differ from ${first.name}'s. Explain each in the roadmap.`);
+if (broken) {
+  console.log(`\n${broken} calls of the index are answered otherwise than ${first.name} answers them.`);
   process.exitCode = 1;
 }

@@ -8,5 +8,6 @@
     "outDir": "dist/types",
     "types": []
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/index/**", "src/reference.ts", "src/saved.ts"]
 }

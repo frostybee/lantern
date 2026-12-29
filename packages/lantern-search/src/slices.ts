@@ -16,12 +16,15 @@ interface Turns {
 interface Page {
   document?: { hidden?: boolean };
   requestIdleCallback?: (callback: () => void, options: { timeout: number }) => unknown;
+  requestAnimationFrame?: (callback: () => void) => unknown;
 }
 
 // How the turn is given was measured in Chromium, Firefox and WebKit, with keys typed during the
 // work (Phase 7a of the roadmap has the numbers):
 // - An idle callback comes after the frame and the events that were waiting. With it both
-//   Chromium and Firefox draw every frame.
+//   Chromium and Firefox draw every frame. A frame is asked for with it: on a page that draws
+//   nothing, no idle time is announced, and the callback would come only when its wait is over,
+//   which made the build two and a half times as long.
 // - A message on a channel, where there is no idle callback: Safari, and Node. In Firefox the
 //   messages hold back frames and keys, so it is not the first choice.
 // - Not `scheduler.yield()`: what follows it runs before a frame in Chromium and before a key in
@@ -35,6 +38,7 @@ function turns(): Turns {
     next() {
       // A page that is not shown gets few idle callbacks, and has no reader to keep waiting.
       if (idle && !page.document?.hidden) {
+        page.requestAnimationFrame?.(() => undefined);
         return new Promise((done) =>
           page.requestIdleCallback!(() => done(), { timeout: IDLE_WAIT_MS }),
         );

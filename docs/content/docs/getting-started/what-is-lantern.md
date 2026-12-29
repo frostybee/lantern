@@ -43,7 +43,7 @@ The modal's look follows CSS variables, and its text can be replaced for each la
 
 Lantern is made for documentation: pages of text divided by headings. It works on any host that serves static files, and on a development server.
 
-The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. Preparing the index for search took about one second for a site of 1,730 pages on a desktop computer, and between four and five seconds for one of 10,000 pages, the largest site measured. During that time the reader can keep typing and scrolling: Lantern prepares the index in short steps and lets the browser draw the page between them.
+The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. Preparing the index for search took under one second for a site of 1,730 pages on a desktop computer, and about three seconds for one of 10,000 pages, the largest site measured. During that time the reader can keep typing and scrolling: Lantern prepares the index in short steps and lets the browser draw the page between them.
 
 Choose another tool in these cases:
 

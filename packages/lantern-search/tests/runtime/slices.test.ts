@@ -65,16 +65,21 @@ test('an item that throws ends the work', async () => {
 
 test('a page that is shown gets its turn when it is idle, and a hidden one at once', async () => {
   let idle = 0;
+  let frames = 0;
   vi.stubGlobal('requestIdleCallback', (callback: () => void) => {
     idle++;
     setTimeout(callback, 0);
   });
+  // A frame is asked for with each turn: a page that draws nothing announces no idle time.
+  vi.stubGlobal('requestAnimationFrame', () => frames++);
   await inSlices(items, () => undefined, 0);
   expect(idle).toBe(items.length - 1);
+  expect(frames).toBe(items.length - 1);
 
   vi.stubGlobal('document', { hidden: true });
   await inSlices(items, () => undefined, 0);
   expect(idle).toBe(items.length - 1);
+  expect(frames).toBe(items.length - 1);
 });
 
 test('the engine is the same as the one built in one go', async () => {
@@ -92,6 +97,12 @@ test('the engine is the same as the one built in one go', async () => {
   // The page had its first turn during the build, not after it.
   expect(await first).toBe(0);
 
+  // The index is packed in slices too, to the same bytes.
+  expect(sliced.packed.terms).toEqual(whole.packed.terms);
+  expect(sliced.packed.offsets).toEqual(whole.packed.offsets);
+  expect(sliced.packed.data).toEqual(whole.packed.data);
+  expect(sliced.packed.fieldLength).toEqual(whole.packed.fieldLength);
+  expect(sliced.packed.avgFieldLength).toEqual(whole.packed.avgFieldLength);
   expect(sliced.positions.words).toEqual(whole.positions.words);
   expect(sliced.positions.documents).toEqual(whole.positions.documents);
   expect(sliced.positions.stream).toEqual(whole.positions.stream);

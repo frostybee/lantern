@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createEngine } from '../../src/engine';
 import MiniSearch from '../../src/index/index';
 import { wordCoverage } from '../../src/ranking/coverage';
+import { createReferenceEngine } from '../../src/reference';
 import { wordHits } from '../../src/ranking/search-pages';
 import type { SearchDocument } from '../../src/types';
 import { tokenizerFor } from './site';
@@ -48,9 +49,9 @@ test('the tokenizer imports nothing from outside its folder', async () => {
   expect(outside).toEqual([]);
 });
 
-// The bench gives the engine MiniSearch as it was copied, to check that the index still answers
-// as it does.
-test('the engine searches through the index class it is given', async () => {
+// The bench gives the reference engine MiniSearch as it was copied, to check that the copy in
+// src/index/ still answers as it does.
+test('the reference engine searches through the index class it is given', async () => {
   const tokenizer = await tokenizerFor('en');
   const docs = ['Install it on Windows.', 'Installing.', 'A window.'].map(
     (content, i): SearchDocument => ({ id: `${i}`, url: `/${i}/`, title: 'Page', content }),
@@ -62,10 +63,10 @@ test('the engine searches through the index class it is given', async () => {
       made++;
     }
   }
-  const given = createEngine(tokenizer, docs, undefined, Counted);
+  const given = createReferenceEngine(tokenizer, docs, undefined, Counted);
   expect(made).toBe(1);
   expect(given.search('install windows')).toEqual(
-    createEngine(tokenizer, docs).search('install windows'),
+    createReferenceEngine(tokenizer, docs).search('install windows'),
   );
   expect(made).toBe(1);
 });

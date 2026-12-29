@@ -74,4 +74,4 @@ The demo page searches a small made-up site. To search a real one, set the `LANT
 
 Copyright (c) 2026 FrostyBee.
 
-Lantern is licensed under the [MIT License](LICENSE). It includes code from other projects under their own licenses: the index started as a copy of [MiniSearch](https://github.com/lucaong/minisearch) (MIT), and most of the stemmers come from [Snowball](https://snowballstem.org/) (BSD-3-Clause). The [NOTICE](NOTICE) file lists every included source with its license.
+Lantern is licensed under the [MIT License](LICENSE). It includes code from other projects under their own licenses: the index scores pages as [MiniSearch](https://github.com/lucaong/minisearch) (MIT) does, which it started as a copy of, and most of the stemmers come from [Snowball](https://snowballstem.org/) (BSD-3-Clause). The [NOTICE](NOTICE) file lists every included source with its license.
