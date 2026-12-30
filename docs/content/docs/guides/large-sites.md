@@ -17,7 +17,7 @@ Measured on pages of MDN Web Docs, on a connection of 10 Mbit/s, for a first sea
 
 Each later search fetches the files of its own words, about 60 KB on these sites. With the document list, later searches fetch nothing.
 
-Prepare the index when the document list is large enough to make the first search slow. A small site gains little: the whole list of a site of 142 pages is about 312 KB compressed.
+A small site gains little: the whole list of a site of 142 pages is about 312 KB compressed. The command leaves such a list as it is.
 
 ## Prepare the index
 
@@ -28,49 +28,49 @@ npx lantern-search prepare ./dist
 ```
 
 ```text
-search-index.en.json: 1730 pages, 14303 documents. Wrote search-index.en.prepared (120 KB) and 855 parts, 5165 KB in all, in 1.5 s.
+search-index.en.json: 1730 pages, 14303 documents. Wrote search-index.en.prepared (120 KB) and 855 parts, 5165 KB in all, and kept the list as search-index.en.documents.json, in 1.5 s.
 ```
 
-→ `search-index.en.prepared` and the folder `search-index.en.parts` are next to `search-index.en.json`, one pair for each language.
+The pages of the site need no change. The search components keep the `src` they have, and follow the file they find there. The folder has these files for each language:
 
-Deploy the three together, and run the command again after every build. The folder of the parts is named after their content, so a browser never mixes the files of two builds.
+| File | Content |
+|------|---------|
+| `search-index.en.json` | A pointer: the addresses of the prepared index and of the document list |
+| `search-index.en.prepared` | The first file of the index, which every first search fetches |
+| `search-index.en.parts` | A folder with the parts of the index, fetched as searches need them |
+| `search-index.en.documents.json` | The document list, for a page that cannot use the prepared index |
 
-The files are compressed by the command. Their size does not depend on what the host compresses.
+Deploy all of them, and run the command after every build. A build writes the document list to `search-index.en.json` again. Until the command runs, searches read that list, and never the index of an earlier build.
 
-## Point the search at it
+The command compresses the prepared index itself. Its size does not depend on what the host compresses.
 
-Add `prepared` to the modal, and keep `src`:
+### Options of the command
 
-```html
-<lantern-modal
-  prepared="/search-index.en.prepared"
-  src="/search-index.en.json"
-  lang="en"
-  stemmer="https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/stemmers/en.js"
-></lantern-modal>
-```
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--min-size` | `2` | The smallest document list to prepare, in MB of JSON before compression. `--min-size=0` prepares every list. |
+| `--fields` | none | The [`fields`](/docs/reference/search-options/#options-of-createsearch) option of the site, as names with their weights: `--fields=summary:3,tags:0` |
+| `--filter-fields` | none | The `filterFields` option of the site: `--filter-fields=section,team` |
 
-→ The first search fetches `search-index.en.prepared` and a few files of `search-index.en.parts`. The document list is not fetched.
+Give `--fields` and `--filter-fields` when the site sets these options, with the same values.
 
-`<lantern-config>` takes the same attribute. In JavaScript, give [`prepared`](/docs/reference/search-options/#prepared) to `createSearch`.
+### Scripts that read the document list
+
+After the command, `search-index.en.json` is no longer a list. A script of your own that reads it, such as one that calls `createSearch` with `documents`, has two choices:
+
+- Read `search-index.en.documents.json`.
+- Give the prepared index to `createSearch`, with its [`prepared`](/docs/reference/search-options/#prepared) option.
 
 ## When the prepared index is not used
 
-The search reads the document list of `src` in these cases, and works as it does without a prepared index:
+In these cases the search components read the whole document list, and the search works as it does without a prepared index:
 
 - **Another version:** the command and the page have different versions of `lantern-search`. Run the version that the page loads, such as `npx lantern-search@0.6.0 prepare ./dist`.
-- **Other options:** the page sets `fields` or `filterFields`, and the command was not given the same values.
+- **Other options:** the page sets `fields` or `filterFields`, and the command was not given [the same values](#options-of-the-command).
 - **Another stemmer:** the page has no `stemmer` for the language, or one of its own. The command uses the stemmer module of the language in the file name.
 - **Missing files:** the `.prepared` file is not on the host.
 
-To check, open the browser's network panel and search. A request for `search-index.en.json` means that the prepared index was not used.
-
-Give the options of the page to the command:
-
-| Flag | Example | Same as |
-|------|---------|---------|
-| `--fields` | `--fields=summary:3,tags:0` | The [`fields`](/docs/reference/search-options/#options-of-createsearch) option: names with their weights |
-| `--filter-fields` | `--filter-fields=section,team` | The `filterFields` option |
+To check, open the browser's console and search. A warning that begins with `lantern-search:` says that the prepared index was not used. For another version, it has the command to run.
 
 ## What changes for readers
 
@@ -80,7 +80,7 @@ Give the options of the page to the command:
 
 ## Languages written without spaces
 
-Do not prepare the index of a site in Chinese, Japanese or Thai. Browsers divide such text into words themselves, and Firefox does not divide it as the command does, so a search there would miss words. Keep the document list for these languages.
+Do not prepare the index of a site in Chinese, Japanese or Thai. The command does not refuse it. Browsers divide such text into words themselves, and Firefox does not divide it as the command does, so a search there would miss words. Keep the document list for these languages.
 
 ## Prepare it from your own build
 
@@ -93,15 +93,19 @@ import { prepareIndex } from 'lantern-search/prepare';
 import { stemmer, stopwords } from 'lantern-search/stemmers/en';
 
 const documents = JSON.parse(await readFile('dist/search-index.en.json', 'utf8'));
-const { first, files } = prepareIndex({ language: 'en', stemmer, stopwords, documents });
+const { files, pointer, list } = prepareIndex({ language: 'en', stemmer, stopwords, documents });
 
 for (const [path, bytes] of files) {
   await mkdir(dirname(join('dist', path)), { recursive: true });
   await writeFile(join('dist', path), bytes);
 }
-console.log(`prepared="/${first}"`);
+await writeFile(join('dist', list), JSON.stringify(documents));
+// The pointer takes the place of the document list, so it is written last.
+await writeFile('dist/search-index.en.json', JSON.stringify(pointer));
 ```
 
-→ The same files as the command writes, and the address to give as `prepared`.
+→ The `dist` folder has the same files as after the command.
+
+Run the script once after each build: it reads the document list from `search-index.en.json`, which it then replaces. It has no size limit, and it leaves the parts of an earlier build in `search-index.en.parts`.
 
 `prepareIndex` also takes `fields`, `filterFields`, and `name`, the name of the files without their ending.

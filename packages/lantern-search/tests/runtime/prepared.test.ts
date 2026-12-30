@@ -3,7 +3,12 @@
 // prepared index cannot be used.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { prepareIndex } from '../../src/prepare';
-import { type QueryOptions, type SearchOptions, createSearch } from '../../src/search';
+import {
+  LIBRARY_VERSION,
+  type QueryOptions,
+  type SearchOptions,
+  createSearch,
+} from '../../src/search';
 import * as english from '../../src/stemmers/en';
 import type { SearchDocument } from '../../src/types';
 import { makeSite } from '../ui/site';
@@ -183,6 +188,25 @@ test('the parts are in a folder named by what is in them', () => {
   expect(folder(changed)[1]).not.toBe(folder(documents)[1]);
 });
 
+test('a pointer names the index, the document list and the version', () => {
+  const documents = makeSite();
+  const { first, list, pointer } = prepareIndex({ ...language, documents });
+  expect(list).toBe('search-index.en.documents.json');
+  const hash = pointer.prepared.split('?')[1];
+  expect(hash).toMatch(/^[0-9a-f]{12}$/);
+  expect(pointer).toEqual({
+    prepared: `${first}?${hash}`,
+    documents: `${list}?${hash}`,
+    library: LIBRARY_VERSION,
+  });
+  // The addresses change with the documents, and only then.
+  expect(prepareIndex({ ...language, documents }).pointer).toEqual(pointer);
+  const changed = [{ ...documents[0], content: 'Other.' }, ...documents.slice(1)];
+  expect(prepareIndex({ ...language, documents: changed }).pointer.prepared).not.toBe(
+    pointer.prepared,
+  );
+});
+
 test('an address with a query, and one from the root of the site', async () => {
   const documents = makeSite();
   const prepared = prepareIndex({ ...language, documents });
@@ -202,6 +226,9 @@ test('prepared is an address, and documents are needed without it', () => {
       /"prepared" is the address of a prepared index/,
     ),
     expect(wrong({ prepared: 3 })).rejects.toThrow(/"prepared" is the address of a prepared index/),
+    expect(
+      wrong({ documents: { prepared: 'a.prepared', documents: 'a.documents.json' } }),
+    ).rejects.toThrow(/"documents" is the pointer that the "prepare" command wrote/),
     expect(wrong({})).rejects.toThrow(/"documents" is a list of documents/),
     expect(wrong({ prepared: '/a.prepared', documents: 'no' })).rejects.toThrow(
       /"documents" is a list of documents/,

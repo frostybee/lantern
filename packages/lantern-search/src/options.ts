@@ -178,6 +178,11 @@ export function resolveOptions(options: SearchOptions): SearchSettings {
   if (prepared !== undefined && (typeof prepared !== 'string' || !prepared)) {
     fail(`"prepared" is the address of a prepared index, not ${JSON.stringify(prepared)}`);
   }
+  if (typeof (documents as { prepared?: unknown } | undefined)?.prepared === 'string') {
+    fail(
+      '"documents" is the pointer that the "prepare" command wrote, not a list. Give its "prepared" address as the "prepared" option, or fetch the list from its "documents" address',
+    );
+  }
   if (
     prepared === undefined
       ? !Array.isArray(documents)

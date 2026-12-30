@@ -29,8 +29,8 @@ export default defineConfig({
           response.setHeader('Content-Type', 'application/json');
           response.end(large);
         });
-        // The prepared index of the same site, as the `prepare` command writes it. It is made with
-        // the built files, since a page uses the index of its own version of the library.
+        // The prepared index of the same site, as the `prepare` command writes it, with its
+        // pointer and the document list. It is made with the built files, since a page uses the index of its own version of the library.
         let prepared: Promise<Map<string, Uint8Array>> | undefined;
         const built = (file: string) =>
           pathToFileURL(fileURLToPath(new URL(`../../dist/${file}`, import.meta.url))).href;
@@ -38,10 +38,17 @@ export default defineConfig({
           prepared ??= Promise.all([
             import(built('lantern-prepare.js')) as Promise<typeof Prepare>,
             import(built('stemmers/en.js')) as Promise<typeof English>,
-          ]).then(
-            ([{ prepareIndex }, { stemmer, stopwords }]) =>
-              prepareIndex({ language: 'en', stemmer, stopwords, documents: makeSite() }).files,
-          );
+          ]).then(([{ prepareIndex }, { stemmer, stopwords }]) => {
+            const documents = makeSite();
+            const { files, pointer, list } = prepareIndex({
+              language: 'en',
+              stemmer,
+              stopwords,
+              documents,
+            });
+            const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+            return files.set('search-index.en.json', json(pointer)).set(list, json(documents));
+          });
           void prepared.then((files) => {
             const bytes = files.get((request.url ?? '').split('?')[0].slice(1));
             if (!bytes) {

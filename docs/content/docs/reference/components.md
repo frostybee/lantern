@@ -24,8 +24,7 @@ sidebar:
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
-| `src` | none | The address of the [search index](/docs/guides/search-index/). |
-| `prepared` | none | The address of a [prepared index](/docs/guides/large-sites/), which is searched in place of the documents of `src`. |
+| `src` | none | The address of the [search index](/docs/guides/search-index/). On a site that [prepares its index](/docs/guides/large-sites/), the address stays the same. |
 | `lang` | the page's language | The language of the documents. |
 | `stemmer` | none | The address of the [stemmer](/docs/guides/internationalization/#languages-with-a-stemmer). |
 | `filters` | none | JSON. What every search is [limited to](/docs/guides/filters-and-weights/). |
@@ -37,7 +36,7 @@ sidebar:
 | `instance` | `default` | The name of the search. Elements with the same name share it. |
 | `mode` | `normal` | On `<lantern-config>` only: `normal` or `full`. |
 
-A change to an attribute applies at once. A new `src`, `prepared`, `lang`, `stemmer` or `options` prepares the documents again.
+A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` prepares the documents again.
 
 The other four elements take only `instance`.
 

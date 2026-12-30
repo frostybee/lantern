@@ -38,6 +38,7 @@ export type { FieldWeight, QueryDefaults, QueryOptions, SearchOptions } from './
 export type {
   Boosts,
   Filters,
+  IndexPointer,
   LanguageData,
   PageInfo,
   SearchDocument,
@@ -271,6 +272,7 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
 
 // The parts of the search, for the tests, the bench and a modal that builds its own snippets.
 export {
+  LIBRARY_VERSION,
   bestWindow,
   createEngine,
   createEngineInSlices,

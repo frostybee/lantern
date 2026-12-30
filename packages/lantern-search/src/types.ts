@@ -136,3 +136,14 @@ export interface PageGroup {
   /** Found only by allowing a typo. */
   fuzzy?: boolean;
 }
+
+/** What a prepared site has in place of its document list. The addresses are read from the folder
+ * of the pointer. */
+export interface IndexPointer {
+  /** The first file of the prepared index. */
+  prepared: string;
+  /** The document list, for a page that cannot use the prepared index. */
+  documents: string;
+  /** The version of the library that made the index, the only one that uses it. */
+  library: string;
+}

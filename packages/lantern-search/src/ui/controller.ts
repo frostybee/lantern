@@ -3,6 +3,8 @@
 // without a browser. Views subscribe to it and draw what it holds.
 import {
   type Filters,
+  type IndexPointer,
+  LIBRARY_VERSION,
   type LanguageData,
   type MatchSpans,
   type PageInfo,
@@ -12,7 +14,7 @@ import {
   type SearchDocument,
   createSearch,
 } from '../search';
-import { type DocumentList, readDocumentList } from './documents';
+import { type DocumentList, readDocumentList, readPointer } from './documents';
 import { NO_SPANS } from './excerpts';
 import { type ComponentOptions, searchOptions } from './options';
 import { type Recents, type RecentsStorage, createRecents } from './recents';
@@ -21,12 +23,9 @@ import { type StringSettings, type Strings, createStrings } from './strings';
 /** What a site sets on `<lantern-modal>` or `<lantern-config>`. Plain data, but for `languageData`,
  * which holds the stemmer function of a site that has it in memory. */
 export interface Settings {
-  /** The address of the search index. */
+  /** The address of the search index: the document list, or the pointer that the `prepare` command
+   * put in its place. */
   src: string;
-  /** The address of a prepared index, the `.prepared` file that the `prepare` command wrote. A
-   * search then fetches the files it needs, and `src` is read only when that index cannot be
-   * used. */
-  prepared: string;
   /** The language of the documents, such as "en" or "pt-BR". */
   lang: string;
   /** The address of the stemmer module of the language. Without it, words are matched as written. */
@@ -48,7 +47,6 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   src: '',
-  prepared: '',
   lang: '',
   stemmer: '',
   filters: {},
@@ -141,8 +139,6 @@ export class SearchController {
   /** The search goes through a prepared index: a query returns the pages and sections that are
    * shown, with their texts, and is asked again for more. */
   private lazy = false;
-  /** The prepared index of these settings could not be used: the documents are read. */
-  private notPrepared: Settings | null = null;
   private ready: Promise<Search> | null = null;
   /** The fetch and the build that are under way. */
   private refreshing: Promise<void> | null = null;
@@ -187,15 +183,7 @@ export class SearchController {
       this.recents = createRecents(settings.storageKey, this.deps.storage);
     }
     if (changed('stemmer', 'languageData')) this.language = null;
-    const newSource = changed(
-      'src',
-      'prepared',
-      'documents',
-      'stemmer',
-      'languageData',
-      'lang',
-      'options',
-    );
+    const newSource = changed('src', 'documents', 'stemmer', 'languageData', 'lang', 'options');
     if (newSource) {
       this.dropIndex();
       if (this.active) void this.load().catch(() => undefined);
@@ -229,8 +217,8 @@ export class SearchController {
   }
 
   private get hasSource(): boolean {
-    const { src, documents, prepared } = this.settings;
-    return Boolean(src || documents || prepared);
+    const { src, documents } = this.settings;
+    return Boolean(src || documents);
   }
 
   /** Resolves to the search once the documents are indexed. Rejects when they cannot be loaded. */
@@ -243,7 +231,6 @@ export class SearchController {
     clearTimeout(this.pollTimer);
     this.search = null;
     this.lazy = false;
-    this.notPrepared = null;
     this.ready = null;
     this.refreshing = null;
     this.revision = undefined;
@@ -265,15 +252,11 @@ export class SearchController {
     return this.language;
   }
 
-  private async fetchList(): Promise<DocumentList> {
-    const { documents, src } = this.settings;
-    if (documents) return { documents, building: false, revision: 0 };
-    if (!src) throw new Error('lantern-search: set "src" to the address of the search index');
-    const response = await this.deps.fetch(src);
-    if (!response.ok) throw new Error(`lantern-search: ${src} answered ${response.status}`);
-    const payload = await response.json();
-    this.live = !Array.isArray(payload);
-    return readDocumentList(payload);
+  private async fetchJson(address: string): Promise<unknown> {
+    if (!address) throw new Error('lantern-search: set "src" to the address of the search index');
+    const response = await this.deps.fetch(address);
+    if (!response.ok) throw new Error(`lantern-search: ${address} answered ${response.status}`);
+    return response.json();
   }
 
   // Fetches the documents and indexes them, unless they are the ones already indexed. One at a
@@ -289,17 +272,27 @@ export class SearchController {
     return this.refreshing;
   }
 
-  // The search through the prepared index of the settings, or null when that index cannot be
-  // used: it is missing, or it was made for another version of the library or other options.
-  private async openPrepared(source: Settings): Promise<Search | null> {
-    const { stemmer, stopwords } = await this.loadLanguage();
+  // The search through the prepared index of a pointer, or null when that index cannot be used: it
+  // is missing, or it was made by another version of the library or for other options. The search
+  // works all the same, so only the console says that the whole document list is read.
+  private async openPrepared(
+    source: Settings,
+    pointer: IndexPointer,
+    { stemmer, stopwords }: LanguageData,
+  ): Promise<Search | null> {
+    if (pointer.library !== LIBRARY_VERSION) {
+      console.warn(
+        `lantern-search: the index at ${source.src} was prepared by version ${pointer.library}, and this page has version ${LIBRARY_VERSION}. The whole document list is read. Run "npx lantern-search@${LIBRARY_VERSION} prepare" on the built site.`,
+      );
+      return null;
+    }
     try {
       return await this.deps.createSearch({
         ...searchOptions(source.options),
         language: source.lang,
         stemmer,
         stopwords,
-        prepared: source.prepared,
+        prepared: pointer.prepared,
       });
     } catch (error) {
       // An option that is wrong is a mistake in the page, which its author finds in the console.
@@ -307,6 +300,9 @@ export class SearchController {
         console.error(error);
         throw error;
       }
+      console.warn(
+        `lantern-search: the prepared index at ${pointer.prepared} cannot be used. The whole document list is read. The file is missing, or it was made with another stemmer, other stop words, or other "fields" or "filterFields" than this page has.`,
+      );
       return null;
     }
   }
@@ -314,9 +310,22 @@ export class SearchController {
   private async fetchAndIndex(): Promise<void> {
     const source = this.settings;
     try {
-      if (source.prepared && !source.documents && this.notPrepared !== source) {
-        if (this.search && this.lazy) return;
-        const search = await this.openPrepared(source);
+      const [language, payload] = await Promise.all([
+        this.loadLanguage(),
+        source.documents ?? this.fetchJson(source.src),
+      ]);
+      // The source changed while this was loading. Whoever waits for this load gets the search of
+      // the new source.
+      if (!this.sameSource(source)) {
+        await this.load();
+        return;
+      }
+
+      const pointer = readPointer(payload, source.src);
+      this.live = !pointer && !Array.isArray(payload);
+      let list: DocumentList;
+      if (pointer) {
+        const search = await this.openPrepared(source, pointer, language);
         if (!this.sameSource(source)) {
           await this.load();
           return;
@@ -334,16 +343,13 @@ export class SearchController {
           this.emit('sections');
           return;
         }
-        // The documents are read in its place, when the page names them.
-        this.notPrepared = source;
-        if (!source.src) throw new Error('lantern-search: the prepared index cannot be used');
-      }
-      const [language, list] = await Promise.all([this.loadLanguage(), this.fetchList()]);
-      // The source changed while this was loading. Whoever waits for this load gets the search of
-      // the new source.
-      if (!this.sameSource(source)) {
-        await this.load();
-        return;
+        list = readDocumentList(await this.fetchJson(pointer.documents));
+        if (!this.sameSource(source)) {
+          await this.load();
+          return;
+        }
+      } else {
+        list = readDocumentList(payload);
       }
 
       this.unavailable = false;
@@ -412,7 +418,6 @@ export class SearchController {
     const now = this.settings;
     return (
       other.src === now.src &&
-      other.prepared === now.prepared &&
       other.documents === now.documents &&
       other.stemmer === now.stemmer &&
       other.languageData === now.languageData &&

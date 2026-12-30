@@ -16,7 +16,7 @@ The [components](/docs/reference/components/) take some of these options in thei
 | Option | Type | Default | Description | In components |
 |--------|------|---------|-------------|---------------|
 | `documents` | object[] | required without `prepared` | The documents of the [search index](/docs/guides/search-index/). | `src` |
-| `prepared` | string | none | The address of a prepared index, which is searched in place of `documents`. See [`prepared`](#prepared). | `prepared` |
+| `prepared` | string | none | The address of a prepared index, which is searched in place of `documents`. See [`prepared`](#prepared). | `src` |
 | `language` | string | required | The language tag of the documents, such as `"en"` or `"pt-BR"`. | `lang` |
 | `stemmer` | function | none | The `stemmer` export of a stemmer module. | `stemmer` |
 | `stopwords` | string[] | none | The `stopwords` export of a stemmer module: common words that are left out of a search. | `stemmer` |
@@ -47,18 +47,21 @@ Write the files with the `prepare` command, which reads each `search-index.<lang
 npx lantern-search prepare ./dist
 ```
 
-→ `search-index.en.prepared` and the folder `search-index.en.parts` are written next to `search-index.en.json`.
+→ `search-index.en.json` is now a pointer, with the names of the prepared index and of the document list.
 
-Give the address of the `.prepared` file as `prepared`:
+The components follow the pointer. In JavaScript, fetch it and give the address of the index as `prepared`:
 
 ```js
+const pointer = await (await fetch('/search-index.en.json')).json();
 const search = await createSearch({
   language: 'en',
   stemmer,
   stopwords,
-  prepared: '/search-index.en.prepared',
+  prepared: `/${pointer.prepared}`,
 });
 ```
+
+The names in the pointer are relative to its folder. `pointer.documents` is the name of the document list.
 
 The index is used only when it matches the page:
 

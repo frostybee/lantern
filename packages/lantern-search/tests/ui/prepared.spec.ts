@@ -38,8 +38,11 @@ test('finds what the document list finds, without fetching it', async ({ page })
   await expect(options(page).first().locator('.result-excerpt mark').first()).toHaveText(
     /install/i,
   );
-  expect(asked[0]).toBe('prepared/search-index.en.prepared');
-  expect(asked.every((address) => address.startsWith('prepared/'))).toBe(true);
+  expect(asked.slice(0, 2)).toEqual([
+    'prepared/search-index.en.json',
+    'prepared/search-index.en.prepared',
+  ]);
+  expect(asked).not.toContain('prepared/search-index.en.documents.json');
   expect(asked.some((address) => /\.parts\/[0-9a-f]{12}\/t\d+$/.test(address))).toBe(true);
   expect(asked.some((address) => /\.parts\/[0-9a-f]{12}\/x\d+$/.test(address))).toBe(true);
   expect(new Set(asked).size).toBe(asked.length);
@@ -110,12 +113,38 @@ test('a part that cannot be fetched is reported, and found again once it is back
 });
 
 test('without the prepared index, the document list is read', async ({ page }) => {
-  await page.route('**/search-index.en.prepared', (route) =>
+  await page.route(/search-index\.en\.prepared/, (route) =>
     route.fulfill({ status: 404, body: '' }),
   );
   const asked = fixtures(page);
   await open(page);
   await search(page, 'install');
   await expect(options(page).first().locator('.result-title')).toHaveText('Install');
-  expect(asked).toEqual(['prepared/search-index.en.prepared', 'site.json']);
+  expect(asked).toEqual([
+    'prepared/search-index.en.json',
+    'prepared/search-index.en.prepared',
+    'prepared/search-index.en.documents.json',
+  ]);
+});
+
+test('an index of another version is left alone, and the console says what to run', async ({
+  page,
+}) => {
+  await page.route('**/fixtures/prepared/search-index.en.json', async (route) => {
+    const response = await route.fetch();
+    const pointer = (await response.json()) as object;
+    await route.fulfill({ json: { ...pointer, library: '0.0.1' } });
+  });
+  const asked = fixtures(page);
+  const warned = page.waitForEvent('console', (message) => message.type() === 'warning');
+  await open(page);
+  expect((await warned).text()).toMatch(
+    /version 0\.0\.1.*npx lantern-search@\d+\.\d+\.\d+ prepare/,
+  );
+  await search(page, 'install');
+  await expect(options(page).first().locator('.result-title')).toHaveText('Install');
+  expect(asked).toEqual([
+    'prepared/search-index.en.json',
+    'prepared/search-index.en.documents.json',
+  ]);
 });

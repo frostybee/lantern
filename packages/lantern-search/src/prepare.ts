@@ -7,6 +7,10 @@
 // as it needs them. It is built with the library's own tokenizer, which needs no browser. Each
 // file is compressed here, so that its size does not depend on what the host of the site
 // compresses.
+//
+// A small pointer takes the place of the document list, at the address that the search components
+// know, and the list is kept under another name. The next build of the site writes its list over
+// the pointer, so that an index of an earlier build is never searched in its place.
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { LIBRARY_VERSION } from './about';
@@ -15,7 +19,9 @@ import { type SearchOptions, resolveOptions } from './options';
 import { saveParts } from './parts';
 import { inheritFilterFields } from './site';
 import { createTokenizer } from './tokenizer/tokenizer';
-import type { SearchDocument } from './types';
+import type { IndexPointer, SearchDocument } from './types';
+
+export type { IndexPointer };
 
 /** The options of `createSearch` that an index depends on. Give them the same values there. */
 export interface PrepareOptions extends Pick<
@@ -33,6 +39,17 @@ export interface PreparedIndex {
   first: string;
   /** Every file to write, by its path from the folder of the first file. */
   files: Map<string, Uint8Array>;
+  /** What to write as JSON in place of the document list, after every other file. */
+  pointer: IndexPointer;
+  /** The name to keep the document list under, next to the first file. */
+  list: string;
+}
+
+// Names files by what is in them.
+function hashOf(parts: Iterable<string | Uint8Array>): string {
+  const hash = createHash('sha256');
+  for (const part of parts) hash.update(part);
+  return hash.digest('hex').slice(0, 12);
 }
 
 export function prepareIndex(options: PrepareOptions): PreparedIndex {
@@ -57,9 +74,7 @@ export function prepareIndex(options: PrepareOptions): PreparedIndex {
       // The folder of the parts is named by what is in them: a browser that kept parts of the
       // index of another build of the site does not mix them with these.
       folder(parts) {
-        const hash = createHash('sha256');
-        for (const [part, bytes] of parts) hash.update(part).update(bytes);
-        return `${name}.parts/${hash.digest('hex').slice(0, 12)}/`;
+        return `${name}.parts/${hashOf([...parts].flat())}/`;
       },
     },
   );
@@ -67,5 +82,14 @@ export function prepareIndex(options: PrepareOptions): PreparedIndex {
   const first = `${name}.prepared`;
   const files = new Map([[first, packed(saved.first)]]);
   for (const [part, bytes] of saved.files) files.set(saved.folder + part, packed(bytes));
-  return { first, files };
+  // The first file and the list keep their names from build to build. The hash in their addresses
+  // keeps a browser from taking a copy of an earlier build, whose parts are gone.
+  const version = hashOf([files.get(first)!]);
+  const list = `${name}.documents.json`;
+  const pointer: IndexPointer = {
+    prepared: `${first}?${version}`,
+    documents: `${list}?${version}`,
+    library: LIBRARY_VERSION,
+  };
+  return { first, files, pointer, list };
 }

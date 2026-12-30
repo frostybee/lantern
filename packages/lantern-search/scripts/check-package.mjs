@@ -44,20 +44,61 @@ const documents = [
 ];
 const site = mkdtempSync(join(tmpdir(), 'lantern-check-'));
 try {
-  writeFileSync(join(site, 'search-index.en.json'), JSON.stringify(documents));
-  const { bin } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
-  const said = execFileSync(process.execPath, [join(cwd, bin['lantern-search']), 'prepare', site], {
-    encoding: 'utf8',
-  });
+  const address = join(site, 'search-index.en.json');
+  const list = JSON.stringify(documents);
+  writeFileSync(address, list);
+  const { bin, version } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+  const prepare = (...flags) =>
+    execFileSync(process.execPath, [join(cwd, bin['lantern-search']), 'prepare', site, ...flags], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+  const parts = () => readdirSync(join(site, 'search-index.en.parts'));
+
+  // A small list is left as it is, and a pointer takes the place of one that is prepared.
+  assert.match(prepare(), /search-index\.en\.json: 0\.0 MB, left as it is\./);
+  assert.deepEqual(readdirSync(site), ['search-index.en.json']);
+  assert.equal(readFileSync(address, 'utf8'), list);
   assert.match(
-    said,
+    prepare('--min-size=0'),
     /search-index\.en\.json: 2 pages, 2 documents\. Wrote search-index\.en\.prepared/,
   );
-  assert.deepEqual(readdirSync(site).sort(), [
+  const preparedFiles = [
+    'search-index.en.documents.json',
     'search-index.en.json',
     'search-index.en.parts',
     'search-index.en.prepared',
-  ]);
+  ];
+  assert.deepEqual(readdirSync(site).sort(), preparedFiles);
+  assert.equal(readFileSync(join(site, 'search-index.en.documents.json'), 'utf8'), list);
+  const pointer = readFileSync(address, 'utf8');
+  assert.equal(JSON.parse(pointer).library, version);
+
+  // A second run, with or without the flag, reads the list where the first one put it.
+  assert.match(prepare(), /2 pages, 2 documents/);
+  assert.equal(readFileSync(address, 'utf8'), pointer);
+  assert.equal(readFileSync(join(site, 'search-index.en.documents.json'), 'utf8'), list);
+
+  // The next build writes its list over the pointer: that list is prepared, and the parts of the
+  // build before are gone.
+  const before = parts();
+  writeFileSync(address, JSON.stringify([{ ...documents[0], content: 'Changed.' }, documents[1]]));
+  prepare('--min-size=0');
+  assert.equal(parts().length, 1);
+  assert.notDeepEqual(parts(), before);
+  assert.notEqual(readFileSync(address, 'utf8'), pointer);
+  writeFileSync(address, list);
+  prepare('--min-size=0');
+  assert.deepEqual(parts(), before);
+  assert.deepEqual(readdirSync(site).sort(), preparedFiles);
+
+  // Without the list, a pointer cannot be prepared again.
+  rmSync(join(site, 'search-index.en.documents.json'));
+  assert.throws(() => prepare(), /which is not there\. Build the site again first/);
+  for (const wrong of ['', 'big', '-1']) {
+    assert.throws(() => prepare(`--min-size=${wrong}`), /--min-size is a number of MB/);
+  }
+
   const realFetch = globalThis.fetch;
   const asked = [];
   globalThis.fetch = (address) => {
