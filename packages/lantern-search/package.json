@@ -61,7 +61,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:ui": "node scripts/build.mjs && playwright test",
+    "test:ui": "node scripts/build.mjs && playwright test && playwright test --config tests/ui/timing.config.ts",
     "ui:dev": "node scripts/build.mjs && vite --config tests/ui/vite.config.ts --open /tests/ui/pages/demo.html",
     "test:docs": "playwright test --config tests/docs/playwright.config.ts",
     "bench": "node bench/compare-engines.mjs",

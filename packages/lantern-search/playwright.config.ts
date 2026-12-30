@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/ui',
   testMatch: '*.spec.ts',
+  // It measures time, and runs after the others: see tests/ui/timing.config.ts.
+  testIgnore: 'build.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env['CI'],
   reporter: process.env['CI'] ? 'github' : 'list',

@@ -62,6 +62,12 @@ pnpm -F lantern-search exec playwright test --headed   # run the tests in visibl
 
 These two load the files that are already in `dist/`, so run `pnpm build` first after a change to the source.
 
+The tests in `build.spec.ts` measure time, so `pnpm test:ui` runs them last, one at a time. To run only those, with nothing else at work on the computer:
+
+```sh
+pnpm -F lantern-search exec playwright test --config tests/ui/timing.config.ts
+```
+
 To try the components yourself, open the demo page:
 
 ```sh
