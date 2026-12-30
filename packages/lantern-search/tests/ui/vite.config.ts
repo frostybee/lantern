@@ -12,7 +12,14 @@ export default defineConfig({
   appType: 'mpa',
   // Vite serves the files of this repository only. Leave `server.fs` as it is: any website that is
   // open in the browser can send requests to this server.
-  server: { host: '127.0.0.1', port: 4330, strictPort: true },
+  // The indexes and trials in .cache/ are thousands of files. Finding them all to watch them holds up
+  // the first pages by seconds, and more on a cold start.
+  server: {
+    host: '127.0.0.1',
+    port: 4330,
+    strictPort: true,
+    watch: { ignored: ['**/.cache/**'] },
+  },
   plugins: [
     {
       name: 'fixtures',
