@@ -48,3 +48,18 @@ export function bind(modal: LanternModal): SearchBinding {
 
 export const querySettings: Partial<Settings> = { src: '/search-index.en.json', queryParam: 'q' };
 export const sameElement: LanternModal = document.createElement('lantern-modal');
+
+// A prepared index: a build script writes it, and the page gives its address.
+import { type PreparedIndex, prepareIndex } from 'lantern-search/prepare';
+
+export function prepare(): PreparedIndex {
+  return prepareIndex({ language: 'en', stemmer, stopwords, documents, filterFields: ['section'] });
+}
+
+export const prepared = createSearch({
+  language: 'en',
+  stemmer,
+  stopwords,
+  prepared: '/search-index.en.prepared',
+  filterFields: ['section'],
+});

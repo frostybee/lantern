@@ -190,6 +190,27 @@ export interface PackedReader {
   search(words: readonly string[], prefix: boolean, all: boolean): Found;
 }
 
+/** A stretch of the sorted words with their lists: a whole index, or one part of an index in
+ * parts. */
+export interface Segment {
+  terms: string[];
+  offsets: Uint32Array;
+  data: Uint8Array;
+}
+
+/** Where a reader takes the lists from. */
+export interface Lists {
+  /** The stretches that can have a word, and with `prefix` the words that it begins, in the order
+   * of the words. An index in parts stops here when a stretch is not loaded. */
+  segments(word: string, prefix: boolean): readonly Segment[];
+  /** The number of distinct tokens of each field of each document, or null when the lists have it
+   * after each document, as the parts of an index in parts do. */
+  fieldLength: Uint16Array | Uint32Array | null;
+  avgFieldLength: Float64Array;
+  documentCount: number;
+  fieldCount: number;
+}
+
 /** boosts has the weight of each field, by its number. prefixWeight is what a word that a query
  * word only begins counts, at most. */
 export function packedReader(
@@ -197,7 +218,17 @@ export function packedReader(
   boosts: readonly number[],
   prefixWeight: number,
 ): PackedReader {
-  const { terms, offsets, data, fieldLength, avgFieldLength, documentCount, fieldCount } = packed;
+  const whole = [packed];
+  return listReader({ ...packed, segments: () => whole }, boosts, prefixWeight);
+}
+
+/** The reader over lists that come in stretches (see Lists). */
+export function listReader(
+  lists: Lists,
+  boosts: readonly number[],
+  prefixWeight: number,
+): PackedReader {
+  const { fieldLength, avgFieldLength, documentCount, fieldCount } = lists;
   // Two rows of scores, the result so far and the word being read, made at the first search. A
   // row is in a slot when its stamp is the id of the slot, so nothing is cleared between searches.
   let slots: [Slot, Slot] | undefined;
@@ -211,7 +242,7 @@ export function packedReader(
   }
 
   // The first word that is not before `word`.
-  function lowerBound(word: string): number {
+  function lowerBound(terms: readonly string[], word: string): number {
     let low = 0;
     let high = terms.length;
     while (low < high) {
@@ -223,7 +254,7 @@ export function packedReader(
   }
 
   // Adds the documents of the word at `k` to a slot, each with its score times `weight`.
-  function add(k: number, weight: number, into: Slot): void {
+  function add({ offsets, data }: Segment, k: number, weight: number, into: Slot): void {
     const { score, stamp, id, rows } = into;
     let p = offsets[k];
     let byte = data[p++];
@@ -247,7 +278,13 @@ export function packedReader(
         for (let shift = 7; byte & 128; shift += 7) step |= ((byte = data[p++]) & 127) << shift;
         row += step;
         // And a document more the shorter its field is.
-        const length = fieldLength[row * fieldCount + f];
+        let length: number;
+        if (fieldLength) length = fieldLength[row * fieldCount + f];
+        else {
+          byte = data[p++];
+          length = byte & 127;
+          for (let shift = 7; byte & 128; shift += 7) length |= ((byte = data[p++]) & 127) << shift;
+        }
         const s = weighted * (rarity * (D + (K + 1) / (1 + K * (1 - B + (B * length) / mean))));
         if (stamp[row] === id) score[row] += s;
         else {
@@ -260,15 +297,18 @@ export function packedReader(
   }
 
   function forWord(word: string, prefix: boolean, into: Slot): Slot {
-    const first = lowerBound(word);
-    if (terms[first] === word) add(first, 1, into);
-    if (!prefix) return into;
-    // The words that it begins follow it in the sorted list, up to the first that it does not.
-    for (let k = first; k < terms.length; k++) {
-      const term = terms[k];
-      if (!term.startsWith(word)) break;
-      const more = term.length - word.length;
-      if (more) add(k, (prefixWeight * term.length) / (term.length + 0.3 * more), into);
+    for (const segment of lists.segments(word, prefix)) {
+      const { terms } = segment;
+      const first = lowerBound(terms, word);
+      if (terms[first] === word) add(segment, first, 1, into);
+      if (!prefix) continue;
+      // The words that it begins follow it in the sorted list, up to the first that it does not.
+      for (let k = first; k < terms.length; k++) {
+        const term = terms[k];
+        if (!term.startsWith(word)) break;
+        const more = term.length - word.length;
+        if (more) add(segment, k, (prefixWeight * term.length) / (term.length + 0.3 * more), into);
+      }
     }
     return into;
   }

@@ -94,7 +94,7 @@ export class ResultsView {
     else if (phase === 'short') {
       this.showHint(strings.text('minLength', { min: MIN_TERM_LENGTH }));
     } else if (phase === 'results') {
-      const pages = controller.pages.length;
+      const pages = controller.total;
       const quiet = this.options.chips === true && controller.sections.length > 0;
       const found = strings.plural('resultsCount', pages, { term: controller.term });
       count.classList.toggle('quiet', quiet);

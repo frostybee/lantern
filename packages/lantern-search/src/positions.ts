@@ -8,7 +8,8 @@
 import { JOIN_BITS } from './tokenizer/tokenizer';
 
 export interface Positions {
-  /** The distinct words, by number. The first stands for the end of a list item such as a tag. */
+  /** The distinct words, by number, in sorted order. The first stands for the end of a list item
+   * such as a tag. */
   words: readonly string[];
   /** The number of documents that have each word. */
   documents: Uint32Array;
@@ -22,6 +23,13 @@ export interface Positions {
   numberOf(word: string): number | undefined;
   /** Where a field of a document is in the stream, from its first word to after its last. */
   range(id: string, field: string): readonly [start: number, end: number];
+  /** Set when the positions hold only some of the words of each field: for each number of the
+   * stream, its place in its field. Without it every word is there, and the place of a word is
+   * where its number is. */
+  places?: Uint32Array;
+  /** Where the places are loaded by word (see positionsByWord): says which words a search reads,
+   * by number. The ranges read afterwards have these words. Absent when every word is there. */
+  need?(numbers: readonly number[]): void;
 }
 
 export interface PositionsBuilder {
@@ -93,16 +101,26 @@ export function positionsBuilder(
     },
     finish() {
       const kept = stream.slice(0, length);
+      // The words get their numbers in sorted order, whatever the order of the documents: what
+      // reads the whole list, such as the reading of a typo, then meets them in the same order as
+      // on an index in parts, which has them sorted.
+      const order = words.map((_, number) => number).slice(1);
+      order.sort((a, b) => (words[a] < words[b] ? -1 : 1));
+      const sorted = [''];
+      const documents = new Uint32Array(words.length);
+      const moved = new Uint32Array(words.length);
+      order.forEach((old, i) => {
+        sorted.push(words[old]);
+        documents[i + 1] = counts[old];
+        moved[old] = i + 1;
+      });
+      const joins = (1 << JOIN_BITS) - 1;
+      for (let i = 0; i < length; i++) {
+        kept[i] = (moved[kept[i] >>> JOIN_BITS] << JOIN_BITS) | (kept[i] & joins);
+      }
       const made = positionsFrom(
-        {
-          words,
-          documents: Uint32Array.from(counts),
-          stream: kept,
-          fields,
-          ranges: Uint32Array.from(ranges),
-        },
+        { words: sorted, documents, stream: kept, fields, ranges: Uint32Array.from(ranges) },
         rows,
-        numbers,
       );
       // The builder is kept alive by the functions it gave. Let go of the lists it grew.
       stream = new Uint32Array(0);
@@ -140,4 +158,134 @@ export function positionsFrom(
       return [ranges[start], ranges[start + 1]];
     },
   };
+}
+
+const JOIN_MASK = (1 << JOIN_BITS) - 1;
+const NO_NUMBERS = new Uint32Array(0);
+
+// The same positions by word in place of by document: for each word, where it is. An index in
+// parts has them so, and a search loads the lists of its own words only.
+//
+// A list is pairs of numbers, in the order of the stream: the field of a document, as its row
+// times the number of fields plus the number of the field, and the place of the word in that
+// field, shifted by JOIN_BITS, with what joins the word to the one before.
+export function placesByWord(positions: Positions, documentCount: number): Uint32Array[] {
+  const { words, stream, ranges, fields } = positions;
+  const width = fields.length * 2;
+  const sizes = new Uint32Array(words.length);
+  for (let i = 0; i < stream.length; i++) sizes[stream[i] >>> JOIN_BITS] += 2;
+  // The first word is no word: it ends a list item, and nothing looks for it.
+  const lists = words.map((_, number) => (number ? new Uint32Array(sizes[number]) : NO_NUMBERS));
+  const filled = new Uint32Array(words.length);
+  for (let row = 0; row < documentCount; row++) {
+    for (let f = 0; f < fields.length; f++) {
+      const start = ranges[row * width + f * 2];
+      const end = ranges[row * width + f * 2 + 1];
+      for (let i = start; i < end; i++) {
+        const number = stream[i] >>> JOIN_BITS;
+        if (!number) continue;
+        const list = lists[number];
+        list[filled[number]++] = row * fields.length + f;
+        list[filled[number]++] = ((i - start) << JOIN_BITS) | (stream[i] & JOIN_MASK);
+      }
+    }
+  }
+  return lists;
+}
+
+/** Positions that hold the words a search asks for, and no others. */
+export interface WordPositions extends Positions {
+  places: Uint32Array;
+  need(numbers: readonly number[]): void;
+  /** Lets go of the words asked for, before another search. */
+  forget(): void;
+}
+
+// The positions over lists by word (see placesByWord). A finder says which words it reads, with
+// `need`, and the stream is then made of those words alone, each with its place. A place that
+// is not in the stream holds a word that no finder of the search reads, which is all that a
+// finder has to know of it. listOf gives the list of a word.
+export function positionsByWord(
+  arrays: Pick<Positions, 'words' | 'documents' | 'fields'>,
+  rows: ReadonlyMap<string, number>,
+  listOf: (number: number) => Uint32Array,
+  numbers?: ReadonlyMap<string, number>,
+): WordPositions {
+  const { words, fields } = arrays;
+  let numberOf = numbers;
+  if (!numberOf) {
+    const made = new Map<string, number>();
+    for (let number = 1; number < words.length; number++) made.set(words[number], number);
+    numberOf = made;
+  }
+  const fieldPlaces = new Map(fields.map((field, i) => [field, i]));
+  const keys = rows.size * fields.length;
+  const wanted = new Set<number>();
+  let stale = false;
+  // Where the words of each field of each document begin in the stream, and the end of the last.
+  let starts = new Uint32Array(keys + 1);
+
+  function build(): void {
+    stale = false;
+    const lists = [...wanted].map((number) => [number, listOf(number)] as const);
+    starts = new Uint32Array(keys + 1);
+    for (const [, list] of lists) for (let i = 0; i < list.length; i += 2) starts[list[i] + 1]++;
+    for (let key = 0; key < keys; key++) starts[key + 1] += starts[key];
+    const stream = new Uint32Array(starts[keys]);
+    const places = new Uint32Array(starts[keys]);
+    const next = starts.slice(0, keys);
+    for (const [number, list] of lists) {
+      for (let i = 0; i < list.length; i += 2) {
+        const at = next[list[i]]++;
+        stream[at] = (number << JOIN_BITS) | (list[i + 1] & JOIN_MASK);
+        places[at] = list[i + 1] >>> JOIN_BITS;
+      }
+    }
+    // The words of a field came list by list: put them in the order of their places.
+    for (let key = 0; key < keys; key++) {
+      for (let i = starts[key] + 1; i < starts[key + 1]; i++) {
+        const place = places[i];
+        const value = stream[i];
+        let j = i;
+        for (; j > starts[key] && places[j - 1] > place; j--) {
+          places[j] = places[j - 1];
+          stream[j] = stream[j - 1];
+        }
+        places[j] = place;
+        stream[j] = value;
+      }
+    }
+    self.stream = stream;
+    self.places = places;
+  }
+
+  const self: WordPositions = {
+    ...arrays,
+    stream: NO_NUMBERS,
+    places: NO_NUMBERS,
+    // The ranges of positions by document: there are none here.
+    ranges: NO_NUMBERS,
+    numberOf: (word) => numberOf.get(word),
+    need(asked) {
+      for (const number of asked) {
+        if (!number || wanted.has(number)) continue;
+        wanted.add(number);
+        stale = true;
+      }
+    },
+    forget() {
+      if (!wanted.size) return;
+      wanted.clear();
+      stale = true;
+    },
+    range(id, field) {
+      const row = rows.get(id);
+      const place = fieldPlaces.get(field);
+      if (row === undefined || place === undefined) return NOWHERE;
+      if (stale) build();
+      const key = row * fields.length + place;
+      return [starts[key], starts[key + 1]];
+    },
+  };
+  return self;
 }

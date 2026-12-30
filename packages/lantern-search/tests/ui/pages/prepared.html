@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lantern: the modal on a prepared index</title>
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <main>
+      <h1>The modal on a prepared index</h1>
+      <button type="button" data-lantern-trigger disabled>Search</button>
+      <a href="#end" id="other">Another control</a>
+      <div class="tall"></div>
+      <p id="end">The end of a tall page.</p>
+    </main>
+    <lantern-modal
+      prepared="/fixtures/prepared/search-index.en.prepared"
+      src="/fixtures/site.json"
+      stemmer="/dist/stemmers/en.js"
+      storage-key="lantern-test"
+    ></lantern-modal>
+    <script type="module" src="./setup.js"></script>
+  </body>
+</html>

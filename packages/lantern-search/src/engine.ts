@@ -1,4 +1,10 @@
-import { type Packed, type PackedBuilder, packedBuilder, packedReader } from './packed';
+import {
+  type Packed,
+  type PackedBuilder,
+  type PackedReader,
+  packedBuilder,
+  packedReader,
+} from './packed';
 import { type Positions, type PositionsBuilder, positionsBuilder } from './positions';
 import { FIELD_WEIGHTS, PREFIX_WEIGHT } from './ranking/constants';
 import { passesFilters } from './ranking/groups';
@@ -70,14 +76,24 @@ export function engineOver(
   tokenizer: Tokenizer,
   weights: Record<string, number> = FIELD_WEIGHTS,
 ): PackedEngine {
-  const reader = packedReader(
-    packed,
-    Object.keys(weights).map((field) => weights[field] || 1),
-    PREFIX_WEIGHT,
-  );
+  const reader = packedReader(packed, boostsOf(weights), PREFIX_WEIGHT);
+  return { ...engineWith(reader, positions, docs, tokenizer), packed };
+}
+
+/** The weight of each field, by its number. */
+export const boostsOf = (weights: Record<string, number>): number[] =>
+  Object.keys(weights).map((field) => weights[field] || 1);
+
+/** The engine over a reader of the lists, whole or in parts. docs are the documents in the order
+ * of their rows, with at least what the ranking reads of them. */
+export function engineWith(
+  reader: PackedReader,
+  positions: Positions,
+  docs: readonly SearchDocument[],
+  tokenizer: Tokenizer,
+): Engine {
   return {
     positions,
-    packed,
     search(query, how = {}) {
       // The tokens of a query are in the form the index has them: no stop words, stemmed.
       const words = tokenizer.tokenize(query, true).filter((word) => word);

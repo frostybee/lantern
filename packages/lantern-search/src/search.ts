@@ -7,14 +7,30 @@ import {
   wholeWords,
 } from './display/snippet';
 import { type MatchSpans, matchSpans } from './display/spans';
+import { LIBRARY_VERSION } from './about';
 import { createEngine, createEngineInSlices } from './engine';
-import { type QueryOptions, type SearchOptions, resolveOptions } from './options';
+import {
+  type QueryOptions,
+  type SearchOptions,
+  type SearchSettings,
+  resolveOptions,
+} from './options';
+import { type Parts, openParts } from './parts';
 import { fieldValues } from './ranking/groups';
 import { findPages, searchPages } from './ranking/search-pages';
 import { synonymTable } from './ranking/synonyms';
+import { inheritFilterFields, siteIndex } from './site';
 import { stemmerModule } from './tokenizer/language';
 import { createTokenizer } from './tokenizer/tokenizer';
-import type { Filters, PageGroup, PageInfo, SearchDocument, SiteIndex } from './types';
+import type {
+  Engine,
+  Filters,
+  PageGroup,
+  PageInfo,
+  SearchDocument,
+  SiteIndex,
+  Tokenizer,
+} from './types';
 
 export type { MatchSpan, MatchSpans } from './display/spans';
 export type { TextWindow } from './display/snippet';
@@ -77,34 +93,6 @@ export interface Search {
   snippet(text: string, query: string, length: number): TextWindow[];
 }
 
-/** Divides the documents of a site into its pages, by URL, and its headings. */
-export function siteIndex(documents: SearchDocument[]): SiteIndex {
-  const index: SiteIndex = { pages: {}, headings: [] };
-  for (const doc of documents) {
-    if (doc.kind === 'heading') index.headings.push(doc);
-    else index.pages[doc.url] = doc;
-  }
-  return index;
-}
-
-// A heading that lacks a filter field has the value of its page, so that a consumer can set a field
-// on the page alone.
-function inheritFilterFields(
-  documents: SearchDocument[],
-  fields: readonly string[],
-): SearchDocument[] {
-  const { pages } = siteIndex(documents);
-  return documents.map((doc) => {
-    const page = doc.kind === 'heading' ? pages[doc.url.split('#')[0]] : undefined;
-    const missing = page
-      ? fields.filter((field) => doc[field] === undefined && page[field] !== undefined)
-      : [];
-    return missing.length
-      ? { ...doc, ...Object.fromEntries(missing.map((field) => [field, page![field]])) }
-      : doc;
-  });
-}
-
 // How many of the pages have each value of a field, the commonest value first.
 function countValues(groups: PageGroup[], field: string): Record<string, number> {
   const counts = new Map<string, number>();
@@ -118,19 +106,93 @@ function countValues(groups: PageGroup[], field: string): Record<string, number>
   );
 }
 
-// The index is built in slices of time, so that a reader can type and scroll while a large site is
-// indexed. A small site is done within the first slice.
+// The bytes of a file of a prepared index, which the command wrote compressed.
+async function fetched(address: string): Promise<Uint8Array> {
+  const response = await fetch(address);
+  if (!response.ok) throw new Error(`lantern-search: ${address} answered ${response.status}`);
+  const stream = response.body!.pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// The prepared index at an address, or null when it cannot be used: it is not there, it was made
+// by another version of the library or for other options, or the browser cannot read it.
+async function openPrepared(
+  address: string,
+  tokenizer: Tokenizer,
+  options: SearchOptions,
+  settings: SearchSettings,
+): Promise<Parts | null> {
+  if (typeof DecompressionStream === 'undefined') return null;
+  let first: Uint8Array;
+  try {
+    first = await fetched(address);
+  } catch {
+    return null;
+  }
+  // The parts are named from the folder of the first file.
+  const folder = address.split(/[?#]/)[0].replace(/[^/]*$/, '');
+  const about = {
+    library: LIBRARY_VERSION,
+    language: options.language,
+    stopwords: options.stopwords ?? [],
+  };
+  return openParts(
+    first,
+    (part) => fetched(folder + part),
+    tokenizer,
+    about,
+    settings.weights,
+    settings.filterFields,
+  );
+}
+
+// What a search goes through: the whole index, built here from the documents, or a prepared index
+// whose parts are fetched as a search needs them.
+interface Source {
+  /** Runs a search, and with a prepared index again after each fetch of what it lacked. */
+  run<T>(work: (engine: Engine, index: SiteIndex) => T): Promise<T>;
+  /** The documents as they were given, for those of some results. */
+  documents(found: readonly PageInfo[]): Promise<PageInfo[]>;
+}
+
+// With `documents`, the index is built in slices of time, so that a reader can type and scroll
+// while a large site is indexed. A small site is done within the first slice. With `prepared`, the
+// index that the `prepare` command wrote is opened in its place, and the documents are the
+// fallback when it cannot be used.
 export async function createSearch(options: SearchOptions): Promise<Search> {
   const start = performance.now();
   const settings = resolveOptions(options);
   const { language, stemmer, stopwords } = options;
-  const documents = inheritFilterFields(options.documents, settings.filterFields);
   const tokenizer = createTokenizer(language, { stemmer, stopwords });
-  const engine = await createEngineInSlices(tokenizer, documents, settings.weights, start);
-  const index = siteIndex(documents);
   const fields = Object.keys(settings.weights);
   const { synonyms } = settings;
   const table = synonyms.length ? synonymTable(synonyms, tokenizer) : null;
+
+  let source: Source;
+  const parts = options.prepared
+    ? await openPrepared(options.prepared, tokenizer, options, settings)
+    : null;
+  if (parts) {
+    source = {
+      run: (work) => parts.run(() => work(parts.engine, parts.index)),
+      documents: (found) => parts.documents(found as SearchDocument[]),
+    };
+  } else {
+    if (!options.documents) {
+      throw new Error(
+        `lantern-search: the prepared index at "${options.prepared}" cannot be used, and there are no documents to build the index from`,
+      );
+    }
+    const documents = inheritFilterFields(options.documents, settings.filterFields);
+    const engine = await createEngineInSlices(tokenizer, documents, settings.weights, start);
+    const index = siteIndex(documents);
+    source = {
+      // eslint-disable-next-line @typescript-eslint/require-await
+      run: async (work) => work(engine, index),
+      // eslint-disable-next-line @typescript-eslint/require-await
+      documents: async (found) => [...found],
+    };
+  }
   // The parts of a text that show a query, and with synonyms the other terms for its words.
   const spans = (text: string | undefined, query: string) =>
     table ? table.spans(text, query) : matchSpans(text, query, tokenizer);
@@ -149,36 +211,54 @@ export async function createSearch(options: SearchOptions): Promise<Search> {
   }
 
   return {
-    // eslint-disable-next-line @typescript-eslint/require-await
     async query(text, given = {}) {
       const how = settings.forQuery(given);
       const rules = { ...how, synonyms };
-      const run = (filters: Filters) => findPages(engine, text, index, tokenizer, filters, rules);
-      const { pages: groups, corrected } = run(how.filters);
-
-      const counts: SearchResult['counts'] = {};
-      for (const field of how.counts) {
-        const others = { ...how.filters };
-        delete others[field];
-        counts[field] = countValues(how.filters[field]?.length ? run(others).pages : groups, field);
-      }
-      const pages = groups.slice(0, how.limit).map((g): PageResult => {
+      const found = await source.run((engine, index) => {
+        const run = (filters: Filters) => findPages(engine, text, index, tokenizer, filters, rules);
+        const { pages: groups, corrected } = run(how.filters);
+        const counts: SearchResult['counts'] = {};
+        for (const field of how.counts) {
+          const others = { ...how.filters };
+          delete others[field];
+          counts[field] = countValues(
+            how.filters[field]?.length ? run(others).pages : groups,
+            field,
+          );
+        }
+        return { groups, corrected, counts };
+      });
+      const { groups, corrected, counts } = found;
+      // The documents of what is returned, as they were given: a prepared index has them in
+      // parts of their own. The words of a page are those of all its sections.
+      const returned = groups.slice(0, how.limit);
+      const needed = returned.flatMap((g) => [
+        g.page,
+        ...(how.detail ? g.sections : g.sections.slice(0, how.sections)).map((s) => s.doc),
+      ]);
+      const given_ = await source.documents(needed);
+      const whole = new Map(needed.map((doc, i) => [doc, given_[i]]));
+      const pages = returned.map((g): PageResult => {
         const fuzzy = g.fuzzy === true;
         // The words of a page found by another reading are those of that reading.
         const searched = fuzzy ? corrected : text;
         const wordsIn = (docs: PageInfo[]) => (searched ? matched(docs, searched) : []);
+        const page = whole.get(g.page)!;
         return {
           url: g.url,
-          page: g.page,
+          page,
           sections: g.sections.slice(0, how.sections).map((s) => ({
-            document: s.doc,
-            ...(how.detail && { score: s.score, words: wordsIn([s.doc]) }),
+            document: whole.get(s.doc) as SearchDocument,
+            ...(how.detail && {
+              score: s.score,
+              words: wordsIn([whole.get(s.doc) as SearchDocument]),
+            }),
           })),
           sectionTotal: g.sections.length,
           fuzzy,
           ...(how.detail && {
             score: g.score,
-            words: wordsIn([g.page, ...g.sections.map((s) => s.doc)]),
+            words: wordsIn([page, ...g.sections.map((s) => whole.get(s.doc) as SearchDocument)]),
           }),
         };
       });
@@ -197,6 +277,7 @@ export {
   createTokenizer,
   matchSpans,
   searchPages,
+  siteIndex,
   snippetWindows,
   spanWords,
   stemmerModule,

@@ -45,6 +45,7 @@ export class InstanceElement extends HTMLElement {
 // Attributes that are text, with the setting each one gives.
 const TEXT = {
   src: 'src',
+  prepared: 'prepared',
   lang: 'lang',
   stemmer: 'stemmer',
   'storage-key': 'storageKey',
@@ -57,7 +58,7 @@ type TextSetting = (typeof TEXT)[keyof typeof TEXT];
 
 /** An element that holds the settings of its instance: `<lantern-modal>` and `<lantern-config>`.
  *
- * Attributes: `src`, `lang`, `stemmer`, `filters` (JSON), `options` (JSON), `strings` (JSON),
+ * Attributes: `src`, `prepared`, `lang`, `stemmer`, `filters` (JSON), `options` (JSON), `strings` (JSON),
  * `plural-languages` (JSON), `storage-key`, `query-param` and `instance`. Without `lang`, the language of the page
  * around the element is used. A property of the same name, in camel case, wins over its attribute. */
 export class SettingsElement extends InstanceElement {
@@ -143,6 +144,14 @@ export class SettingsElement extends InstanceElement {
   }
   set src(value: string) {
     this.setAttribute('src', value);
+  }
+
+  /** The address of a prepared index, which is searched in place of the documents of `src`. */
+  get prepared(): string {
+    return this.getAttribute('prepared') ?? '';
+  }
+  set prepared(value: string) {
+    this.setAttribute('prepared', value);
   }
 
   /** The address of the stemmer module of the language. */

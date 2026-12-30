@@ -7,8 +7,10 @@
 // does. That is how the library and a stemmer module are loaded here and in package-check/.
 import assert from 'node:assert/strict';
 import { execFileSync, execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -31,6 +33,49 @@ assert.deepEqual(
   found.pages.map((page) => page.url),
   ['/a/'],
 );
+
+// The command prepares the index of a built site, and the library searches through it: the same
+// answer, with the files of the site read from a folder in place of a host.
+const { prepareIndex } = await import('lantern-search/prepare');
+assert.equal(typeof prepareIndex, 'function');
+const documents = [
+  { id: '/a/', url: '/a/', title: 'Deploy', content: 'How the site is deployed.', kind: 'page' },
+  { id: '/b/', url: '/b/', title: 'Other', content: 'Nothing here.', kind: 'page' },
+];
+const site = mkdtempSync(join(tmpdir(), 'lantern-check-'));
+try {
+  writeFileSync(join(site, 'search-index.en.json'), JSON.stringify(documents));
+  const { bin } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+  const said = execFileSync(process.execPath, [join(cwd, bin['lantern-search']), 'prepare', site], {
+    encoding: 'utf8',
+  });
+  assert.match(
+    said,
+    /search-index\.en\.json: 2 pages, 2 documents\. Wrote search-index\.en\.prepared/,
+  );
+  assert.deepEqual(readdirSync(site).sort(), [
+    'search-index.en.json',
+    'search-index.en.parts',
+    'search-index.en.prepared',
+  ]);
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = (address) => {
+    asked.push(address);
+    return Promise.resolve(new Response(readFileSync(join(site, address.slice('/site/'.length)))));
+  };
+  const prepared = await createSearch({
+    language: 'en',
+    stemmer: english.stemmer,
+    stopwords: english.stopwords,
+    prepared: '/site/search-index.en.prepared',
+  });
+  assert.deepEqual(await prepared.query('deploying'), found);
+  assert.ok(asked.length > 1 && !asked.includes('/site/search-index.en.json'));
+  globalThis.fetch = realFetch;
+} finally {
+  rmSync(site, { recursive: true, force: true });
+}
 // The components need a browser, so they are not loaded here: tests/ui/ runs them in one. The
 // loader touches the page only when it is called, and has labels for a site build to write.
 const loader = await import('lantern-search/ui/loader');
@@ -39,7 +84,7 @@ assert.deepEqual(loader.shortcutLabels('Mod+K', true), ['⌘', 'K']);
 const uiPath = fileURLToPath(import.meta.resolve('lantern-search/ui'));
 assert.match(readFileSync(uiPath, 'utf8'), /from "\.\/lantern-search\.js"/);
 console.log(
-  'exports: "lantern-search", "lantern-search/stemmers/en", "lantern-search/ui" and its loader',
+  'exports: "lantern-search", "lantern-search/stemmers/en", "lantern-search/ui" and its loader, "lantern-search/prepare" and the command',
 );
 
 // 2. A consumer's TypeScript compiles against the declarations.
@@ -71,6 +116,9 @@ const expected = [
   'dist/lantern-ui-loader.min.js',
   'dist/types/ui/index.d.ts',
   'dist/types/ui/loader.d.ts',
+  'dist/lantern-prepare.js',
+  'dist/lantern-cli.js',
+  'dist/types/prepare.d.ts',
 ];
 const missing = expected.filter((file) => !files.includes(file));
 assert.deepEqual(missing, [], 'files missing from the package');

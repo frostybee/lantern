@@ -1,8 +1,10 @@
 // Serves the pages the components are tested on, and the demo page (`pnpm ui:dev`). The pages load
 // the built components from dist/, so run `pnpm build` first.
 import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defineConfig } from 'vite';
+import type * as Prepare from '../../src/prepare';
+import type * as English from '../../src/stemmers/en';
 import { makeLargeSite, makeSite } from './site';
 
 export default defineConfig({
@@ -26,6 +28,30 @@ export default defineConfig({
           large ??= JSON.stringify(makeLargeSite());
           response.setHeader('Content-Type', 'application/json');
           response.end(large);
+        });
+        // The prepared index of the same site, as the `prepare` command writes it. It is made with
+        // the built files, since a page uses the index of its own version of the library.
+        let prepared: Promise<Map<string, Uint8Array>> | undefined;
+        const built = (file: string) =>
+          pathToFileURL(fileURLToPath(new URL(`../../dist/${file}`, import.meta.url))).href;
+        server.middlewares.use('/fixtures/prepared/', (request, response) => {
+          prepared ??= Promise.all([
+            import(built('lantern-prepare.js')) as Promise<typeof Prepare>,
+            import(built('stemmers/en.js')) as Promise<typeof English>,
+          ]).then(
+            ([{ prepareIndex }, { stemmer, stopwords }]) =>
+              prepareIndex({ language: 'en', stemmer, stopwords, documents: makeSite() }).files,
+          );
+          void prepared.then((files) => {
+            const bytes = files.get((request.url ?? '').split('?')[0].slice(1));
+            if (!bytes) {
+              response.statusCode = 404;
+              response.end();
+              return;
+            }
+            response.setHeader('Content-Type', 'application/octet-stream');
+            response.end(bytes);
+          });
         });
         // The search index of a real site, for the demo page and for that test: the one file that the
         // LANTERN_DEMO_INDEX environment variable names.

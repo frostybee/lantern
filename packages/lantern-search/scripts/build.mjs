@@ -8,6 +8,8 @@
 // Its type declarations: dist/types/, written by tsc from tsconfig.build.json.
 // For the bench and not published: dist/lantern-index.js, MiniSearch's index alone, and
 // dist/lantern-reference.js, the engine on that index, which the packed index is compared with.
+// For Node: dist/lantern-prepare.js, the builder of a prepared index, and dist/lantern-cli.js, the
+// command of the package.
 // The stemmers: one minified module per language in dist/stemmers/, each complete in itself and
 // exporting stemmer(word), language and stopwords. These are the files a site loads.
 import { execFileSync } from 'node:child_process';
@@ -35,6 +37,12 @@ const shared = {
   bundle: true,
   format: 'esm',
   logLevel: 'warning',
+  // A prepared index is used by the version of the library that made it (see src/about.ts).
+  define: {
+    __LANTERN_VERSION__: JSON.stringify(
+      JSON.parse(readFileSync(path('package.json'), 'utf8')).version,
+    ),
+  },
 };
 
 // The minified copy keeps this comment, and with it the copyright lines the two licences ask for.
@@ -62,6 +70,20 @@ const index = {
 };
 await build(index);
 await build({ ...index, minify: true, entryNames: '[name].min' });
+
+// The builder of a prepared index and the command, which run in Node. The command loads the
+// stemmer modules from dist/stemmers/ as it needs them.
+const node = { ...shared, platform: 'node', target: 'node20', outdir: 'dist' };
+await build({
+  ...node,
+  entryPoints: { 'lantern-prepare': 'src/prepare.ts' },
+  banner: { js: libraryBanner() },
+});
+await build({
+  ...node,
+  entryPoints: { 'lantern-cli': 'src/cli.ts' },
+  banner: { js: `#!/usr/bin/env node\n${libraryBanner()}` },
+});
 
 // The components import the library through its entry point only. That import is left in the built
 // file, pointing at the library's own built file, so that a page with both loads the library once.

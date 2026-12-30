@@ -51,8 +51,8 @@ Pagefind does not correct typos, but it finds some of them. For a word that is n
 | | Lantern | Pagefind | ZBSearch | MiniSearch |
 |---|---|---|---|---|
 | Made from | A JSON list of pages | Built HTML, or records | Documents in your code, or Markdown in its plugins | Documents in your code |
-| The browser downloads | The whole index | The parts a search needs | The whole index, or parts with an extra package | The whole index |
-| Index prepared before the visit | No, the browser builds it | Yes | With an extra package | Yes |
+| The browser downloads | The whole index, or the parts a search needs with a [prepared index](/docs/guides/large-sites/) | The parts a search needs | The whole index, or parts with an extra package | The whole index |
+| Index prepared before the visit | Optional, with a command | Yes | With an extra package | Yes |
 | Pages added or removed while it runs | No | No | Yes | Yes |
 | License | MIT | MIT | Apache 2.0 | MIT |
 

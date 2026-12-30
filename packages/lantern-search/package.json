@@ -40,9 +40,16 @@
       "types": "./dist/types/ui/loader.d.ts",
       "default": "./dist/lantern-ui-loader.js"
     },
+    "./prepare": {
+      "types": "./dist/types/prepare.d.ts",
+      "default": "./dist/lantern-prepare.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/types/search.d.ts",
+  "bin": {
+    "lantern-search": "./dist/lantern-cli.js"
+  },
   "files": [
     "dist",
     "!dist/lantern-index*",

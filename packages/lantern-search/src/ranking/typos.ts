@@ -130,7 +130,7 @@ export function typoReader(
       const score = engine
         .search(text, { whole: true, words: 'all' })
         .filter(({ document }) =>
-          positions.fields.some((field) => run.find(...positions.range(document.id, field)) === 2),
+          positions.fields.some((field) => run.find(document.id, field) === 2),
         ).length;
       if (score && score > (best?.score ?? 0)) best = { text, score };
     }

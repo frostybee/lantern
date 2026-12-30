@@ -7,6 +7,7 @@ import {
   type MatchSpans,
   type PageInfo,
   type PageResult,
+  type QueryOptions,
   type Search,
   type SearchDocument,
   createSearch,
@@ -22,6 +23,10 @@ import { type StringSettings, type Strings, createStrings } from './strings';
 export interface Settings {
   /** The address of the search index. */
   src: string;
+  /** The address of a prepared index, the `.prepared` file that the `prepare` command wrote. A
+   * search then fetches the files it needs, and `src` is read only when that index cannot be
+   * used. */
+  prepared: string;
   /** The language of the documents, such as "en" or "pt-BR". */
   lang: string;
   /** The address of the stemmer module of the language. Without it, words are matched as written. */
@@ -43,6 +48,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   src: '',
+  prepared: '',
   lang: '',
   stemmer: '',
   filters: {},
@@ -109,6 +115,8 @@ export class SearchController {
   phase: Phase = 'initial';
   mode: Mode = 'normal';
   pages: PageResult[] = [];
+  /** How many pages the query found. With a prepared index, `pages` has those that are shown. */
+  total = 0;
   /** The sections the documents have, sorted, and the one the search is limited to. */
   sections: string[] = [];
   section = '';
@@ -130,6 +138,11 @@ export class SearchController {
   private readonly deps: Dependencies;
   private readonly listeners = new Set<Listener>();
   private search: Search | null = null;
+  /** The search goes through a prepared index: a query returns the pages and sections that are
+   * shown, with their texts, and is asked again for more. */
+  private lazy = false;
+  /** The prepared index of these settings could not be used: the documents are read. */
+  private notPrepared: Settings | null = null;
   private ready: Promise<Search> | null = null;
   /** The fetch and the build that are under way. */
   private refreshing: Promise<void> | null = null;
@@ -174,7 +187,15 @@ export class SearchController {
       this.recents = createRecents(settings.storageKey, this.deps.storage);
     }
     if (changed('stemmer', 'languageData')) this.language = null;
-    const newSource = changed('src', 'documents', 'stemmer', 'languageData', 'lang', 'options');
+    const newSource = changed(
+      'src',
+      'prepared',
+      'documents',
+      'stemmer',
+      'languageData',
+      'lang',
+      'options',
+    );
     if (newSource) {
       this.dropIndex();
       if (this.active) void this.load().catch(() => undefined);
@@ -208,7 +229,8 @@ export class SearchController {
   }
 
   private get hasSource(): boolean {
-    return Boolean(this.settings.src || this.settings.documents);
+    const { src, documents, prepared } = this.settings;
+    return Boolean(src || documents || prepared);
   }
 
   /** Resolves to the search once the documents are indexed. Rejects when they cannot be loaded. */
@@ -220,6 +242,8 @@ export class SearchController {
   private dropIndex(): void {
     clearTimeout(this.pollTimer);
     this.search = null;
+    this.lazy = false;
+    this.notPrepared = null;
     this.ready = null;
     this.refreshing = null;
     this.revision = undefined;
@@ -265,9 +289,55 @@ export class SearchController {
     return this.refreshing;
   }
 
+  // The search through the prepared index of the settings, or null when that index cannot be
+  // used: it is missing, or it was made for another version of the library or other options.
+  private async openPrepared(source: Settings): Promise<Search | null> {
+    const { stemmer, stopwords } = await this.loadLanguage();
+    try {
+      return await this.deps.createSearch({
+        ...searchOptions(source.options),
+        language: source.lang,
+        stemmer,
+        stopwords,
+        prepared: source.prepared,
+      });
+    } catch (error) {
+      // An option that is wrong is a mistake in the page, which its author finds in the console.
+      if (error instanceof TypeError) {
+        console.error(error);
+        throw error;
+      }
+      return null;
+    }
+  }
+
   private async fetchAndIndex(): Promise<void> {
     const source = this.settings;
     try {
+      if (source.prepared && !source.documents && this.notPrepared !== source) {
+        if (this.search && this.lazy) return;
+        const search = await this.openPrepared(source);
+        if (!this.sameSource(source)) {
+          await this.load();
+          return;
+        }
+        if (search) {
+          this.search = search;
+          this.lazy = true;
+          this.ready = Promise.resolve(search);
+          this.unavailable = false;
+          this.building = false;
+          this.spanCache.clear();
+          // The sections are those of the pages found: see run.
+          this.sections = [];
+          this.emit('status');
+          this.emit('sections');
+          return;
+        }
+        // The documents are read in its place, when the page names them.
+        this.notPrepared = source;
+        if (!source.src) throw new Error('lantern-search: the prepared index cannot be used');
+      }
       const [language, list] = await Promise.all([this.loadLanguage(), this.fetchList()]);
       // The source changed while this was loading. Whoever waits for this load gets the search of
       // the new source.
@@ -342,6 +412,7 @@ export class SearchController {
     const now = this.settings;
     return (
       other.src === now.src &&
+      other.prepared === now.prepared &&
       other.documents === now.documents &&
       other.stemmer === now.stemmer &&
       other.languageData === now.languageData &&
@@ -385,6 +456,8 @@ export class SearchController {
     // The two modes list different rows, so the selection starts over.
     this.selected = this.firstSelected();
     this.emit('mode');
+    // The preview of a page shows every matching section.
+    if (this.lazy && mode === 'full' && this.phase === 'results') void this.more();
   }
 
   /** Back to the state before anything was typed, as when a modal closes. */
@@ -411,6 +484,7 @@ export class SearchController {
     this.phase = phase;
     this.corrected = '';
     this.pages = [];
+    this.total = 0;
     this.rows = [];
     this.selected = -1;
     this.shown = GROUPS_PER_BATCH;
@@ -422,14 +496,52 @@ export class SearchController {
     return this.rows.length && (this.mode === 'full' || this.selectFirst) ? 0 : -1;
   }
 
+  // What a query is asked for. Through a prepared index, a query fetches the texts of what it
+  // returns, so it is asked for the pages and the sections that are shown: three sections for a
+  // page, or all of them once a page was opened, and in the layout with a preview.
+  private queryOptions(): QueryOptions {
+    const filters = { ...this.settings.filters, ...(this.section && { section: this.section }) };
+    if (!this.lazy) return { filters, counts: ['section'] };
+    const every = this.mode === 'full' || this.expanded.size > 0;
+    return {
+      filters,
+      counts: ['section'],
+      limit: this.shown,
+      ...(!every && { sections: SECTIONS_SHOWN }),
+    };
+  }
+
+  // Asks the query on screen again, for more of its pages or sections (see queryOptions), and
+  // puts the rows that it adds after `from`.
+  private async more(from?: number): Promise<void> {
+    const term = this.term;
+    if (!this.search || term.length < MIN_TERM_LENGTH) return;
+    try {
+      const found = await this.search.query(term, this.queryOptions());
+      if (term !== this.term || this.phase !== 'results') return;
+      this.pages = found.pages;
+      this.total = found.total;
+      this.computeRows();
+      this.emit('rows', from);
+    } catch {
+      this.failed();
+    }
+  }
+
+  // A part of a prepared index could not be fetched: the list says so, where an empty list would
+  // say that nothing was found.
+  private failed(): void {
+    this.unavailable = true;
+    this.emit('status');
+  }
+
   private async run(term: string): Promise<void> {
     this.pending = false;
     this.clearResults('searching');
     this.emit('results');
     try {
       const search = await this.load();
-      const filters = { ...this.settings.filters, ...(this.section && { section: this.section }) };
-      const found = await search.query(term, { filters, counts: ['section'] });
+      const found = await search.query(term, this.queryOptions());
       // With a section chosen, the total is that of the section. The "All" chip shows the other.
       const everywhere = this.section
         ? (await search.query(term, { filters: this.settings.filters, limit: 0 })).total
@@ -439,8 +551,20 @@ export class SearchController {
       this.countAll = everywhere;
       this.clearResults(found.pages.length ? 'results' : 'empty');
       this.pages = found.pages;
+      this.total = found.total;
+      if (this.unavailable) {
+        this.unavailable = false;
+        this.emit('status');
+      }
       this.corrected = found.corrected ?? '';
       this.counts = found.counts['section'] ?? {};
+      // A prepared index has no list of documents to read the sections from: they are those of
+      // the pages found, with the one that is chosen.
+      if (this.lazy) {
+        const sections = new Set([...this.sections, ...Object.keys(this.counts)]);
+        if (this.section) sections.add(this.section);
+        this.sections = [...sections].sort();
+      }
       if (found.pages.length) this.recents.add(this.searched);
       this.computeRows();
       this.selected = this.firstSelected();
@@ -449,6 +573,7 @@ export class SearchController {
       this.clearResults('empty');
       this.counts = {};
       this.countAll = 0;
+      if (this.lazy) this.failed();
     }
     this.emit('sections');
     this.emit('results');
@@ -464,19 +589,19 @@ export class SearchController {
         continue;
       }
       rows.push({ kind: 'page', group, document: group.page });
-      const all = this.expanded.has(group.url) || group.sections.length <= SECTIONS_SHOWN;
+      const all = this.expanded.has(group.url) || group.sectionTotal <= SECTIONS_SHOWN;
       const sections = all ? group.sections : group.sections.slice(0, SECTIONS_SHOWN);
       for (const section of sections) {
         rows.push({ kind: 'section', group, document: section.document });
       }
-      if (!all) rows.push({ kind: 'more', group, count: group.sections.length - SECTIONS_SHOWN });
+      if (!all) rows.push({ kind: 'more', group, count: group.sectionTotal - SECTIONS_SHOWN });
     }
     this.rows = rows;
   }
 
   /** Whether pages were found that are not in the rows yet. */
   get hasMore(): boolean {
-    return this.shown < this.pages.length;
+    return this.shown < this.total;
   }
 
   /** Adds the next pages to the rows. */
@@ -484,6 +609,7 @@ export class SearchController {
     if (!this.hasMore) return;
     const from = this.rows.length;
     this.shown += GROUPS_PER_BATCH;
+    if (this.lazy) return void this.more(from);
     this.computeRows();
     this.emit('rows', from);
   }
@@ -492,6 +618,7 @@ export class SearchController {
    * on the first of them. */
   expand(group: PageResult): void {
     this.expanded.add(group.url);
+    if (this.lazy) return void this.more();
     this.computeRows();
     this.emit('rows');
   }

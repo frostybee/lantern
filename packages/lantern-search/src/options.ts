@@ -45,7 +45,14 @@ export interface QueryOptions extends QueryDefaults {
 export interface SearchOptions extends LanguageData, QueryDefaults {
   /** The language tag of the documents, such as "en" or "pt-BR". */
   language: string;
-  documents: SearchDocument[];
+  /** The documents of the site. Needed unless `prepared` is given, and then the index is built
+   * from them when the prepared index cannot be used. */
+  documents?: SearchDocument[];
+  /** The address of the first file of an index that the `prepare` command wrote for these
+   * documents, with the same version of the library and the same `fields`, `filterFields`,
+   * stemmer and stop words. A search then fetches the parts of the index that it needs, in place of
+   * the whole document list. None by default. */
+  prepared?: string;
   /** Changes the weight of a searched field, or adds a field of the consumer's own. Default: title
    * 5, tags 2.5, keywords 2.5, description 2, content 1. */
   fields?: readonly FieldWeight[];
@@ -76,6 +83,7 @@ const SEARCH_ONLY = [
   'stemmer',
   'stopwords',
   'documents',
+  'prepared',
   'fields',
   'filterFields',
   'synonyms',
@@ -166,7 +174,17 @@ export interface SearchSettings {
 
 export function resolveOptions(options: SearchOptions): SearchSettings {
   checkNames('option', options, [...SEARCH_ONLY, ...Object.keys(DEFAULTS)]);
-  if (!Array.isArray(options.documents)) fail('"documents" is a list of documents');
+  const { documents, prepared } = options;
+  if (prepared !== undefined && (typeof prepared !== 'string' || !prepared)) {
+    fail(`"prepared" is the address of a prepared index, not ${JSON.stringify(prepared)}`);
+  }
+  if (
+    prepared === undefined
+      ? !Array.isArray(documents)
+      : documents !== undefined && !Array.isArray(documents)
+  ) {
+    fail('"documents" is a list of documents');
+  }
   const weights: Record<string, number> = { ...FIELD_WEIGHTS };
   for (const { name, weight } of options.fields ?? []) {
     if (!name || !Number.isFinite(weight) || weight < 0) {

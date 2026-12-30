@@ -41,10 +41,53 @@ export function hasSymbol(part: string): boolean {
   return !core || /[^\p{L}\p{N}\p{M}_.\-'\u2019\u00b7]/u.test(core);
 }
 
+// The forms and the unaccented spelling of the words of a site, kept for positions that are
+// loaded by word: there a finder looks at every word of the site before it reads a document.
+const siteForms = new WeakMap<Positions, string[][]>();
+const siteFolded = new WeakMap<Positions, string[]>();
+function kept<T>(cache: WeakMap<Positions, T[]>, positions: Positions): T[] {
+  let list = cache.get(positions);
+  if (!list) cache.set(positions, (list = []));
+  return list;
+}
+
+// The words that the finders of a site read, by what each finder looks for: a search is run again
+// after each fetch, and makes the same finders each time.
+const siteNeeds = new WeakMap<Positions, Map<string, number[]>>();
+const MAX_NEEDS = 256;
+
+// Makes the function that says to positions that are loaded by word which words a finder reads:
+// those that `reads` says yes to. A finder calls it before it reads a field for the first time,
+// so that a finder that reads nothing asks for nothing. `key` is the same for two finders that
+// read the same words. On a whole index it does nothing.
+function needWords(
+  positions: Positions,
+  key: string,
+  reads: (number: number) => boolean,
+): () => void {
+  let said = positions.need === undefined;
+  return () => {
+    if (said) return;
+    said = true;
+    let needs = siteNeeds.get(positions);
+    if (!needs) siteNeeds.set(positions, (needs = new Map<string, number[]>()));
+    let numbers = needs.get(key);
+    if (!numbers) {
+      numbers = [];
+      for (let number = 1; number < positions.words.length; number++) {
+        if (reads(number)) numbers.push(number);
+      }
+      if (needs.size >= MAX_NEEDS) needs.clear();
+      needs.set(key, numbers);
+    }
+    positions.need!(numbers);
+  };
+}
+
 /** Finds a run of words in the positions. */
 export interface RunFinder {
-  /** The best way a stretch of the stream has the run: 2 as typed, 1 in other forms, 0 not. */
-  find(start: number, end: number): 0 | 1 | 2;
+  /** The best way a field of a document has the run: 2 as typed, 1 in other forms, 0 not. */
+  find(id: string, field: string): 0 | 1 | 2;
 }
 
 // runFinder looks for the words of a text next to each other and in order. Each word of the
@@ -79,10 +122,17 @@ export function runFinder(
   const typedAt = new Int32Array(positions.words.length);
   const formsAt = new Int32Array(positions.words.length);
 
+  // By word, the same words are looked at by every finder: their forms are worked out once.
+  const byWord = positions.need !== undefined;
+  const formsOf = (number: number, word: string): string[] =>
+    byWord ? (kept(siteForms, positions)[number] ??= tokenizer.forms(word)) : tokenizer.forms(word);
+  const foldedOf = (number: number, word: string): string =>
+    byWord ? (kept(siteFolded, positions)[number] ??= foldAccents(word)) : foldAccents(word);
+
   function learn(number: number): number {
     const word = positions.words[number];
-    const folded = foldAccents(word);
-    const its = forms && word ? tokenizer.forms(word) : [];
+    const folded = foldedOf(number, word);
+    const its = forms && word ? formsOf(number, word) : [];
     let typed = 0;
     let other = 0;
     for (const { word: wanted, loose, forms: wantedForms, at } of run) {
@@ -96,16 +146,23 @@ export function runFinder(
     typedAt[number] = typed;
     return (formsAt[number] = typed | other | KNOWN);
   }
+  const key = `r${Number(open)}${Number(forms)}${Number(anyAccents)}${text}`;
+  const need = needWords(positions, key, (number) => learn(number) !== KNOWN);
 
   return {
     length: run.length,
-    find(start, end) {
-      if (!goal || end - start <= last) return 0;
-      const { stream } = positions;
+    find(id, field) {
+      if (!goal) return 0;
+      need();
+      const [start, end] = positions.range(id, field);
+      if (end - start <= last) return 0;
+      const { stream, places } = positions;
       let typed = 0;
       let other = 0;
       let found: 0 | 1 = 0;
       for (let i = start; i < end; i++) {
+        // Between two words that are not next to each other is a word that is in no run.
+        if (places && i > start && places[i] !== places[i - 1] + 1) typed = other = 0;
         const number = stream[i] >>> JOIN_BITS;
         const bits = formsAt[number] || learn(number);
         if (bits === KNOWN) {
@@ -123,13 +180,13 @@ export function runFinder(
   };
 }
 
-// shortestWindow makes the function that gives the number of words in the shortest stretch that
-// has every word of the query, or Infinity.
+// shortestWindow makes the function that gives the number of words in the shortest stretch of a
+// field of a document that has every word of the query, or Infinity.
 function shortestWindow(
   query: string,
   tokenizer: Tokenizer,
   positions: Positions,
-): (start: number, end: number) => number {
+): (id: string, field: string) => number {
   const matches = tokenizer.matcher(query);
   const bitsOf = new Int32Array(positions.words.length);
   const count = 32 - Math.clz32(matches.all);
@@ -143,45 +200,63 @@ function shortestWindow(
   const lastAt = new Array<number>(count);
   const folded = new Map<number, string>();
 
-  function wordAt(i: number): string {
-    const number = positions.stream[i] >>> JOIN_BITS;
+  const everyFolded = positions.need ? kept(siteFolded, positions) : null;
+  function foldedWord(number: number): string {
+    if (everyFolded) return (everyFolded[number] ??= foldAccents(positions.words[number]));
     let word = folded.get(number);
     if (word === undefined) folded.set(number, (word = foldAccents(positions.words[number])));
     return word;
   }
+  const wordAt = (i: number): string => foldedWord(positions.stream[i] >>> JOIN_BITS);
+  function bitsFor(number: number): number {
+    const word = positions.words[number];
+    return (bitsOf[number] = (word ? matches(word) : 0) | KNOWN);
+  }
+  // The words read: those the matcher takes, and the words of a name, the last one also as the
+  // beginning of a longer word.
+  const need = needWords(positions, `w${query}`, (number) => {
+    if (bitsFor(number) !== KNOWN) return true;
+    const word = foldedWord(number);
+    return names.some(({ parts }) =>
+      parts.some((part, k) => (k === parts.length - 1 ? word.startsWith(part) : word === part)),
+    );
+  });
 
-  return (start, end) => {
-    const { stream } = positions;
+  return (id, field) => {
+    need();
+    const [start, end] = positions.range(id, field);
+    const { stream, places } = positions;
     let best = Infinity;
     lastAt.fill(-1);
+    // Distances are counted in places. Where every word is there, a place is where the number is,
+    // and the first place of the field is `start`.
+    const floor = places ? 0 : start;
     for (let i = start; i < end; i++) {
+      const here = places ? places[i] : i;
       const number = stream[i] >>> JOIN_BITS;
-      let bits = bitsOf[number];
-      if (!bits) {
-        const word = positions.words[number];
-        bits = bitsOf[number] = (word ? matches(word) : 0) | KNOWN;
-      }
+      let bits = bitsOf[number] || bitsFor(number);
       bits &= ~KNOWN;
       let changed = bits !== 0;
-      for (let b = 0; bits; b++, bits >>>= 1) if (bits & 1) lastAt[b] = i;
+      for (let b = 0; bits; b++, bits >>>= 1) if (bits & 1) lastAt[b] = here;
       for (const { bit, parts, joins } of names) {
         const from = i - parts.length + 1;
         if (from < start || !wordAt(i).startsWith(parts[parts.length - 1])) continue;
         const has = parts.every((part, k) => {
           const at = from + k;
           return (
+            (!places || places[at] === here - (parts.length - 1 - k)) &&
             (k === parts.length - 1 || wordAt(at) === part) &&
             (!k || (stream[at] & JOIN_MASK) === joins[k])
           );
         });
         if (!has) continue;
-        lastAt[31 - Math.clz32(bit)] = from;
+        lastAt[31 - Math.clz32(bit)] = here - (parts.length - 1);
         changed = true;
       }
       if (!changed) continue;
-      let first = i;
+      let first = here;
       for (let b = 0; b < count && first >= 0; b++) if (lastAt[b] < first) first = lastAt[b];
-      if (first >= start) best = Math.min(best, i - first + 1);
+      if (first >= floor) best = Math.min(best, here - first + 1);
     }
     return best;
   };
@@ -207,7 +282,7 @@ export function closenessTo(
     // A query of symbols alone, such as "?? ||", has no word to look for.
     if (run.length && doc.id !== undefined) {
       for (const field of FIELDS) {
-        found = Math.max(found, run.find(...positions.range(doc.id, field)));
+        found = Math.max(found, run.find(doc.id, field));
         if (found === 2) break;
       }
       if (!found) return 0;
@@ -224,7 +299,7 @@ export function closenessTo(
       if (level || doc.id === undefined) return level;
       let best = Infinity;
       for (const field of FIELDS) {
-        best = Math.min(best, window(...positions.range(doc.id, field)));
+        best = Math.min(best, window(doc.id, field));
       }
       return best <= near ? 2 : best <= CLOSE_WORDS ? 1 : 0;
     },

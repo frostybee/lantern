@@ -45,9 +45,11 @@ Lantern is made for documentation: pages of text divided by headings. It works o
 
 The browser downloads the whole search index the first time a reader searches. For a site of 142 pages, the documentation of the Sarde static site generator, that file is 1.2 MB, or about 312 KB compressed. Preparing the index for search took under one second for a site of 1,730 pages on a desktop computer, and about three seconds for one of 10,000 pages, the largest site measured. During that time the reader can keep typing and scrolling: Lantern prepares the index in short steps and lets the browser draw the page between them.
 
+A larger site can [prepare the index](/docs/guides/large-sites/) at build time. A first search then fetched 206 KB in place of 1,946 KB on the site of 1,730 pages.
+
 Choose another tool in these cases:
 
-- The site has many thousands of pages. The whole list is downloaded.
+- The site has many tens of thousands of pages. A [prepared index](/docs/guides/large-sites/) spares readers the whole list, and was measured up to 10,000 pages.
 - Readers search content that changes between builds, or that is private to them.
 - The content is not documentation, such as products or records.
 

@@ -69,8 +69,8 @@ export default tseslint.config(
   // build could run it, and the display code does not depend on the ranking.
   //
   // Nothing of the library imports MiniSearch's index (src/index/), the reference engine built on
-  // it (src/reference.ts), or the saved form of an index (src/saved.ts), which is internal until
-  // an index in parts. The tests and the bench reach them through the reference engine.
+  // it (src/reference.ts), or the saved form of an index in one block (src/saved.ts), which is
+  // internal. The tests and the bench reach them directly.
   {
     files: ['packages/lantern-search/src/**/*.ts'],
     ignores: ['packages/lantern-search/src/ui/**', 'packages/lantern-search/src/reference.ts'],
@@ -103,6 +103,7 @@ export default tseslint.config(
             '**/index/*',
             '**/reference',
             '**/saved',
+            '**/parts',
           ],
         },
       ],

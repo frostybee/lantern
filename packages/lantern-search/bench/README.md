@@ -68,7 +68,7 @@ Measured on 2026-12-25 with 300 titles, 300 words for each of two seeds, and the
 
 ## Compare with Pagefind
 
-`compare-pagefind.mjs` runs Lantern and Pagefind on the same pages in Chromium. It needs the folder of a built Sarde site, and Playwright's Chromium. It takes about a minute, and it indexes in memory, so the site folder is not changed:
+`compare-pagefind.mjs` runs Lantern and Pagefind on the same pages in Chromium. Lantern runs twice: on the document list, and on the prepared index that it makes of that list in memory with the built files. It needs the folder of a built Sarde site, and Playwright's Chromium. It takes about a minute, and it indexes in memory, so the site folder is not changed:
 
 ```sh
 node bench/compare-pagefind.mjs <built site folder> [queries.json ...] [--dist=<dist folder>] [--verbose] [--save=<results.json>]
@@ -89,6 +89,16 @@ Measured on 2026-12-28 on the 1,730-page MDN site as Sarde v1.11.0 builds it, wi
 | Second search: time, download | 0.01 s, nothing | 0.17 s, 55 KB |
 
 `0.5.0` had the same counts, percentages and first search on 2026-12-27.
+
+Measured on 2026-12-29 with the prepared index, on the site as Sarde built it for the trial of Phase 7c, with the working tree after `ef49b14` and before a release:
+
+| Measure | Lantern, document list | Lantern, prepared index | Pagefind |
+|---|---|---|---|
+| First search at 10 Mbit/s and 40 ms: time, download, requests | 2.34 s, 1,931 KB, 3 | 0.55 s, 205 KB, 13 | 0.50 s, 159 KB, 12 |
+| Second search | 0.01 s, nothing | 0.23 s, 63 KB, 9 | 0.16 s, 55 KB, 6 |
+| Query time without the network, first time: median, slowest | 2.7 ms, 25 ms | 9.9 ms, 55 ms | 12.7 ms, 120 ms |
+
+The prepared index lists the same ten pages as the document list for each of the 150 queries, and gives the same counts and percentages. A search on it asks for five pages with three sections each, and their documents are in the download.
 
 With `0.4.0` on the site as Sarde built it on 2026-12-22, Lantern had 25/26 on the tuned list, and Pagefind 9/12 on the phrase holdout and 19/45 on the fresh list. The pages changed, not the libraries: Sarde writes page descriptions as plain text since 2026-12-23.
 

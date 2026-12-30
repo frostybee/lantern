@@ -64,6 +64,7 @@ for (const { page } of pages) console.log(page.title, page.url);
 - [Quick start](https://frostybee.github.io/lantern/docs/getting-started/quick-start/): a working search on a page
 - [Search index](https://frostybee.github.io/lantern/docs/guides/search-index/): the documents your site build writes
 - [Recipes](https://frostybee.github.io/lantern/docs/recipes/): write the search index with Eleventy, with Hugo, or from any built site
+- [Large sites](https://frostybee.github.io/lantern/docs/guides/large-sites/): prepare the index with `npx lantern-search prepare`, so that a search fetches a few small files
 - [Theming](https://frostybee.github.io/lantern/docs/guides/theming/) and [internationalization](https://frostybee.github.io/lantern/docs/guides/internationalization/) of the modal
 - [Keywords and synonyms](https://frostybee.github.io/lantern/docs/guides/keywords-and-synonyms/): find a page by words it does not contain
 - [Ranking](https://frostybee.github.io/lantern/docs/guides/ranking/): how results are ordered

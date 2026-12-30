@@ -11,6 +11,7 @@
 //   8   the length of the header
 //   12  the header, JSON in UTF-8: what the index was built from, and where each section is
 //   ... the sections, each at a multiple of 8 bytes, so that a typed array reads it in place
+import { type About, hash } from './about';
 import { type PackedEngine, engineOver, rowsOf } from './engine';
 import type { Packed } from './packed';
 import { positionsFrom } from './positions';
@@ -20,16 +21,7 @@ import type { SearchDocument, Tokenizer } from './types';
 const MARK = 0x31544e4c; // "LNT1", read as a little-endian number.
 const FORMAT = 1;
 
-/** What an index is built from besides its documents. A saved index is used only when all of it
- * is the same. */
-export interface About {
-  /** The version of the library. */
-  library: string;
-  language: string;
-  /** The `language` of the stemmer module, or "" without a stemmer. */
-  stemmer: string;
-  stopwords: readonly string[];
-}
+export type { About };
 
 type Kind = 'text' | 'u8' | 'u16' | 'u32' | 'f64';
 
@@ -49,13 +41,6 @@ interface Header {
   documents: number;
   fingerprint: string;
   sections: Section[];
-}
-
-// FNV-1a, a quick hash of 32 bits.
-function hash(text: string, from = 0x811c9dc5): number {
-  let value = from;
-  for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 0x01000193);
-  return value >>> 0;
 }
 
 /** A short text that changes when the documents do: their number, and a hash of the id, the

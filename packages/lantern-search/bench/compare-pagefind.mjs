@@ -13,13 +13,18 @@
 // Without a query list, the three MDN lists are used. queries-mdn-fresh.json was written before
 // either engine was run on it, and no ranking was tuned on it.
 //
+// Lantern is measured twice: on the document list, whose index the browser builds ("lantern"), and
+// on the index that the `prepare` command writes for the same list ("prepared"), made here in
+// memory with the built files. A search on the prepared index asks for three sections for each
+// page, as the modal does, and their documents come with it.
+//
 // The first search is measured in a new browser profile, on a server that delays each request by
 // --latency milliseconds and sends --mbps megabits a second in all. It starts when the page asks
 // for the engine and ends when the first five results can be drawn.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 import * as pagefind from "pagefind";
@@ -63,11 +68,27 @@ async function buildPagefind() {
   return { count, ms: performance.now() - start };
 }
 
+// ---- Lantern's prepared index, in memory
+
+async function buildPrepared() {
+  const start = performance.now();
+  const built = (file) => import(pathToFileURL(join(dist, file)).href);
+  const [{ prepareIndex }, language] = await Promise.all([built("lantern-prepare.js"), built(`stemmers/${lang}.js`).catch(() => ({}))]);
+  const prepared = prepareIndex({ language: lang, stemmer: language.stemmer, stopwords: language.stopwords, documents: JSON.parse(readFileSync(indexPath, "utf8")) });
+  let bytes = 0;
+  for (const [path, content] of prepared.files) {
+    files.set(`/prepared/${path}`, Buffer.from(content));
+    bytes += content.length;
+  }
+  return { first: `/prepared/${prepared.first}`, count: prepared.files.size, bytes, ms: performance.now() - start };
+}
+
 // ---- The server
 
 const TYPES = { js: "text/javascript", json: "application/json", css: "text/css", html: "text/html" };
 const ready = new Map();
-// A file as it is sent: compressed, unless it is one that Pagefind has compressed itself.
+// A file as it is sent: compressed, unless it is one that Pagefind or Lantern's `prepare` has
+// compressed itself.
 function response(path) {
   if (ready.has(path)) return ready.get(path);
   let body;
@@ -101,7 +122,7 @@ const server = createServer((request, reply) => {
 // ---- The two engines, as a page uses them. These functions run in the browser.
 
 const openEngine = {
-  lantern: async (lang) => {
+  lantern: async ([lang]) => {
     const [{ createSearch }, { stemmer, stopwords }, documents] = await Promise.all([
       import("/lantern/lantern-search.min.js"),
       import(`/lantern/stemmers/${lang}.js`),
@@ -109,6 +130,11 @@ const openEngine = {
     ]);
     const search = await createSearch({ language: lang, stemmer, stopwords, documents });
     globalThis.find = async (query, limit) => (await search.query(query, { limit })).pages.map((p) => p.url);
+  },
+  prepared: async ([lang, first]) => {
+    const [{ createSearch }, { stemmer, stopwords }] = await Promise.all([import("/lantern/lantern-search.min.js"), import(`/lantern/stemmers/${lang}.js`)]);
+    const search = await createSearch({ language: lang, stemmer, stopwords, prepared: first });
+    globalThis.find = async (query, limit) => (await search.query(query, { limit, sections: 3 })).pages.map((p) => p.url);
   },
   pagefind: async () => {
     const engine = await import("/pagefind/pagefind.js");
@@ -141,6 +167,7 @@ const kb = (bytes) => `${Math.round(bytes / 1024).toLocaleString("en")} KB`;
 // ---- The comparison
 
 const built = await buildPagefind();
+const prepared = await buildPrepared();
 if (built.count !== Object.keys(pages).length) throw new Error("the two engines do not have the same pages");
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const address = `http://127.0.0.1:${server.address().port}/`;
@@ -149,15 +176,16 @@ async function open(engine) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(address);
-  if (engine) await page.evaluate(openEngine[engine], lang);
+  if (engine) await page.evaluate(openEngine[engine], [lang, prepared.first]);
   return { page, close: () => context.close() };
 }
 
 const version = JSON.parse(readFileSync(here("../node_modules/pagefind/package.json"), "utf8")).version;
 const banner = /lantern-search \S+, built from commit [\w-]+/.exec(readFileSync(join(dist, "lantern-search.min.js"), "utf8"))?.[0] ?? "lantern-search";
 console.log(`${built.count} pages. ${banner}; Pagefind ${version}, indexed in ${(built.ms / 1000).toFixed(1)} s.`);
+console.log(`Lantern's prepared index: ${prepared.count} files, ${kb(prepared.bytes)}, made in ${(prepared.ms / 1000).toFixed(1)} s.`);
 
-const engines = ["lantern", "pagefind"];
+const engines = ["lantern", "prepared", "pagefind"];
 const results = {};
 try {
   const titles = [...new Set(Object.values(pages).map((d) => d.title))].filter(canMistype).sort();
@@ -213,7 +241,7 @@ try {
       const { page, close } = await open();
       sent = { bytes: 0, requests: 0 };
       const t = performance.now();
-      await page.evaluate(openEngine[engine], lang);
+      await page.evaluate(openEngine[engine], [lang, prepared.first]);
       await runAll(page, [query], 5);
       const first = { ms: performance.now() - t, ...sent };
       sent = { bytes: 0, requests: 0 };
@@ -225,6 +253,8 @@ try {
     for (const which of ["first", "second"]) console.log(`  ${engine.padEnd(9)} ${which.padEnd(6)} search: ${(of(which, "ms") / 1000).toFixed(2)} s, ${kb(of(which, "bytes"))} in ${of(which, "requests")} requests`);
   }
 
+  const same = Object.entries(results.lantern.lists).filter(([key, a]) => JSON.stringify(a.urls) === JSON.stringify(results.prepared.lists[key].urls)).length;
+  console.log(`\nThe prepared index lists the same ten pages as the document list for ${same} of ${Object.keys(results.lantern.lists).length} queries.`);
   const differ = Object.entries(results.lantern.lists).filter(([key, a]) => a.wanted.length && (a.rank === 1) !== (results.pagefind.lists[key].rank === 1));
   console.log(`\nExpected page first in one engine only: ${differ.length} queries`);
   const path = (url) => (url ? url.slice(base.length) : "nothing");

@@ -173,7 +173,7 @@ describe('an index that takes a while to build', () => {
     const held: Dependencies['createSearch'] = (options) =>
       new Promise((resolve, reject) => {
         const finish = () => void createSearch(options).then(resolve, reject);
-        builds.push({ documents: options.documents, finish });
+        builds.push({ documents: options.documents ?? [], finish });
       });
     return { builds, createSearch: held };
   }

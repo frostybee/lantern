@@ -110,6 +110,8 @@ Write the pages of each language to a file of their own, such as `search-index.e
 
 The browser downloads the whole file. Serve it compressed, which most hosts do for JSON files. To make it smaller, leave out pages that nobody searches for, such as tag pages.
 
+On a site of thousands of pages, [prepare the index](/docs/guides/large-sites/): a search then fetches a few small files in place of this one.
+
 ## Development servers
 
 A server that is still collecting pages can answer with an object in place of the array:

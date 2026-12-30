@@ -53,7 +53,7 @@ export function quotedPages(
     // A symbol is not in the positions: the text says whether it is there.
     const pattern = text.split(/\s+/).some(hasSymbol) ? phrasePattern(text, !open, 1) : null;
     const has = (doc: SearchDocument) =>
-      positions.fields.some((field) => run.find(...positions.range(doc.id, field)) >= least) &&
+      positions.fields.some((field) => run.find(doc.id, field) >= least) &&
       (!pattern || hasPhrase(doc, pattern));
     return { has, only: forms ? among(text) : null };
   });

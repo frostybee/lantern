@@ -15,7 +15,8 @@ The [components](/docs/reference/components/) take some of these options in thei
 
 | Option | Type | Default | Description | In components |
 |--------|------|---------|-------------|---------------|
-| `documents` | object[] | required | The documents of the [search index](/docs/guides/search-index/). | `src` |
+| `documents` | object[] | required without `prepared` | The documents of the [search index](/docs/guides/search-index/). | `src` |
+| `prepared` | string | none | The address of a prepared index, which is searched in place of `documents`. See [`prepared`](#prepared). | `prepared` |
 | `language` | string | required | The language tag of the documents, such as `"en"` or `"pt-BR"`. | `lang` |
 | `stemmer` | function | none | The `stemmer` export of a stemmer module. | `stemmer` |
 | `stopwords` | string[] | none | The `stopwords` export of a stemmer module: common words that are left out of a search. | `stemmer` |
@@ -35,6 +36,38 @@ fields: [
 → `summary`, a field of the site's own, is searched too. `tags` no longer is, and the other fields keep their weights.
 
 In JavaScript, `filterFields` replaces the default list. In the components, `section` and `version` always stay.
+
+### `prepared`
+
+A prepared index is the index of a site written as files before any visit. A search then fetches the few files it needs, where `documents` makes the browser download the whole list and build the index. [Prepare the index of a large site](/docs/guides/large-sites/) has the measures and the steps for the components.
+
+Write the files with the `prepare` command, which reads each `search-index.<language>.json` of a built site:
+
+```sh
+npx lantern-search prepare ./dist
+```
+
+→ `search-index.en.prepared` and the folder `search-index.en.parts` are written next to `search-index.en.json`.
+
+Give the address of the `.prepared` file as `prepared`:
+
+```js
+const search = await createSearch({
+  language: 'en',
+  stemmer,
+  stopwords,
+  prepared: '/search-index.en.prepared',
+});
+```
+
+The index is used only when it matches the page:
+
+- The command and the page have the same version of `lantern-search`.
+- `fields`, `filterFields`, the stemmer and the stop words are the same. The command takes `--fields=summary:3,tags:0` and `--filter-fields=section,team` for the first two, and uses the stemmer module of the language in the file name.
+
+When it does not match, or the file is missing, `createSearch` builds the index from `documents`. Without `documents` it rejects.
+
+A query on a prepared index fetches the documents of the pages it returns. Set `limit` and `sections` to what the page shows, so that a search for a common word does not fetch the text of every page found.
 
 ### `synonyms`
 

@@ -222,9 +222,15 @@ function accentTester(
   const accented = tokenizer.read(query).words.filter((word) => foldAccents(word) !== word);
   if (!accented.length) return null;
   const numbers = new Set(accented.map((word) => positions.numberOf(word)));
+  // Positions that are loaded by word are told which words are read, before the first document.
+  let said = positions.need === undefined;
   return ({ id }) =>
     id !== undefined &&
     ['title', 'content', 'description'].some((field) => {
+      if (!said) {
+        said = true;
+        positions.need!([...numbers].filter((number) => number !== undefined));
+      }
       const [start, end] = positions.range(id, field);
       for (let i = start; i < end; i++) {
         if (numbers.has(positions.stream[i] >>> JOIN_BITS)) return true;
