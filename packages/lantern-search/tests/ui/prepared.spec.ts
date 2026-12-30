@@ -148,3 +148,24 @@ test('an index of another version is left alone, and the console says what to ru
     'prepared/search-index.en.documents.json',
   ]);
 });
+
+test('a page that was open while the site was built again goes on with the new index', async ({
+  page,
+}) => {
+  // The first pointer is that of another build, whose parts are gone.
+  let pointers = 0;
+  await page.route('**/fixtures/prepared/search-index.en.json', async (route) => {
+    if (++pointers > 1) return route.continue();
+    const pointer = (await (await route.fetch()).json()) as { prepared: string };
+    const prepared = `${pointer.prepared.split('?')[0]}?000000000000`;
+    return route.fulfill({ json: { ...pointer, prepared } });
+  });
+  await page.route(PARTS, (route) =>
+    pointers > 1 ? route.continue() : route.fulfill({ status: 404, body: '' }),
+  );
+  await open(page);
+  await search(page, 'install');
+  await expect(options(page).first().locator('.result-title')).toHaveText('Install');
+  await expect(page.locator('.status')).toBeHidden();
+  expect(pointers).toBe(2);
+});

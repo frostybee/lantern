@@ -81,7 +81,10 @@ export type Listener = (change: Change, from?: number) => void;
 
 /** What the controller reaches outside itself for, so that a test can give its own. */
 export interface Dependencies {
-  fetch: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+  fetch: (
+    url: string,
+    init?: { cache: 'no-cache' },
+  ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
   importModule: (url: string) => Promise<unknown>;
   /** Indexes the documents. The library's own, unless a test holds a build open with another. */
   createSearch: typeof createSearch;
@@ -95,7 +98,7 @@ const GROUPS_PER_BATCH = 20;
 const SECTIONS_SHOWN = 3;
 
 const browser: Dependencies = {
-  fetch: (url) => globalThis.fetch(url),
+  fetch: (url, init) => globalThis.fetch(url, init),
   // The address is known only when the page runs, so a bundler must leave this import as it is.
   importModule: (url) => import(/* @vite-ignore */ /* webpackIgnore: true */ url),
   createSearch,
@@ -139,6 +142,10 @@ export class SearchController {
   /** The search goes through a prepared index: a query returns the pages and sections that are
    * shown, with their texts, and is asked again for more. */
   private lazy = false;
+  /** The address of the prepared index that is searched. Another build of the site has another. */
+  private opened = '';
+  /** The look for another index that is under way (see renew). */
+  private renewing: Promise<boolean> | null = null;
   private ready: Promise<Search> | null = null;
   /** The fetch and the build that are under way. */
   private refreshing: Promise<void> | null = null;
@@ -223,7 +230,12 @@ export class SearchController {
 
   /** Resolves to the search once the documents are indexed. Rejects when they cannot be loaded. */
   load(): Promise<Search> {
-    this.ready ??= this.refresh().then(() => this.search!);
+    return this.loadFrom();
+  }
+
+  // With `payload`, what the address of the search index has just answered, that is not asked again.
+  private loadFrom(payload?: unknown): Promise<Search> {
+    this.ready ??= this.refresh(payload).then(() => this.search!);
     return this.ready;
   }
 
@@ -231,6 +243,7 @@ export class SearchController {
     clearTimeout(this.pollTimer);
     this.search = null;
     this.lazy = false;
+    this.opened = '';
     this.ready = null;
     this.refreshing = null;
     this.revision = undefined;
@@ -252,9 +265,9 @@ export class SearchController {
     return this.language;
   }
 
-  private async fetchJson(address: string): Promise<unknown> {
+  private async fetchJson(address: string, init?: { cache: 'no-cache' }): Promise<unknown> {
     if (!address) throw new Error('lantern-search: set "src" to the address of the search index');
-    const response = await this.deps.fetch(address);
+    const response = await this.deps.fetch(address, init);
     if (!response.ok) throw new Error(`lantern-search: ${address} answered ${response.status}`);
     return response.json();
   }
@@ -262,14 +275,43 @@ export class SearchController {
   // Fetches the documents and indexes them, unless they are the ones already indexed. One at a
   // time: the index of a large site is built in slices, and the page has turns meanwhile, in which
   // search can be opened again. Whoever asks then waits for the build that is under way.
-  private refresh(): Promise<void> {
+  private refresh(payload?: unknown): Promise<void> {
     if (!this.refreshing) {
-      const running = this.fetchAndIndex().finally(() => {
+      const running = this.fetchAndIndex(payload).finally(() => {
         if (this.refreshing === running) this.refreshing = null;
       });
       this.refreshing = running;
     }
     return this.refreshing;
+  }
+
+  // Whether there is another index to search in place of one whose search failed. A new build of the
+  // site takes away the parts of the build before, which a page that was open meanwhile still asks
+  // for. The pointer then names another index, and that one is opened. Searches that fail together
+  // ask once.
+  private async renew(failed: Search): Promise<boolean> {
+    if (this.search !== failed) return true;
+    if (!this.lazy) return false;
+    this.renewing ??= this.openRenewed().finally(() => (this.renewing = null));
+    return this.renewing;
+  }
+
+  private async openRenewed(): Promise<boolean> {
+    const source = this.settings;
+    let payload: unknown;
+    try {
+      // The browser can have a copy of the old pointer that it takes for fresh.
+      payload = await this.fetchJson(source.src, { cache: 'no-cache' });
+    } catch {
+      // Without a connection, the parts that are loaded can still be searched.
+      return false;
+    }
+    if (!this.sameSource(source)) return true;
+    if (readPointer(payload, source.src)?.prepared === this.opened) return false;
+    this.dropIndex();
+    // Whoever searches waits for this load, and hears of its failure.
+    void this.loadFrom(payload).catch(() => undefined);
+    return true;
   }
 
   // The search through the prepared index of a pointer, or null when that index cannot be used: it
@@ -307,12 +349,14 @@ export class SearchController {
     }
   }
 
-  private async fetchAndIndex(): Promise<void> {
+  private async fetchAndIndex(given?: unknown): Promise<void> {
     const source = this.settings;
     try {
       const [language, payload] = await Promise.all([
         this.loadLanguage(),
-        source.documents ?? this.fetchJson(source.src),
+        given === undefined
+          ? (source.documents ?? this.fetchJson(source.src))
+          : Promise.resolve(given),
       ]);
       // The source changed while this was loading. Whoever waits for this load gets the search of
       // the new source.
@@ -333,6 +377,7 @@ export class SearchController {
         if (search) {
           this.search = search;
           this.lazy = true;
+          this.opened = pointer.prepared;
           this.ready = Promise.resolve(search);
           this.unavailable = false;
           this.building = false;
@@ -519,17 +564,21 @@ export class SearchController {
   // Asks the query on screen again, for more of its pages or sections (see queryOptions), and
   // puts the rows that it adds after `from`.
   private async more(from?: number): Promise<void> {
-    const term = this.term;
-    if (!this.search || term.length < MIN_TERM_LENGTH) return;
+    const { term, search } = this;
+    if (!search || term.length < MIN_TERM_LENGTH) return;
     try {
-      const found = await this.search.query(term, this.queryOptions());
+      const found = await search.query(term, this.queryOptions());
       if (term !== this.term || this.phase !== 'results') return;
       this.pages = found.pages;
       this.total = found.total;
       this.computeRows();
       this.emit('rows', from);
     } catch {
-      this.failed();
+      const renewed = await this.renew(search);
+      if (term !== this.term || this.phase !== 'results') return;
+      // Another index can have other pages for the query, so the list starts over.
+      if (renewed) this.rerun();
+      else this.failed();
     }
   }
 
@@ -540,12 +589,15 @@ export class SearchController {
     this.emit('status');
   }
 
-  private async run(term: string): Promise<void> {
+  // With `again`, the query has failed on an index that was replaced since. It is not run a third
+  // time: a host can serve two builds of a site in turn.
+  private async run(term: string, again = false): Promise<void> {
     this.pending = false;
     this.clearResults('searching');
     this.emit('results');
+    let search: Search | undefined;
     try {
-      const search = await this.load();
+      search = await this.load();
       const found = await search.query(term, this.queryOptions());
       // With a section chosen, the total is that of the section. The "All" chip shows the other.
       const everywhere = this.section
@@ -575,6 +627,9 @@ export class SearchController {
       this.selected = this.firstSelected();
     } catch {
       if (term !== this.term) return;
+      const renewed = search && !again && (await this.renew(search));
+      if (term !== this.term) return;
+      if (renewed) return this.run(term, true);
       this.clearResults('empty');
       this.counts = {};
       this.countAll = 0;

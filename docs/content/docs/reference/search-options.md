@@ -72,6 +72,8 @@ When it does not match, or the file is missing, `createSearch` builds the index 
 
 A query on a prepared index fetches the documents of the pages it returns. Set `limit` and `sections` to what the page shows, so that a search for a common word does not fetch the text of every page found.
 
+`query` rejects when a file of the index cannot be fetched. On a page that was open while the site was deployed again, the files of the earlier build are gone. Fetch the pointer again with `{ cache: 'no-cache' }`, and when `pointer.prepared` has changed, call `createSearch` with the new address. The components do this themselves.
+
 ### `synonyms`
 
 Each entry of `synonyms` is a group or a one-way entry:

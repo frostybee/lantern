@@ -74,7 +74,8 @@ To check, open the browser's console and search. A warning that begins with `lan
 
 ## What changes for readers
 
-- **A file that cannot be fetched:** the list says "The search index is not available." in place of results, and the next search tries again.
+- **A page that is open while you deploy:** the parts it still needs are gone. The next search that needs one reads `search-index.en.json` again, opens the index of the new build and shows its results.
+- **A file that cannot be fetched** for another reason, such as a lost connection: the list says "The search index is not available." in place of results, and the next search tries again.
 - **The section filters** appear with the first results, for the sections of the pages found. With the document list, they are there before the first search.
 - **More pages and sections:** the modal fetches the text of the rows it shows, 20 pages at a time, and the other sections of a page when a reader opens them.
 

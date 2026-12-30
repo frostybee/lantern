@@ -1,9 +1,10 @@
 // The search behind the components on a prepared index: what it fetches, what it asks a query
 // for, and what it shows next to the same search on the documents.
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { prepareIndex } from '../../src/prepare';
 import { type Dependencies, SearchController } from '../../src/ui/controller';
 import { readPointer } from '../../src/ui/documents';
+import type { SearchDocument } from '../../src/types';
 import { WIDGETS, makeSite } from './site';
 
 // The stemmer module that the controllers of these tests import.
@@ -19,6 +20,7 @@ const SITE = 'https://example.com/';
 let files = new Map<string, Uint8Array>();
 let asked: string[] = [];
 let read: string[] = [];
+let caches: (string | undefined)[] = [];
 let json: Record<string, unknown> = {};
 const POINTER = `${SITE}search-index.en.json`;
 const LIST = `${SITE}search-index.en.documents.json`;
@@ -26,13 +28,9 @@ const withoutQuery = (address: string) => address.split('?')[0];
 beforeEach(() => {
   asked = [];
   read = [];
-  const prepared = prepareIndex({ language: 'en', ...language, documents: makeSite() });
-  json = {
-    '/index.json': makeSite(),
-    [POINTER]: prepared.pointer,
-    [SITE + prepared.list]: makeSite(),
-  };
-  files = new Map([...prepared.files].map(([path, bytes]) => [SITE + path, bytes]));
+  caches = [];
+  json = { '/index.json': makeSite() };
+  deploy(makeSite());
   vi.stubGlobal('fetch', (address: string) => {
     asked.push(address);
     const bytes = files.get(withoutQuery(address));
@@ -46,10 +44,39 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Puts a build of the site online. The parts of the build before are gone.
+function deploy(documents: SearchDocument[]): void {
+  const prepared = prepareIndex({ language: 'en', ...language, documents });
+  json[POINTER] = prepared.pointer;
+  json[LIST] = documents;
+  files = new Map([...prepared.files].map(([path, bytes]) => [SITE + path, bytes]));
+}
+// The site with a page more, and every part another one than before.
+const changedSite = (): SearchDocument[] => [
+  {
+    id: '/new/',
+    url: '/new/',
+    title: 'Widget news',
+    content: 'A page about widget.',
+    kind: 'page',
+  },
+  ...makeSite(),
+];
+const loseParts = () => {
+  for (const address of files.keys()) if (address.includes('.parts/')) files.delete(address);
+};
+// What a controller says of its index, each time it says something.
+function reports(controller: SearchController): boolean[] {
+  const said: boolean[] = [];
+  controller.subscribe((change) => change === 'status' && said.push(controller.unavailable));
+  return said;
+}
+
 function controllerWith(settings: Parameters<SearchController['configure']>[0]): SearchController {
   const dependencies: Partial<Dependencies> = {
-    fetch: (address) => {
+    fetch: (address, init) => {
       read.push(withoutQuery(address));
+      caches.push(init?.cache);
       const found = json[withoutQuery(address)];
       return Promise.resolve({
         ok: found !== undefined,
@@ -236,8 +263,8 @@ test('a part that cannot be fetched says so, and the next search asks again', as
   await search(controller, 'sidebar');
   expect(controller.phase).toBe('empty');
   expect(controller.unavailable).toBe(true);
-  // The document list is not read in its place: the index itself is the right one.
-  expect(read).toEqual([POINTER]);
+  // The pointer still names this index, so the document list is not read in its place.
+  expect(read).toEqual([POINTER, POINTER]);
 
   files = kept;
   await search(controller, 'sidebar');
@@ -251,4 +278,109 @@ test('documents given in memory are searched, whatever `src` says', async () => 
   expect(controller.pages[0].sections).toHaveLength(5);
   expect(asked).toEqual([]);
   expect(read).toEqual([]);
+});
+
+describe('when the site was built again since the page was opened', () => {
+  test('the new index is opened, and the search goes on', async () => {
+    const controller = prepared();
+    await search(controller, 'install');
+    const said = reports(controller);
+    deploy(changedSite());
+    await search(controller, 'widget');
+    expect(controller.phase).toBe('results');
+    expect(controller.total).toBe(WIDGETS + 1);
+    expect(titles(controller)).toContain('Widget news');
+    // The pointer is read past the copy that the browser keeps, and the list is not read.
+    expect(read).toEqual([POINTER, POINTER]);
+    expect(caches).toEqual([undefined, 'no-cache']);
+    expect(said).not.toContain(true);
+    // The index is then the one of the page: nothing is asked for twice.
+    await search(controller, 'install');
+    expect(controller.phase).toBe('results');
+    expect(read).toHaveLength(2);
+  });
+
+  test('by another version of the library, its document list is read', async () => {
+    const warned = warnings();
+    const controller = prepared();
+    await search(controller, 'install');
+    deploy(changedSite());
+    (json[POINTER] as { library: string }).library = '99.0.0';
+    await search(controller, 'widget');
+    expect(titles(controller)).toContain('Widget news');
+    expect(read).toEqual([POINTER, POINTER, LIST]);
+    expect(warned).toHaveBeenCalledOnce();
+  });
+
+  test('without preparing its index, the list in place of the pointer is read', async () => {
+    const controller = prepared();
+    await search(controller, 'install');
+    files.clear();
+    json[POINTER] = changedSite();
+    await search(controller, 'widget');
+    expect(titles(controller)).toContain('Widget news');
+    expect(controller.unavailable).toBe(false);
+    expect(read).toEqual([POINTER, POINTER]);
+  });
+
+  test('more pages start the list over, from the new index', async () => {
+    // Enough pages that the texts of the next ones are in parts that are not loaded.
+    const many = Array.from({ length: 200 }, (_, i) => {
+      const url = `/many/${i}/`;
+      return { id: url, url, title: `Widget ${i}`, content: 'One of many.', kind: 'page' as const };
+    });
+    deploy(many);
+    const controller = prepared();
+    await search(controller, 'widget');
+    const loaded = texts();
+    expect(titles(controller)).not.toContain('Widget news');
+    expect(loaded).toBeLessThan(200 / 32);
+    deploy([...changedSite(), ...many]);
+    for (let i = 0; i < 9; i++) controller.showMore();
+    await vi.waitFor(() => expect(controller.total).toBe(WIDGETS + 201));
+    await vi.waitFor(() => expect(controller.phase).toBe('results'));
+    expect(controller.rows).toHaveLength(20);
+    expect(read).toEqual([POINTER, POINTER]);
+    expect(controller.unavailable).toBe(false);
+  });
+
+  test('searches that fail together open it once, and the last one is shown', async () => {
+    const controller = prepared();
+    await search(controller, 'install');
+    deploy(changedSite());
+    controller.setTerm('sidebar modal', true);
+    controller.setTerm('theme', true);
+    controller.setTerm('widget', true);
+    await vi.waitFor(() => expect(controller.phase).toBe('results'));
+    expect(controller.term).toBe('widget');
+    expect(controller.total).toBe(WIDGETS + 1);
+    expect(read).toEqual([POINTER, POINTER]);
+  });
+
+  test('a host that names another index each time is not asked for ever', async () => {
+    const controller = prepared();
+    await search(controller, 'install');
+    loseParts();
+    const { prepared: first, ...rest } = json[POINTER] as { prepared: string };
+    let builds = 0;
+    Object.defineProperty(json, POINTER, {
+      get: () => ({ prepared: `${withoutQuery(first)}?${++builds}`, ...rest }),
+    });
+    await search(controller, 'widget');
+    expect(controller.phase).toBe('empty');
+    expect(controller.unavailable).toBe(true);
+    expect(builds).toBeLessThanOrEqual(2);
+  });
+});
+
+test('without a connection, the parts that are loaded can still be searched', async () => {
+  const controller = prepared();
+  await search(controller, 'install');
+  files.clear();
+  delete json[POINTER];
+  await search(controller, 'widget');
+  expect(controller.unavailable).toBe(true);
+  await search(controller, 'install');
+  expect(controller.phase).toBe('results');
+  expect(controller.unavailable).toBe(false);
 });
