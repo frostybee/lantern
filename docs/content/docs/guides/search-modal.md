@@ -129,7 +129,7 @@ To do it in CSS instead, use the `data-lanterno-mac` attribute, which `bindSearc
 
 ## Remove the link to Lanterno
 
-The footer of the modal ends with Lanterno's logo and name, which link to this site in a new tab. The link does not send the address of the reader's page, and the logo is part of the script.
+The footer of the modal ends with Lanterno's name, which links to this site in a new tab. The link does not send the address of the reader's page, and the drawing of the name is part of the script.
 
 To leave the link out, add the `no-credit` attribute:
 

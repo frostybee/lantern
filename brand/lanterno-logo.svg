@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Lanterno</title>
+  <!-- The L of the name on its tile. The foot of the L is its light. -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#14172E"/>
+  <g transform="translate(127 99) scale(22.4)">
+    <path d="M0 0h3v14H0z" fill="#FFFFFF"/>
+    <path d="M3 9.8h6.4L12 14H3z" fill="#FFB020"/>
+  </g>
+</svg>

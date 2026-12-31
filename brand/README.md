@@ -3,8 +3,8 @@
 Master copies of the Lanterno logo, favicon, hero images and wordmarks. This folder is the source of
 truth. The documentation site uses copies, because Sarde serves static files from `docs/public/` only.
 
-**The idea:** a lamp above a page of text. The words in its beam turn gold, as Lanterno marks the words a
-search matched.
+**The idea:** the foot of the L is its light. It falls on the line as a highlighter marks a word, and as
+Lanterno marks the words that a search matched.
 
 ## Make the exports
 
@@ -17,8 +17,9 @@ node scripts/brand.mjs
 
 It draws in Chromium, which `pnpm -F lanterno exec playwright install chromium` installs.
 
-`hero-light.svg` and the tile of `wordmark-light.svg` repeat the drawing of `lanterno-logo.svg`, and
-`wordmark-dark.svg` repeats that of `hero-dark.svg`. Change them together.
+The L has one shape in every file but the favicon, with a height of 14 units. Change the files together,
+and `LANTERNO` in `packages/lanterno/src/ui/icons.ts` with them: the search modal shows the name of
+`wordmark-light.svg`, and `scripts/brand.mjs` does not write it there.
 
 ## Masters
 
@@ -27,8 +28,8 @@ It draws in Chromium, which `pnpm -F lanterno exec playwright install chromium` 
 | `lanterno-logo.svg` | The logo, on its navy tile. For 48 pixels and up: README headers, application icons, profile images. |
 | `lanterno-favicon.svg` | The favicon and the logo of the site's header, from 16 to 48 pixels. |
 | `hero-light.svg`, `hero-dark.svg` | The home page of the documentation, one for each theme. |
-| `wordmark-light.svg`, `wordmark-dark.svg` | The logo with the name, for a light and for a dark background. |
-| `mark-light.svg`, `mark-dark.svg` | The drawing without its tile, for a light and for a dark background. |
+| `wordmark-light.svg`, `wordmark-dark.svg` | The name, whose first letter is the logo, for a light and for a dark background. |
+| `mark-light.svg`, `mark-dark.svg` | The L without its tile, for a light and for a dark background. |
 | `monochrome.svg` | One colour, for print and for places that allow no other. It takes the colour of the text around it when its content is inlined in a page. Loaded with `<img>`, it is black. |
 
 ## Copies for the documentation site
@@ -40,15 +41,10 @@ It draws in Chromium, which `pnpm -F lanterno exec playwright install chromium` 
 | `hero-light.svg`, `hero-dark.svg` | `docs/public/images/` | `homepage.hero.image` |
 | `social-card-mark.png` | `docs/public/images/` | `social_cards.logo`. Cards take raster images only. It is `mark-dark.svg` at 512 pixels. |
 
-The search modal shows another drawing beside Lanterno's name: an L whose foot is lit, `LANTERNO` in
-`packages/lanterno/src/ui/icons.ts`. It stays sharp at 16 pixels, beside text. `scripts/brand.mjs`
-does not write it.
-
 ## Why the favicon differs from the logo
 
-At 16 pixels the logo's lines are about one pixel high, and its navy tile disappears into the tab bar of
-a dark browser. The favicon has two thicker lines in place of three, a larger lamp, and an amber tile that
-shows on light and on dark tabs. Its colours are turned round: the lit words are navy.
+The logo's edges fall between pixels at small sizes, and look soft. The favicon has a slightly wider stem
+and a shorter light, so that its straight edges are on a pixel at 16, 32 and 48 pixels.
 
 The site's header shows its logo at 28 pixels, so it uses the favicon too.
 
@@ -61,11 +57,8 @@ and a stronger light.
 
 | Colour | Hex | Role |
 |--------|-----|------|
-| Night | `#2A2F55` to `#14172E` | The logo's tile |
-| Gold | `#FFD978` | The lit words |
-| Bulb | `#FFF3CC` | The bulb |
-| Lamp | `#EDEBFA` | The lamp's shade |
-| Line | `#565C8A` | The words outside the beam |
-| Amber | `#FFC94D` to `#F59E0B` | The favicon's tile |
+| Night | `#14172E` | The tile, and the letters on a light background |
+| Amber | `#FFB020` | The light |
+| White | `#FFFFFF` | The letters on the tile and on a dark background |
 
-The letters of the wordmarks are outlines of Inter Bold (SIL Open Font License), so they need no font.
+The letters of the name are drawn for it, as strokes of one width, so they need no font.

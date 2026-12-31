@@ -1,25 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 14 14" role="img" aria-labelledby="title">
   <title id="title">Lanterno</title>
-  <!-- Without its tile, for a dark background. -->
-  <defs>
-    <linearGradient id="beam" x1="0" y1="120" x2="0" y2="440" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFD978" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#FFD978" stop-opacity="0.19"/>
-    </linearGradient>
-    <clipPath id="cone">
-      <path d="M208 140h96l104 300H104z"/>
-    </clipPath>
-  </defs>
-  <rect x="84" y="226" width="344" height="38" rx="19" fill="#6B72A6"/>
-  <rect x="84" y="298" width="300" height="38" rx="19" fill="#6B72A6"/>
-  <rect x="84" y="370" width="344" height="38" rx="19" fill="#6B72A6"/>
-  <path d="M208 140h96l104 300H104z" fill="url(#beam)"/>
-  <g clip-path="url(#cone)">
-    <rect x="84" y="226" width="344" height="38" rx="19" fill="#FFD978"/>
-    <rect x="84" y="298" width="300" height="38" rx="19" fill="#FFD978"/>
-    <rect x="84" y="370" width="344" height="38" rx="19" fill="#FFD978"/>
-  </g>
-  <path d="M256 66v24" stroke="#EDEBFA" stroke-width="16" stroke-linecap="round"/>
-  <path d="M190 144a66 66 0 0 1 132 0z" fill="#EDEBFA" stroke="#EDEBFA" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M220 150a36 36 0 0 0 72 0z" fill="#FFF3CC"/>
+  <!-- The L without its tile, for a dark background. -->
+  <path d="M0 0h3v14H0z" fill="#FFFFFF"/>
+  <path d="M3 9.8h6.4L12 14H3z" fill="#FFB020"/>
 </svg>

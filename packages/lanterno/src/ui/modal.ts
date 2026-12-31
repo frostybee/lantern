@@ -260,13 +260,13 @@ export class LanternoModal extends SettingsElement {
     parts.toggle.title = `${action} (Ctrl+Space)`;
     parts.toggle.setAttribute('aria-keyshortcuts', 'Control+Space');
 
-    // The simple mode has room for the name only: the style sheet hides the words around it.
+    // The name is a drawing. The simple mode has no room for the words around it, and the style
+    // sheet hides them.
     const [before, after = ''] = strings.text('searchBy').split('{name}');
     parts.credit.setAttribute('aria-label', `${before}${NAME}${after}`);
     parts.credit.replaceChildren(
       el('span', 'credit-words', before),
-      icon(LANTERNO),
-      el('span', 'credit-name', NAME),
+      icon(LANTERNO, 'credit-name'),
       el('span', 'credit-words', after),
     );
   }
