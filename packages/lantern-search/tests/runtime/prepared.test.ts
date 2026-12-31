@@ -1,8 +1,11 @@
 // The `prepared` option: a search through the index that `prepareIndex` wrote answers as a search
 // through the index built from the documents, and the documents are the fallback when the
 // prepared index cannot be used.
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { prepareIndex } from '../../src/prepare';
+import { prepareIndex, writePrepared } from '../../src/prepare';
 import {
   LIBRARY_VERSION,
   type QueryOptions,
@@ -234,4 +237,52 @@ test('prepared is an address, and documents are needed without it', () => {
       /"documents" is a list of documents/,
     ),
   ]);
+});
+
+describe('writePrepared', () => {
+  let folder = '';
+  beforeEach(async () => {
+    folder = await mkdtemp(join(tmpdir(), 'lantern-prepared-'));
+  });
+  afterEach(() => rm(folder, { recursive: true, force: true }));
+
+  test('writes the index, keeps the list, and puts the pointer in its place', async () => {
+    const documents = makeSite();
+    const list = JSON.stringify(documents);
+    await writeFile(join(folder, 'search-index.en.json'), list);
+    const prepared = prepareIndex({ ...language, documents });
+
+    const bytes = await writePrepared(folder, prepared, list);
+
+    let size = 0;
+    for (const [path, part] of prepared.files) {
+      expect(new Uint8Array(await readFile(join(folder, path)))).toEqual(part);
+      size += part.length;
+    }
+    expect(bytes).toBe(size);
+    expect(await readFile(join(folder, prepared.list), 'utf8')).toBe(list);
+    expect(JSON.parse(await readFile(join(folder, 'search-index.en.json'), 'utf8'))).toEqual(
+      prepared.pointer,
+    );
+    expect((await readdir(folder)).sort()).toEqual([
+      'search-index.en.documents.json',
+      'search-index.en.json',
+      'search-index.en.parts',
+      'search-index.en.prepared',
+    ]);
+  });
+
+  test('removes the parts of an earlier build, and no other file', async () => {
+    const old = join(folder, 'search-index.en.parts', 'earlier');
+    await mkdir(old, { recursive: true });
+    await writeFile(join(old, '0'), 'old');
+    await writeFile(join(folder, 'search-index.fr.json'), '[]');
+    const prepared = prepareIndex({ ...language, documents: makeSite(), name: 'search-index.en' });
+
+    await writePrepared(folder, prepared, '[]');
+
+    const current = [...prepared.files.keys()][1].split('/')[1];
+    expect(await readdir(join(folder, 'search-index.en.parts'))).toEqual([current]);
+    expect(await readFile(join(folder, 'search-index.fr.json'), 'utf8')).toBe('[]');
+  });
 });

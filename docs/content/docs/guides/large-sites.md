@@ -85,28 +85,27 @@ Do not prepare the index of a site in Chinese, Japanese or Thai. The command doe
 
 ## Prepare it from your own build
 
-A build script calls `prepareIndex` in place of the command. It runs in Node.js and returns the files without writing them:
+A build script calls `prepareIndex` and `writePrepared` in place of the command. Both run in Node.js. `prepareIndex` returns the files without writing them, and `writePrepared` writes them into the folder of the site:
 
 ```js title="prepare-search.mjs"
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { prepareIndex } from 'lantern-search/prepare';
+import { readFile } from 'node:fs/promises';
+import { prepareIndex, writePrepared } from 'lantern-search/prepare';
 import { stemmer, stopwords } from 'lantern-search/stemmers/en';
 
-const documents = JSON.parse(await readFile('dist/search-index.en.json', 'utf8'));
-const { files, pointer, list } = prepareIndex({ language: 'en', stemmer, stopwords, documents });
-
-for (const [path, bytes] of files) {
-  await mkdir(dirname(join('dist', path)), { recursive: true });
-  await writeFile(join('dist', path), bytes);
-}
-await writeFile(join('dist', list), JSON.stringify(documents));
-// The pointer takes the place of the document list, so it is written last.
-await writeFile('dist/search-index.en.json', JSON.stringify(pointer));
+const list = await readFile('dist/search-index.en.json', 'utf8');
+const prepared = prepareIndex({
+  language: 'en',
+  stemmer,
+  stopwords,
+  documents: JSON.parse(list),
+});
+await writePrepared('dist', prepared, list);
 ```
 
 → The `dist` folder has the same files as after the command.
 
-Run the script once after each build: it reads the document list from `search-index.en.json`, which it then replaces. It has no size limit, and it leaves the parts of an earlier build in `search-index.en.parts`.
+Run the script once after each build: it reads the document list from `search-index.en.json`, which it then replaces. It has no size limit.
+
+`writePrepared` takes the folder, the result of `prepareIndex`, and the document list to keep. It writes the pointer last, so a run that stops early leaves the document list in its place. It then deletes the parts of an earlier build, and resolves to the size of the index in bytes.
 
 `prepareIndex` also takes `fields`, `filterFields`, and `name`, the name of the files without their ending.

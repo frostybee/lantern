@@ -36,8 +36,9 @@ assert.deepEqual(
 
 // The command prepares the index of a built site, and the library searches through it: the same
 // answer, with the files of the site read from a folder in place of a host.
-const { prepareIndex } = await import('lantern-search/prepare');
+const { prepareIndex, writePrepared } = await import('lantern-search/prepare');
 assert.equal(typeof prepareIndex, 'function');
+assert.equal(typeof writePrepared, 'function');
 const documents = [
   { id: '/a/', url: '/a/', title: 'Deploy', content: 'How the site is deployed.', kind: 'page' },
   { id: '/b/', url: '/b/', title: 'Other', content: 'Nothing here.', kind: 'page' },

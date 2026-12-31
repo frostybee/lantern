@@ -8,10 +8,10 @@
 // list, which is kept as `search-index.<language>.documents.json`. A small list is left as it is,
 // so that a build can always run the command. Give `--fields` and
 // `--filter-fields` when the site gives these options to createSearch, with the same values.
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { FieldWeight } from './options';
-import { type PrepareOptions, prepareIndex } from './prepare';
+import { type PrepareOptions, prepareIndex, writePrepared } from './prepare';
 import { stemmerModule } from './tokenizer/language';
 import type { IndexPointer, LanguageData, SearchDocument } from './types';
 
@@ -89,7 +89,7 @@ async function prepare(folder: string, flags: Map<string, string>): Promise<void
     if (!Array.isArray(read)) fail(`${file} is not a list of documents`);
     const documents = read as SearchDocument[];
     const { stemmer, stopwords } = await languageData(language);
-    const { first, files, pointer, list } = prepareIndex({
+    const prepared = prepareIndex({
       language,
       documents,
       name,
@@ -97,22 +97,8 @@ async function prepare(folder: string, flags: Map<string, string>): Promise<void
       ...(stemmer && { stemmer }),
       ...(stopwords && { stopwords }),
     });
-    let bytes = 0;
-    for (const [path, part] of files) {
-      await mkdir(dirname(join(folder, path)), { recursive: true });
-      await writeFile(join(folder, path), part);
-      bytes += part.length;
-    }
-    // The pointer comes last, and in one step: a run that is stopped before it leaves the document
-    // list in its place.
-    await writeFile(join(folder, list), content);
-    await writeFile(join(folder, `${file}.new`), JSON.stringify(pointer));
-    await rename(join(folder, `${file}.new`), join(folder, file));
-    // The parts of an earlier build are in a folder with another name.
-    const current = [...files.keys()].find((path) => path !== first)?.split('/')[1];
-    for (const old of await readdir(join(folder, `${name}.parts`)).catch(() => [])) {
-      if (old !== current) await rm(join(folder, `${name}.parts`, old), { recursive: true });
-    }
+    const { first, files, list } = prepared;
+    const bytes = await writePrepared(folder, prepared, content);
     const pages = documents.filter((doc) => doc.kind !== 'heading').length;
     const kb = (size: number) => `${(size / 1000).toFixed(0)} KB`;
     console.log(

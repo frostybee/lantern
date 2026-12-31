@@ -12,6 +12,8 @@
 // know, and the list is kept under another name. The next build of the site writes its list over
 // the pointer, so that an index of an earlier build is never searched in its place.
 import { createHash } from 'node:crypto';
+import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { LIBRARY_VERSION } from './about';
 import { createEngine } from './engine';
@@ -92,4 +94,36 @@ export function prepareIndex(options: PrepareOptions): PreparedIndex {
     library: LIBRARY_VERSION,
   };
   return { first, files, pointer, list };
+}
+
+/**
+ * Writes a prepared index into the folder of a built site, and gives the size of the index in
+ * bytes, without the document list.
+ *
+ * @param list The document list that the index was prepared from, as the build wrote it.
+ */
+export async function writePrepared(
+  folder: string,
+  prepared: PreparedIndex,
+  list: string | Uint8Array,
+): Promise<number> {
+  const { first, files, pointer } = prepared;
+  const name = first.slice(0, -'.prepared'.length);
+  let bytes = 0;
+  for (const [path, part] of files) {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), part);
+    bytes += part.length;
+  }
+  // The pointer comes last, and in one step: a run that is stopped before it leaves the document
+  // list in its place.
+  await writeFile(join(folder, prepared.list), list);
+  await writeFile(join(folder, `${name}.json.new`), JSON.stringify(pointer));
+  await rename(join(folder, `${name}.json.new`), join(folder, `${name}.json`));
+  // The parts of an earlier build are in a folder with another name.
+  const current = [...files.keys()].find((path) => path !== first)?.split('/')[1];
+  for (const old of await readdir(join(folder, `${name}.parts`)).catch(() => [])) {
+    if (old !== current) await rm(join(folder, `${name}.parts`, old), { recursive: true });
+  }
+  return bytes;
 }
