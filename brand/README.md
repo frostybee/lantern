@@ -40,6 +40,10 @@ It draws in Chromium, which `pnpm -F lantern-search exec playwright install chro
 | `hero-light.svg`, `hero-dark.svg` | `docs/public/images/` | `homepage.hero.image` |
 | `social-card-mark.png` | `docs/public/images/` | `social_cards.logo`. Cards take raster images only. It is `mark-dark.svg` at 512 pixels. |
 
+The search modal shows another drawing beside Lantern's name: an L whose foot is lit, `LANTERN` in
+`packages/lantern-search/src/ui/icons.ts`. It stays sharp at 16 pixels, beside text. `scripts/brand.mjs`
+does not write it.
+
 ## Why the favicon differs from the logo
 
 At 16 pixels the logo's lines are about one pixel high, and its navy tile disappears into the tab bar of

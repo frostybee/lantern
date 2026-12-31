@@ -51,6 +51,7 @@ const kinds = [
       ...all(jsonAttributes, /'([\w-]+)'/g),
       'instance',
       'mode',
+      'no-credit',
     ],
     'reference/components',
   ],

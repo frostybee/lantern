@@ -4,6 +4,7 @@
 //   theme=dark       the page is dark
 //   eager            the components are loaded at once, not on first use
 //   shortcut         the shortcut of the search, as JSON
+//   no-credit        the modal without the link to Lantern
 //   src, filters, options, query-param, storage-key, strings, lang
 //                    set as attributes on the element with the settings
 //
@@ -24,6 +25,10 @@ for (const settings of document.querySelectorAll('lantern-modal, lantern-config'
     if (name === 'src' && !/^\/fixtures\/\w+\.json$/.test(value)) continue;
     settings.setAttribute(name, value);
   }
+}
+
+if (params.has('no-credit')) {
+  document.querySelector('lantern-modal')?.setAttribute('no-credit', '');
 }
 
 const load = () => import('../../../dist/lantern-ui.js');

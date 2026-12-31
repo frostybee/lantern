@@ -2,7 +2,7 @@
 // and a string it leaves out is shown in English.
 
 /** The English text of every string, by key. A key that ends in `_one` or `_other` is a plural form
- * of the key before the underscore. `{count}`, `{term}` and `{min}` are filled in. */
+ * of the key before the underscore. `{count}`, `{term}`, `{min}` and `{name}` are filled in. */
 export const DEFAULT_STRINGS = {
   search: 'Search',
   results: 'Search results',
@@ -17,6 +17,7 @@ export const DEFAULT_STRINGS = {
   switchFullSearch: 'Switch to Full Search',
   simpleSearch: 'Simple Search',
   switchSimpleSearch: 'Switch to Simple Search',
+  searchBy: 'Search by {name}',
   recent: 'Recent',
   clear: 'Clear',
   typeToSearch: 'Type to start searching',

@@ -200,14 +200,23 @@ mark {
   font-size: calc(var(--_size) * 0.75);
   color: var(--_muted);
 }
+/* One line. A hint that does not fit goes to a second line, which is not shown, so that it is left
+   out whole. */
 .hints {
+  --_line: max(1.5rem, calc(var(--_size) * 1.5));
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  min-width: 0;
+  height: var(--_line);
+  overflow: hidden;
 }
 .hints span {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  height: var(--_line);
+  white-space: nowrap;
 }
 kbd {
   display: inline-flex;
@@ -229,6 +238,7 @@ kbd svg {
 }
 .mode-toggle {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.375rem;
   margin-inline-start: auto;
@@ -260,6 +270,34 @@ kbd svg {
   min-width: 0;
   min-height: 0;
   font-size: calc(var(--_size) * 0.625);
+}
+.credit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.1s;
+}
+.credit:hover {
+  color: var(--_text);
+}
+.credit svg {
+  width: 16px;
+  height: 16px;
+}
+.credit-name {
+  font-weight: 600;
+}
+.credit-words:empty {
+  display: none;
+}
+/* The simple mode is too narrow for the keys of the button and the whole credit. */
+.panel:not(.full) .credit-words,
+.panel:not(.full) .footer:has(.credit:not([hidden])) .mode-keys {
+  display: none;
 }
 
 /* --- The search field --- */

@@ -132,7 +132,7 @@ Norwegian Bokmål (`nb`) and Nynorsk (`nn`) share the Norwegian stemmer.
 
 ## Strings
 
-Keep the words in braces as they are. The modal replaces them with a number or with the search.
+Keep the words in braces as they are. The modal replaces them with a number, with the search or with the name Lantern.
 
 | Key | English | Where |
 |-----|---------|-------|
@@ -149,6 +149,7 @@ Keep the words in braces as they are. The modal replaces them with a number or w
 | `switchFullSearch` | Switch to Full Search | Tooltip of that button |
 | `simpleSearch` | Simple Search | Button that leaves full search |
 | `switchSimpleSearch` | Switch to Simple Search | Tooltip of that button |
+| `searchBy` | Search by {name} | Link to Lantern in the footer. Only the name shows outside full search. |
 | `recent` | Recent | Above the recent searches |
 | `clear` | Clear | Button that clears them |
 | `typeToSearch` | Type to start searching | Before anything is typed |

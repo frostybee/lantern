@@ -1,4 +1,5 @@
 // The icons of the components, from Lucide (https://lucide.dev), ISC licence. See NOTICE.
+// Only LANTERN is not from there: it is Lantern's own logo.
 
 const stroke =
   'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"';
@@ -25,6 +26,10 @@ export const ARROW_DOWN = svg('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>');
 export const COLUMNS = svg(
   '<rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/>',
 );
+// The lit L: its foot is the light, and a marked word. Every edge of it is on a pixel at 16 pixels.
+export const LANTERN =
+  '<svg viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="#14172E"/>' +
+  '<path d="M4 3h3v10H4z" fill="#fff"/><path d="M7 10h6v3H7z" fill="#FFB020"/></svg>';
 export const LIST = svg(
   '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
 );

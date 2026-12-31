@@ -35,6 +35,7 @@ sidebar:
 | `query-param` | none | The URL parameter that carries the search in the links of the results. |
 | `instance` | `default` | The name of the search. Elements with the same name share it. |
 | `mode` | `normal` | On `<lantern-config>` only: `normal` or `full`. |
+| `no-credit` | absent | On `<lantern-modal>` only. When present, the footer has no [link to Lantern](/docs/guides/search-modal/#remove-the-link-to-lantern). |
 
 A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` prepares the documents again.
 
@@ -42,7 +43,7 @@ The other four elements take only `instance`.
 
 ## Properties
 
-Each attribute is also a property, in camel case: `storageKey`, `queryParam`, `pluralLanguages`. The properties `filters`, `options`, `strings` and `pluralLanguages` take objects, and win over their attributes.
+Each attribute is also a property, in camel case: `storageKey`, `queryParam`, `pluralLanguages`, `noCredit`. The properties `filters`, `options`, `strings` and `pluralLanguages` take objects, and win over their attributes.
 
 Two more properties are for data that is already in memory:
 

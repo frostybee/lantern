@@ -16,6 +16,7 @@ const french = {
   switchFullSearch: 'Passer à la recherche complète',
   simpleSearch: 'Recherche simple',
   switchSimpleSearch: 'Passer à la recherche simple',
+  searchBy: 'Recherche par {name}',
   recent: 'Récentes',
   clear: 'Effacer',
   typeToSearch: 'Tapez pour lancer une recherche',
@@ -46,6 +47,8 @@ const switches = [
   ['Right to left', { dir: 'rtl' }],
   ['English', { strings: null, lang: null }],
   ['French', { strings: JSON.stringify(french), lang: 'fr' }],
+  ['With the credit', { 'no-credit': null }],
+  ['Without the credit', { 'no-credit': '1' }],
   ['Result links as they are', { 'query-param': null }],
   ['Result links with ?q=', { 'query-param': 'q' }],
 ];

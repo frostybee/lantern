@@ -510,7 +510,7 @@ test.describe('full search', () => {
     await expect(page.locator('.panel')).not.toHaveClass(/full/);
     await expect(page.getByRole('button', { name: 'Full Search' })).toHaveAttribute(
       'title',
-      'Switch to Full Search',
+      'Switch to Full Search (Ctrl+Space)',
     );
 
     await page.keyboard.press('Control+Space');
@@ -679,6 +679,88 @@ test.describe('the page around it', () => {
     await expect(page.locator('.more-label')).toHaveText('Afficher 2 sections de plus');
     // A string the site leaves out is in English.
     await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
+  });
+
+  test('links to Lantern, with the words around the name in full search', async ({ page }) => {
+    await open(page);
+    // The name is the whole sentence in both modes.
+    const credit = page.getByRole('link', { name: 'Search by Lantern', exact: true });
+    await expect(credit).toHaveAttribute('href', 'https://frostybee.github.io/lantern/');
+    await expect(credit).toHaveAttribute('target', '_blank');
+    await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
+    const words = credit.getByText('Search by');
+    const keys = page.locator('.mode-keys');
+    await expect(credit.getByText('Lantern', { exact: true })).toBeVisible();
+    await expect(words).toBeHidden();
+    await expect(keys).toBeHidden();
+
+    await page.keyboard.press('Control+Space');
+    await expect(words).toBeVisible();
+    await expect(keys).toBeVisible();
+  });
+
+  test('leaves the link to Lantern out when the site says so', async ({ page }) => {
+    await open(page, '?no-credit');
+    const credit = page.locator('.credit');
+    const keys = page.locator('.mode-keys');
+    await expect(credit).toBeHidden();
+    await expect(keys).toBeVisible();
+
+    const modal = page.locator('lantern-modal');
+    await modal.evaluate((element) => element.removeAttribute('no-credit'));
+    await expect(credit).toBeVisible();
+    await expect(keys).toBeHidden();
+    await modal.evaluate((element) => Object.assign(element, { noCredit: true }));
+    await expect(modal).toHaveAttribute('no-credit', '');
+    await expect(credit).toBeHidden();
+  });
+
+  test('puts the name of Lantern where the language of the site has it', async ({ page }) => {
+    const strings = encodeURIComponent(JSON.stringify({ searchBy: '{name} で検索' }));
+    await open(page, `?strings=${strings}`);
+    await page.keyboard.press('Control+Space');
+    const credit = page.getByRole('link', { name: 'Lantern で検索', exact: true });
+    const name = await credit.getByText('Lantern', { exact: true }).boundingBox();
+    const words = await credit.getByText('で検索').boundingBox();
+    expect(words!.x).toBeGreaterThan(name!.x);
+  });
+
+  test('keeps the footer on one line, and leaves out a hint that does not fit', async ({
+    page,
+  }) => {
+    const footer = page.locator('.footer');
+    // Where each hint is: inside the box of the hints, outside it, or cut.
+    const hints = () =>
+      page.locator('.hints').evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return [...element.children].map((hint) => {
+          const { top, bottom, left, right } = hint.getBoundingClientRect();
+          if (top >= box.bottom - 1) return 'out';
+          const inside = bottom <= box.bottom + 1 && left >= box.left - 1 && right <= box.right + 1;
+          return inside ? 'in' : 'cut';
+        });
+      });
+    await open(page);
+    const english = await footer.boundingBox();
+    expect(await hints()).toEqual(['in', 'in', 'in']);
+
+    const strings = {
+      kbdNavigate: 'zum Navigieren',
+      kbdSelect: 'zum Auswählen',
+      kbdClose: 'zum Schließen',
+      fullSearch: 'Erweiterte Suche öffnen',
+      simpleSearch: 'Einfache Suche',
+    };
+    await open(page, `?lang=de&strings=${encodeURIComponent(JSON.stringify(strings))}`);
+    expect((await footer.boundingBox())!.height).toBeCloseTo(english!.height, 0);
+    expect(await hints()).toEqual(['in', 'in', 'out']);
+    const panel = await page.locator('.panel').boundingBox();
+    const credit = await page.locator('.credit').boundingBox();
+    expect(credit!.x + credit!.width).toBeLessThan(panel!.x + panel!.width);
+
+    // Full search has room for all of them.
+    await page.keyboard.press('Control+Space');
+    await expect.poll(hints).toEqual(['in', 'in', 'in']);
   });
 
   test('takes the search options of the site', async ({ page }) => {

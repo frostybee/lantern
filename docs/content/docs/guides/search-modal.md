@@ -127,6 +127,18 @@ To do it in CSS instead, use the `data-lantern-mac` attribute, which `bindSearch
 }
 ```
 
+## Remove the link to Lantern
+
+The footer of the modal ends with Lantern's logo and name, which link to this site in a new tab. The link does not send the address of the reader's page, and the logo is part of the script.
+
+To leave the link out, add the `no-credit` attribute:
+
+```html
+<lantern-modal src="/search-index.en.json" lang="en" no-credit></lantern-modal>
+```
+
+→ The footer has the keyboard hints and the button for full search only.
+
 ## Open it from your code
 
 `bindSearch` returns an object whose `open` method loads the modal if needed and opens it:

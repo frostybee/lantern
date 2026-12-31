@@ -6,7 +6,7 @@
 // to a screen reader that way.
 import type { Change } from './controller';
 import { SettingsElement, styleSheet } from './elements';
-import { ARROW_DOWN, ARROW_UP, COLUMNS, LIST } from './icons';
+import { ARROW_DOWN, ARROW_UP, COLUMNS, LANTERN, LIST } from './icons';
 import { el, icon } from './views/dom';
 import { FiltersView } from './views/filters';
 import { InputView } from './views/input';
@@ -14,6 +14,10 @@ import { PreviewView } from './views/preview';
 import { ResultsView } from './views/results';
 
 const LIST_ID = 'results';
+
+/** The name in the footer, and the page it links to. */
+const NAME = 'Lantern';
+const HOME = 'https://frostybee.github.io/lantern/';
 
 let hostSheet: CSSStyleSheet | undefined;
 
@@ -32,11 +36,16 @@ interface Parts {
   input: InputView;
   hints: HTMLElement;
   toggle: HTMLButtonElement;
+  credit: HTMLAnchorElement;
   views: { destroy(): void }[];
   unsubscribe: () => void;
 }
 
+/** Attributes: those of `SettingsElement`, and `no-credit`, which leaves out the link to Lantern in
+ * the footer. */
 export class LanternModal extends SettingsElement {
+  static override observedAttributes = [...SettingsElement.observedAttributes, 'no-credit'];
+
   private parts: Parts | undefined;
   private whileOpen: AbortController | undefined;
   private release: (() => void) | undefined;
@@ -58,6 +67,19 @@ export class LanternModal extends SettingsElement {
     this.parts?.unsubscribe();
     this.parts = undefined;
     this.shadowRoot!.replaceChildren();
+  }
+
+  override attributeChangedCallback(): void {
+    super.attributeChangedCallback();
+    if (this.parts) this.parts.credit.hidden = this.noCredit;
+  }
+
+  /** Whether the link to Lantern in the footer is left out. */
+  get noCredit(): boolean {
+    return this.hasAttribute('no-credit');
+  }
+  set noCredit(value: boolean) {
+    this.toggleAttribute('no-credit', value);
   }
 
   /** Whether the dialog is open. */
@@ -158,7 +180,13 @@ export class LanternModal extends SettingsElement {
     const toggle = el('button', 'mode-toggle');
     toggle.type = 'button';
     toggle.addEventListener('click', () => this.toggleMode());
-    footer.append(hints, toggle);
+    const credit = el('a', 'credit');
+    credit.href = HOME;
+    // A tab of its own, which is not told the page the reader came from.
+    credit.target = '_blank';
+    credit.rel = 'noopener noreferrer';
+    credit.hidden = this.noCredit;
+    footer.append(hints, toggle, credit);
     panel.append(input.element, filters.element, content, footer);
     dialog.append(panel);
 
@@ -185,6 +213,7 @@ export class LanternModal extends SettingsElement {
       input,
       hints,
       toggle,
+      credit,
       views: [input, filters, results, preview],
       unsubscribe: controller.subscribe((change) => this.update(change)),
     };
@@ -227,7 +256,18 @@ export class LanternModal extends SettingsElement {
       keys,
     );
     // The button is named by the text it shows. What it does is its description.
-    parts.toggle.title = strings.text(full ? 'switchSimpleSearch' : 'switchFullSearch');
+    const action = strings.text(full ? 'switchSimpleSearch' : 'switchFullSearch');
+    parts.toggle.title = `${action} (Ctrl+Space)`;
     parts.toggle.setAttribute('aria-keyshortcuts', 'Control+Space');
+
+    // The simple mode has room for the name only: the style sheet hides the words around it.
+    const [before, after = ''] = strings.text('searchBy').split('{name}');
+    parts.credit.setAttribute('aria-label', `${before}${NAME}${after}`);
+    parts.credit.replaceChildren(
+      el('span', 'credit-words', before),
+      icon(LANTERN),
+      el('span', 'credit-name', NAME),
+      el('span', 'credit-words', after),
+    );
   }
 }

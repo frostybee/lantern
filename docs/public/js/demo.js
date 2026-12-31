@@ -22,6 +22,7 @@
       switchFullSearch: 'Passer à la recherche complète',
       simpleSearch: 'Recherche simple',
       switchSimpleSearch: 'Passer à la recherche simple',
+      searchBy: 'Recherche par {name}',
       recent: 'Récentes',
       clear: 'Effacer',
       typeToSearch: 'Tapez pour lancer une recherche',
