@@ -40,12 +40,14 @@ export function excerpt(spans: MatchSpans, text: string, maxLen = 120): Excerpt 
 
 /** Up to `max` quotes of a text for the preview, each of about `windowLen` characters around words
  * of the query, in the order of the text. When the text has more places than that, the ones that
- * show the most different words of the query are kept. */
+ * show the most different words of the query are kept. Places that are near each other share one
+ * quote, which is cut after `longest` characters. */
 export function previewQuotes(
   spans: MatchSpans,
   text: string,
   windowLen = 100,
   max = 5,
+  longest = Infinity,
 ): TextWindow[] {
   interface Quote extends TextWindow {
     first: number;
@@ -69,6 +71,7 @@ export function previewQuotes(
     merged = merged.slice(0, max).sort((a, b) => a.order - b.order);
   }
   return merged.map((quote) => {
+    quote.end = Math.min(quote.end, Math.max(quote.start + longest, spans[quote.first].end));
     const inside = spans.filter((span) => span.start >= quote.start && span.end <= quote.end);
     return wholeWords(text, quote, inside[0].start, inside[inside.length - 1].end);
   });

@@ -11,6 +11,8 @@ export interface PreviewOptions {
   navigate(url: string): void;
 }
 
+/** The longest quote of a section: about two lines, so that more sections are in view. */
+const SECTION_QUOTE = 110;
 /** How much of a page's text is shown when no place of it can be quoted. */
 const PLAIN_LENGTH = 300;
 
@@ -61,10 +63,15 @@ export class PreviewView {
   }
 
   // Adds up to `max` quotes of a text to `parent`, and says whether it added any.
-  private quotes(parent: HTMLElement, text: string | undefined, max: number): boolean {
+  private quotes(
+    parent: HTMLElement,
+    text: string | undefined,
+    max: number,
+    longest?: number,
+  ): boolean {
     if (!text) return false;
     const spans = this.controller.spans(text);
-    const quotes = previewQuotes(spans, text, 100, max);
+    const quotes = previewQuotes(spans, text, 100, max, longest);
     for (const { start, end } of quotes) {
       const snippet = el('span', 'preview-snippet');
       if (start > 0) snippet.append('...');
@@ -130,7 +137,7 @@ export class PreviewView {
         label.append(marked(section.title, spans(section.title)));
         heading.append(icon(HASH), label);
         card.append(heading);
-        this.quotes(card, section.content, 2);
+        this.quotes(card, section.content, 2, SECTION_QUOTE);
         sections.append(card);
       }
       element.append(sections);

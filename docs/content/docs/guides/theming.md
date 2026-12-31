@@ -78,7 +78,7 @@ Each color has one default for a light page and one for a dark page:
 |---|---|---|---|
 | `--lanterno-bg` | The panel | `#ffffff` | `#1e1e2e` |
 | `--lanterno-text` | Titles and typed text | `#18181b` | `#f4f4f5` |
-| `--lanterno-text-muted` | Excerpts, breadcrumbs and hints | `#52525b` | `#b4b4be` |
+| `--lanterno-text-muted` | Excerpts, breadcrumbs and hints. The lines from a page to its sections are a paler shade of it | `#52525b` | `#b4b4be` |
 | `--lanterno-border` | Lines and edges | `#e4e4e7` | `#3f3f50` |
 | `--lanterno-surface` | A row, a button or a link of the preview under the pointer, and the keys in the footer | `#f4f4f5` | `#2c2c40` |
 | `--lanterno-accent` | Matched words in titles, the chosen section, and the "Show more sections" row | `#1d4ed8` | `#93c5fd` |

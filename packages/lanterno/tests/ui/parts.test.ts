@@ -193,4 +193,16 @@ describe('quotes', async () => {
       [...kept.map((quote) => quote.start)].sort((a, b) => a - b),
     );
   });
+
+  test('a quote of places near each other is cut at the longest length, after a word', () => {
+    const near = 'Run the install script, then install the plugin. '.repeat(8);
+    const spans = search.highlight(near, 'install');
+    const [whole] = previewQuotes(spans, near);
+    expect(whole.end - whole.start).toBeGreaterThan(300);
+    const [short] = previewQuotes(spans, near, 100, 5, 110);
+    const quote = near.slice(short.start, short.end);
+    expect(quote.length).toBeLessThanOrEqual(110);
+    expect(quote).toContain('install');
+    expect(near.slice(short.end)).toMatch(/^[\s,.]/);
+  });
 });

@@ -420,6 +420,35 @@ test.describe('full search', () => {
     await expect(preview.locator('.preview-snippet mark').first()).toBeVisible();
   });
 
+  test('draws the sections as a tree under their page, in both modes', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    // The line of each section of the first page: whether it runs down the whole row, or ends at its branch.
+    const lines = (rows: string) =>
+      page.locator(rows).evaluateAll((elements) =>
+        elements.map((element) => {
+          const { height } = element.getBoundingClientRect();
+          const line = parseFloat(getComputedStyle(element, '::before').height);
+          return Math.abs(line - height) < 1 ? 'on' : line < height ? 'end' : 'over';
+        }),
+      );
+    const rows = await lines('.result.section, .result.more');
+    expect(rows.length).toBeGreaterThan(2);
+    expect(rows[rows.length - 1]).toBe('end');
+    expect(rows[0]).toBe('on');
+    const title = (await page.locator('.result-title').first().boundingBox())!;
+    const icon = (await page.locator('.result.section .result-icon').first().boundingBox())!;
+    expect(icon.x).toBeGreaterThan(title.x - 8);
+
+    await page.keyboard.press('Control+Space');
+    const cards = await lines('.preview-sections .preview-card');
+    expect(cards.slice(0, -1).every((line) => line === 'on')).toBe(true);
+    expect(cards[cards.length - 1]).toBe('end');
+    const name = (await page.locator('.preview-title').boundingBox())!;
+    const heading = (await page.locator('.preview-heading').first().boundingBox())!;
+    expect(heading.x).toBeGreaterThan(name.x + 16);
+  });
+
   test('opens the page or a section from the card of its matches', async ({ page }) => {
     for (const [card, address] of [
       [0, '/guides/install/'],
