@@ -23,11 +23,11 @@ npm install --save-dev node-html-parser
 
 Save this file next to your `package.json`:
 
-```js title="lantern-index.mjs"
-// Writes the search index of a built site for Lantern: one search-index.<lang>.json for each
+```js title="lanterno-index.mjs"
+// Writes the search index of a built site for Lanterno: one search-index.<lang>.json for each
 // language, in the folder of the site. It reads every HTML file of the folder, whatever built it.
 //
-//   node lantern-index.mjs <folder> [--base=/docs] [--content=main] [--ignore=".toc, .edit-link"]
+//   node lanterno-index.mjs <folder> [--base=/docs] [--content=main] [--ignore=".toc, .edit-link"]
 //
 // --base     what the site's addresses begin with, when it is not served from the root
 // --content  the element that holds the text of a page (default: main, or else the body)
@@ -41,7 +41,7 @@ const folder = args.find((arg) => !arg.startsWith('--'));
 const flag = (name, fallback) =>
   args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 if (!folder)
-  throw new Error('usage: node lantern-index.mjs <folder> [--base=] [--content=] [--ignore=]');
+  throw new Error('usage: node lanterno-index.mjs <folder> [--base=] [--content=] [--ignore=]');
 
 const base = flag('base', '').replace(/\/$/, '');
 const content = flag('content', 'main');
@@ -137,7 +137,7 @@ for (const [lang, documents] of byLanguage) {
 Give the script the folder that the build writes:
 
 ```sh
-node lantern-index.mjs dist
+node lanterno-index.mjs dist
 ```
 
 → The script prints one line for each language, such as `search-index.en.json: 3 pages, 8 documents`, and writes that file in `dist`.
@@ -147,7 +147,7 @@ Run it after every build, for example from the `build` script of `package.json`:
 ```json title="package.json"
 {
   "scripts": {
-    "build": "your-build-command && node lantern-index.mjs dist"
+    "build": "your-build-command && node lanterno-index.mjs dist"
   }
 }
 ```

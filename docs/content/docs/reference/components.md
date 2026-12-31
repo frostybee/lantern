@@ -5,22 +5,22 @@ sidebar:
   order: 1
 ---
 
-`lantern-search/ui` defines six elements when it is imported. `lantern-search/ui/loader` loads them on first use.
+`lanterno/ui` defines six elements when it is imported. `lanterno/ui/loader` loads them on first use.
 
 | Element | Description |
 |---------|-------------|
-| `<lantern-modal>` | The search modal |
-| `<lantern-config>` | The settings of a search made of separate components |
-| `<lantern-input>` | The search field |
-| `<lantern-filters>` | The section filters |
-| `<lantern-results>` | The results |
-| `<lantern-preview>` | The preview of the selected page |
+| `<lanterno-modal>` | The search modal |
+| `<lanterno-config>` | The settings of a search made of separate components |
+| `<lanterno-input>` | The search field |
+| `<lanterno-filters>` | The section filters |
+| `<lanterno-results>` | The results |
+| `<lanterno-preview>` | The preview of the selected page |
 
 [Build a search page](/docs/guides/search-page/) shows the last five together.
 
 ## Settings
 
-`<lantern-modal>` and `<lantern-config>` take these attributes:
+`<lanterno-modal>` and `<lanterno-config>` take these attributes:
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
@@ -31,11 +31,11 @@ sidebar:
 | `options` | none | JSON. The [search options](/docs/reference/search-options/) `match`, `whole`, `typos`, `exactAccents`, `boosts`, `fields`, `filterFields` and `synonyms`. |
 | `strings` | English | JSON. The [text of the interface](/docs/guides/internationalization/#strings). |
 | `plural-languages` | none | JSON. For a string with a number, the language that decides its plural form. |
-| `storage-key` | `lantern-recent-searches` | The key of the recent searches in the browser's `localStorage`. |
+| `storage-key` | `lanterno-recent-searches` | The key of the recent searches in the browser's `localStorage`. |
 | `query-param` | none | The URL parameter that carries the search in the links of the results. |
 | `instance` | `default` | The name of the search. Elements with the same name share it. |
-| `mode` | `normal` | On `<lantern-config>` only: `normal` or `full`. |
-| `no-credit` | absent | On `<lantern-modal>` only. When present, the footer has no [link to Lantern](/docs/guides/search-modal/#remove-the-link-to-lantern). |
+| `mode` | `normal` | On `<lanterno-config>` only: `normal` or `full`. |
+| `no-credit` | absent | On `<lanterno-modal>` only. When present, the footer has no [link to Lanterno](/docs/guides/search-modal/#remove-the-link-to-lanterno). |
 
 A change to an attribute applies at once. A new `src`, `lang`, `stemmer` or `options` prepares the documents again.
 
@@ -52,7 +52,7 @@ Two more properties are for data that is already in memory:
 | `documents` | object[] | The documents themselves, in place of `src`. |
 | `languageData` | object | An object with `stemmer` and `stopwords`, in place of `stemmer`. An imported stemmer module is one. |
 
-## Methods of `<lantern-modal>`
+## Methods of `<lanterno-modal>`
 
 | Member | Description |
 |--------|-------------|
@@ -61,7 +61,7 @@ Two more properties are for data that is already in memory:
 | `toggle()` | Opens or closes it. |
 | `opened` | Whether it is open. Read only. |
 
-They exist once `lantern-search/ui` is loaded.
+They exist once `lanterno/ui` is loaded.
 
 ## Keyboard
 
@@ -80,8 +80,8 @@ They exist once `lantern-search/ui` is loaded.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `load` | function | required | Loads the components, and returns a promise. It is called once. |
-| `triggers` | string | `"[data-lantern-trigger]"` | A selector for the elements that open the modal. |
-| `modal` | string or element | the first `lantern-modal` | The modal, or a selector for it. |
+| `triggers` | string | `"[data-lanterno-trigger]"` | A selector for the elements that open the modal. |
+| `modal` | string or element | the first `lanterno-modal` | The modal, or a selector for it. |
 | `shortcut` | string, string[] or boolean | `"Mod+K"` | The [keys that open the search](/docs/guides/search-modal/#choose-the-shortcut). `false` is for none, and `true` for the default. |
 
 It returns an object with two methods:
@@ -91,7 +91,7 @@ It returns an object with two methods:
 | `open()` | Loads the components if needed, and opens the modal. Returns a promise. |
 | `destroy()` | Removes the listeners. |
 
-It enables a disabled `<button>` that matches `triggers`, and names the shortcut in the `aria-keyshortcuts` attribute of each match. On a Mac, it adds the `data-lantern-mac` attribute too. It throws an error when `shortcut` is not a shortcut.
+It enables a disabled `<button>` that matches `triggers`, and names the shortcut in the `aria-keyshortcuts` attribute of each match. On a Mac, it adds the `data-lanterno-mac` attribute too. It throws an error when `shortcut` is not a shortcut.
 
 The loader has two more functions, to [show the shortcut](/docs/guides/search-modal/#show-the-shortcut-on-the-button):
 

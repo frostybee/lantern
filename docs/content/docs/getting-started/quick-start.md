@@ -11,7 +11,7 @@ The last step starts a web server with `npx`, which comes with [Node.js](https:/
 
 ## 1. Write the search index
 
-Lantern searches a JSON list. Each page of the site is one entry, and so is each heading with the text under it. Save this list as `search-index.en.json`:
+Lanterno searches a JSON list. Each page of the site is one entry, and so is each heading with the text under it. Save this list as `search-index.en.json`:
 
 ```json title="search-index.en.json"
 [
@@ -45,7 +45,7 @@ A real site writes this file during its build. Only `id`, `url` and `title` are 
 
 ## 2. Add the modal and a button
 
-The page needs a button with the `data-lantern-trigger` attribute, one `<lantern-modal>`, and a script that connects them.
+The page needs a button with the `data-lanterno-trigger` attribute, one `<lanterno-modal>`, and a script that connects them.
 
 ::::tabs
 == Without a bundler
@@ -60,18 +60,18 @@ Save this page next to the search index:
     <title>Search test</title>
   </head>
   <body>
-    <button type="button" data-lantern-trigger>Search</button>
+    <button type="button" data-lanterno-trigger>Search</button>
 
-    <lantern-modal
+    <lanterno-modal
       src="search-index.en.json"
-      stemmer="https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/stemmers/en.js"
-    ></lantern-modal>
+      stemmer="https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/stemmers/en.js"
+    ></lanterno-modal>
 
     <script type="module">
-      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui-loader.min.js';
+      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui-loader.min.js';
 
       bindSearch({
-        load: () => import('https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui.min.js'),
+        load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui.min.js'),
       });
     </script>
   </body>
@@ -83,9 +83,9 @@ Save this page next to the search index:
 [Install the package](/docs/getting-started/installation/), and put `search-index.en.json` in the folder of files that are copied as they are, such as `public/`. Add the markup to the page:
 
 ```html title="index.html"
-<button type="button" data-lantern-trigger>Search</button>
+<button type="button" data-lanterno-trigger>Search</button>
 
-<lantern-modal src="/search-index.en.json" lang="en"></lantern-modal>
+<lanterno-modal src="/search-index.en.json" lang="en"></lanterno-modal>
 
 <script type="module" src="/search.js"></script>
 ```
@@ -93,15 +93,15 @@ Save this page next to the search index:
 Then load the modal and the English stemmer when a reader first uses the search:
 
 ```js title="search.js"
-import { bindSearch } from 'lantern-search/ui/loader';
+import { bindSearch } from 'lanterno/ui/loader';
 
 bindSearch({
   load: async () => {
     const [english] = await Promise.all([
-      import('lantern-search/stemmers/en'),
-      import('lantern-search/ui'),
+      import('lanterno/stemmers/en'),
+      import('lanterno/ui'),
     ]);
-    document.querySelector('lantern-modal').languageData = english;
+    document.querySelector('lanterno-modal').languageData = english;
   },
 });
 ```

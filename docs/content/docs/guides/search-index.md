@@ -9,7 +9,7 @@ The search index is a JSON file that lists the pages of your site and their head
 
 Each entry of the file is a document. A page and its headings are separate documents, so a result links to the section that matches and not only to the page.
 
-Sarde and the `starlight-lantern` plugin write this file themselves. For Eleventy, Hugo, or the built HTML of any other site, copy a [recipe](/docs/recipes/). This page is for writing the file with your own code.
+Sarde and the `starlight-lanterno` plugin write this file themselves. For Eleventy, Hugo, or the built HTML of any other site, copy a [recipe](/docs/recipes/). This page is for writing the file with your own code.
 
 ## Example
 

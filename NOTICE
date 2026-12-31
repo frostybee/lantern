@@ -1,7 +1,7 @@
-Lantern
+Lanterno
 Copyright (c) 2026 FrostyBee
 
-Lantern is released under the MIT licence (see LICENSE). It includes code from the
+Lanterno is released under the MIT licence (see LICENSE). It includes code from the
 projects listed below, each under its own licence.
 
 --------------------------------------------------------------------------------
@@ -10,13 +10,13 @@ MiniSearch 7.2.0
 https://github.com/lucaong/minisearch
 Tag v7.2.0, commit 3d239d1c3ae7aef1bf5d8945dd7b5f0709f646f5
 
-The index in packages/lantern-search/src/index/ and its tests in
-packages/lantern-search/tests/index/ started as copies of MiniSearch's src/ folder.
+The index in packages/lanterno/src/index/ and its tests in
+packages/lanterno/tests/index/ started as copies of MiniSearch's src/ folder.
 The library searched through that index until it got its own, in
-packages/lantern-search/src/packed.ts, which scores documents as MiniSearch does.
+packages/lanterno/src/packed.ts, which scores documents as MiniSearch does.
 The copy is no longer in the published package. It stays in the repository as the
 reference that the tests and the benchmark compare the library's index with.
-packages/lantern-search/bench/reference/minisearch-7.2.0.js is MiniSearch built
+packages/lanterno/bench/reference/minisearch-7.2.0.js is MiniSearch built
 without changes, kept as the reference the benchmark compares against.
 
 MIT licence:
@@ -35,7 +35,7 @@ Snowball 3.2.1
 https://snowballstem.org/
 https://snowballstem.org/dist/jsstemmer-3.2.1.tar.gz
 
-The stemmers in packages/lantern-search/src/stemmers/snowball/ are Snowball's
+The stemmers in packages/lanterno/src/stemmers/snowball/ are Snowball's
 generated JavaScript, unchanged. They are built into the modules of every
 language except Bulgarian and Sanskrit.
 
@@ -79,7 +79,7 @@ Commit 019921c3a41c2b70063ee3feb215a00c8e594597
 
 The test samples of Danish, Dutch, English, German, Hungarian, Irish, Nepali,
 Norwegian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish in
-packages/lantern-search/tests/stemmers/samples/ are words and stems taken from
+packages/lanterno/tests/stemmers/samples/ are words and stems taken from
 its vocabularies, under the BSD-3-Clause licence above, Copyright (c) 2001,
 Dr Martin Porter and Copyright (c) 2004,2005, Richard Boulton. Vocabularies
 under other licences are used to check the stemmers and are not copied here.
@@ -91,7 +91,7 @@ https://github.com/oramasearch/orama
 Copyright 2023 OramaSearch Inc.
 
 The Bulgarian and Sanskrit stemmers are built from @orama/stemmers. The
-stop-word lists in packages/lantern-search/src/stemmers/stopwords/ come from
+stop-word lists in packages/lanterno/src/stemmers/stopwords/ come from
 @orama/stopwords for every language except Catalan, Czech, Esperanto, Estonian,
 Basque, Polish and Sesotho.
 
@@ -118,7 +118,7 @@ https://github.com/micheleriva/zbsearch
 Commit 33995afccbd413e43e65e22cd1b718c4aead77d0, one commit after tag v4.0.6
 Copyright 2026 Michele Riva and ZBSearch maintainers.
 
-The sentences and searches in packages/lantern-search/tests/languages/fixtures/,
+The sentences and searches in packages/lanterno/tests/languages/fixtures/,
 for English, Italian, Spanish, German, French, Portuguese, Russian and Arabic,
 are the data of ZBSearch's benchmarks/src/multilingual-quality/ folder, written
 as JSON and otherwise unchanged. They are test data and are not part of the
@@ -149,7 +149,7 @@ stopwords-iso
 https://github.com/stopwords-iso
 
 The stop-word lists of Catalan, Czech, Esperanto, Estonian, Basque, Polish and
-Sesotho in packages/lantern-search/src/stemmers/stopwords/, and the words of
+Sesotho in packages/lanterno/src/stemmers/stopwords/, and the words of
 the Persian test sample.
 
 MIT licence:
@@ -182,7 +182,7 @@ Lucide
 https://lucide.dev
 https://github.com/lucide-icons/lucide
 
-The icons of the search components in packages/lantern-search/src/ui/icons.ts:
+The icons of the search components in packages/lanterno/src/ui/icons.ts:
 arrow-down, arrow-up, chevron-down, chevron-right, columns-2, file, hash,
 history, list, search, search-x and x.
 

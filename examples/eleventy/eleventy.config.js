@@ -1,11 +1,11 @@
 import { IdAttributePlugin } from '@11ty/eleventy';
 
-import lanternIndex from './lantern-index.js';
+import lanternoIndex from './lanterno-index.js';
 
 export default function (eleventyConfig) {
   // Gives every heading an id. The search index has a document for each heading with one.
   eleventyConfig.addPlugin(IdAttributePlugin);
-  eleventyConfig.addPlugin(lanternIndex);
+  eleventyConfig.addPlugin(lanternoIndex);
 }
 
 export const config = {

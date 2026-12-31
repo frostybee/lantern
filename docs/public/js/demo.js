@@ -6,7 +6,7 @@
   const buttons = document.querySelectorAll('[data-demo="modal"]');
   const blocks = document.querySelectorAll('[data-demo="blocks"]');
   const base = ((window.__SARDE__ && window.__SARDE__.basePath) || '/').replace(/\/$/, '');
-  const vendor = `${base}/assets/vendor/lantern/`;
+  const vendor = `${base}/assets/vendor/lanterno/`;
   const strings = {
     fr: {
       search: 'Rechercher',
@@ -48,7 +48,7 @@
     src: `${base}/search-index.en.json`,
     lang: 'en',
     stemmer: `${vendor}stemmers/en.js`,
-    'storage-key': 'lantern-docs-demo',
+    'storage-key': 'lanterno-docs-demo',
   };
   function element(name, settings = {}) {
     const node = document.createElement(name);
@@ -60,8 +60,8 @@
     let modal;
     button.addEventListener('click', async () => {
       if (!modal) {
-        await import(`${vendor}lantern-ui.js`);
-        modal = element('lantern-modal', {
+        await import(`${vendor}lanterno-ui.js`);
+        modal = element('lanterno-modal', {
           ...source,
           instance: `demo-${index}`,
           options: button.dataset.options,
@@ -78,18 +78,18 @@
   // The playground has a file of its own, loaded on its page only.
   if (document.querySelector('[data-demo="playground"]')) void import(`${base}/js/playground.js`);
 
-  if (blocks.length) void import(`${vendor}lantern-ui.js`);
+  if (blocks.length) void import(`${vendor}lanterno-ui.js`);
   blocks.forEach((place, index) => {
     const instance = `demo-blocks-${index}`;
     const columns = element('div', { class: 'demo-columns' });
     columns.append(
-      element('lantern-results', { instance }),
-      element('lantern-preview', { instance }),
+      element('lanterno-results', { instance }),
+      element('lanterno-preview', { instance }),
     );
     place.append(
-      element('lantern-config', { ...source, instance, mode: 'full' }),
-      element('lantern-input', { instance }),
-      element('lantern-filters', { instance }),
+      element('lanterno-config', { ...source, instance, mode: 'full' }),
+      element('lanterno-input', { instance }),
+      element('lanterno-filters', { instance }),
       columns,
     );
   });

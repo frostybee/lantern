@@ -1,12 +1,12 @@
 /* The search page demo, in the colours of the site's own search. */
 .demo-blocks {
-  --lantern-bg: var(--sd-bg);
-  --lantern-text: var(--sd-text);
-  --lantern-text-muted: var(--sd-text-muted);
-  --lantern-border: var(--sd-border);
-  --lantern-surface: var(--sd-bg-surface);
-  --lantern-accent: var(--sd-text-accent);
-  --lantern-results-height: 24rem;
+  --lanterno-bg: var(--sd-bg);
+  --lanterno-text: var(--sd-text);
+  --lanterno-text-muted: var(--sd-text-muted);
+  --lanterno-border: var(--sd-border);
+  --lanterno-surface: var(--sd-bg-surface);
+  --lanterno-accent: var(--sd-text-accent);
+  --lanterno-results-height: 24rem;
   margin-block: 1.5rem;
 }
 .demo-columns {

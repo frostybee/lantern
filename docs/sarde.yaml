@@ -1,13 +1,13 @@
 # The setup is the one of the Irosashi and Kazari docs. Keep the three alike.
 site:
-  title: 'Lantern'
+  title: 'Lanterno'
   description: "Search for documentation sites that runs in the reader's browser"
   url: 'https://frostybee.github.io'
-  edit_url: 'https://github.com/frostybee/lantern/edit/main/docs/content'
+  edit_url: 'https://github.com/frostybee/lanterno/edit/main/docs/content'
   logo: '/favicon.svg'
   favicon: '/favicon.svg'
 build:
-  base_path: /lantern/
+  base_path: /lanterno/
 theme:
   preset: 'docs'
   dark: true
@@ -16,7 +16,7 @@ theme:
 social:
   - icon: github
     label: GitHub
-    url: https://github.com/frostybee/lantern
+    url: https://github.com/frostybee/lanterno
 
 collections:
   docs:
@@ -31,7 +31,7 @@ toc:
 header:
   links:
     - label: npm
-      url: https://www.npmjs.com/package/lantern-search
+      url: https://www.npmjs.com/package/lanterno
   search: true
   social: true
   theme_toggle: true
@@ -49,7 +49,7 @@ head:
   tags:
     - tag: script
       attrs:
-        src: /lantern/js/demo.js
+        src: /lanterno/js/demo.js
         defer: true
       # Sarde closes a script tag only when it has content. The browser ignores it next to src.
       content: '// demo'
@@ -90,7 +90,7 @@ plugins:
 homepage:
   hero:
     eyebrow: 'Unstable 0.x release'
-    title: 'Lantern'
+    title: 'Lanterno'
     subtitle: "Search for documentation sites that runs in the reader's browser. No server and no hosted service."
     background: gradient
     cta:
@@ -98,8 +98,8 @@ homepage:
       url: '/docs/getting-started/quick-start/'
       icon: rocket
     secondary_cta:
-      label: 'What is Lantern'
-      url: '/docs/getting-started/what-is-lantern/'
+      label: 'What is Lanterno'
+      url: '/docs/getting-started/what-is-lanterno/'
     image:
       light: /images/hero-light.svg
       dark: /images/hero-dark.svg

@@ -17,14 +17,14 @@ This plugin writes the search index of an Eleventy site at the end of each build
 
 Save this file next to `eleventy.config.js`:
 
-```js title="lantern-index.js"
-// An Eleventy plugin that writes the search index of the site for Lantern, after each build. It
+```js title="lanterno-index.js"
+// An Eleventy plugin that writes the search index of the site for Lanterno, after each build. It
 // reads the pages as they are written, so the headings have the ids that the reader's browser
 // sees, whichever plugin gave them. Each page gives one document for itself and one for each h2,
 // h3 and h4 that has an id.
 //
-//   eleventyConfig.addPlugin(lanternIndex);
-//   eleventyConfig.addPlugin(lanternIndex, { file: 'search-index.fr.json', content: 'article' });
+//   eleventyConfig.addPlugin(lanternoIndex);
+//   eleventyConfig.addPlugin(lanternoIndex, { file: 'search-index.fr.json', content: 'article' });
 //
 // file     the name of the index in the output folder
 // content  the element that holds the text of a page, by its tag name (default: main)
@@ -75,14 +75,14 @@ function documentsOf(url, html, data) {
   return documents;
 }
 
-export default function lanternIndex(eleventyConfig, options = {}) {
+export default function lanternoIndex(eleventyConfig, options = {}) {
   const { file = 'search-index.en.json', content = 'main' } = options;
   const filter = options.filter ?? (({ data }) => data.title && data.search !== false);
   const inside = new RegExp(`<${content}\\b[^>]*>([^]*)</${content}>`, 'i');
 
   // The data of every page, by its address. The collection is made before the pages are written.
   const pages = new Map();
-  eleventyConfig.addCollection(`lanternIndex:${file}`, (collections) => {
+  eleventyConfig.addCollection(`lanternoIndex:${file}`, (collections) => {
     pages.clear();
     for (const item of collections.getAll())
       if (item.url && filter(item)) pages.set(item.url, item);
@@ -110,12 +110,12 @@ Add it in the configuration:
 ```js title="eleventy.config.js"
 import { IdAttributePlugin } from '@11ty/eleventy';
 
-import lanternIndex from './lantern-index.js';
+import lanternoIndex from './lanterno-index.js';
 
 export default function (eleventyConfig) {
   // Gives every heading an id. The search index has a document for each heading with one.
   eleventyConfig.addPlugin(IdAttributePlugin);
-  eleventyConfig.addPlugin(lanternIndex);
+  eleventyConfig.addPlugin(lanternoIndex);
 }
 
 export const config = {
@@ -159,10 +159,10 @@ search: false
 For a site in several languages, add the plugin once for each language, with a `file` for it and a `filter` that keeps its pages. This site has French under `/fr/`:
 
 ```js
-eleventyConfig.addPlugin(lanternIndex, {
+eleventyConfig.addPlugin(lanternoIndex, {
   filter: ({ url, data }) => data.title && !url.startsWith('/fr/'),
 });
-eleventyConfig.addPlugin(lanternIndex, {
+eleventyConfig.addPlugin(lanternoIndex, {
   file: 'search-index.fr.json',
   filter: ({ url, data }) => data.title && url.startsWith('/fr/'),
 });

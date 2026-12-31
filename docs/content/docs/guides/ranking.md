@@ -10,7 +10,7 @@ A page comes first when it is about the words of the search, and not only when i
 
 ## One result for each page
 
-Lantern scores every document, then groups the page and its headings into one result. The score of a page is its best match plus 30% of its other matches. A match in the page's own document counts double.
+Lanterno scores every document, then groups the page and its headings into one result. The score of a page is its best match plus 30% of its other matches. A match in the page's own document counts double.
 
 A page with many matching sections therefore ranks above a similar page with one, and does not push down the page that matches best.
 
@@ -116,7 +116,7 @@ A last word that is unfinished and has a slip is read as the beginning of a word
 
 ### Typos that are words
 
-A mistyped word can be on the site too. Lantern reads it as another word in two cases:
+A mistyped word can be on the site too. Lanterno reads it as another word in two cases:
 
 - **The other word is far commoner:** when fewer than five pages match, a word one slip away that is in at least 20 times as many documents is searched too. Its pages come after the pages with the word as typed.
 - **Two words are never together:** for `viod operator`, when no page has both words, the pages with "void operator" come first. The pages with one of the typed words follow.
@@ -133,7 +133,7 @@ For a search of several words, a synonym counts as its word: for `k8s cluster`, 
 
 ## Late additions
 
-When fewer than five pages match, Lantern looks further and adds what it finds at the end of the list:
+When fewer than five pages match, Lanterno looks further and adds what it finds at the end of the list:
 
 1. Pages whose title or text contains the search as typed
 2. Pages with the search inside a word of a title or a heading

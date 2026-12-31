@@ -1,11 +1,11 @@
 ---
 title: Changelog
-description: "Where the changes of each lantern-search version are listed"
+description: "Where the changes of each lanterno version are listed"
 sidebar:
   order: 3
 ---
 
-The changes of each version of `lantern-search` are on its [GitHub releases page](https://github.com/frostybee/lantern/releases). The npm package has the same list in its `CHANGELOG.md`.
+The changes of each version of `lanterno` are on its [GitHub releases page](https://github.com/frostybee/lanterno/releases). The npm package has the same list in its `CHANGELOG.md`.
 
 ## Before you update
 

@@ -10,14 +10,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
-const { chromium } = createRequire(path('packages/lantern-search/package.json'))(
-  '@playwright/test',
-);
+const { chromium } = createRequire(path('packages/lanterno/package.json'))('@playwright/test');
 
 // Output in brand/, its master, and its height in pixels. The width follows the master's shape.
 const exports = [
-  ...[16, 32, 48, 64].map((size) => [`png/favicon-${size}.png`, 'lantern-favicon.svg', size]),
-  ...[128, 256, 512, 1024].map((size) => [`png/logo-${size}.png`, 'lantern-logo.svg', size]),
+  ...[16, 32, 48, 64].map((size) => [`png/favicon-${size}.png`, 'lanterno-favicon.svg', size]),
+  ...[128, 256, 512, 1024].map((size) => [`png/logo-${size}.png`, 'lanterno-logo.svg', size]),
   ['png/wordmark-light.png', 'wordmark-light.svg', 256],
   ['png/wordmark-dark.png', 'wordmark-dark.svg', 256],
   ['social-card-mark.png', 'mark-dark.svg', 512],
@@ -25,7 +23,7 @@ const exports = [
 // Copies for the documentation site.
 const copies = [
   ['favicon.ico', 'favicon.ico'],
-  ['lantern-favicon.svg', 'favicon.svg'],
+  ['lanterno-favicon.svg', 'favicon.svg'],
   ['hero-light.svg', 'images/hero-light.svg'],
   ['hero-dark.svg', 'images/hero-dark.svg'],
   ['social-card-mark.png', 'images/social-card-mark.png'],

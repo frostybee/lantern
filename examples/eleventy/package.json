@@ -1,9 +1,9 @@
 {
-  "name": "lantern-example-eleventy",
+  "name": "lanterno-example-eleventy",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "An Eleventy site that writes its search index for Lantern.",
+  "description": "An Eleventy site that writes its search index for Lanterno.",
   "type": "module",
   "scripts": {
     "build": "eleventy"

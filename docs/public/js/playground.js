@@ -2,7 +2,7 @@
 // controls, and the score and the matched words of each result. demo.js loads this file on a page
 // that has an element with data-demo="playground".
 const base = ((window.__SARDE__ && window.__SARDE__.basePath) || '/').replace(/\/$/, '');
-const vendor = `${base}/assets/vendor/lantern/`;
+const vendor = `${base}/assets/vendor/lanterno/`;
 
 // The four boosts, each with its default and the range of its slider.
 const BOOSTS = [
@@ -29,7 +29,7 @@ const labelled = (text, ...controls) =>
 
 async function start(place) {
   const [{ createSearch }, english, documents] = await Promise.all([
-    import(`${vendor}lantern-search.js`),
+    import(`${vendor}lanterno.js`),
     import(`${vendor}stemmers/en.js`),
     fetch(`${base}/search-index.en.json`).then((response) => response.json()),
   ]);

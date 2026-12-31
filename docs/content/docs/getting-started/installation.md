@@ -1,13 +1,13 @@
 ---
 title: Installation
-description: "Install Lantern from npm, load it from a content delivery network, or copy its files into a site"
+description: "Install Lanterno from npm, load it from a content delivery network, or copy its files into a site"
 sidebar:
   order: 2
 ---
 
-Lantern is one npm package, `lantern-search`. Install it with a package manager, or load its files directly when the site has no bundler.
+Lanterno is one npm package, `lanterno`. Install it with a package manager, or load its files directly when the site has no bundler.
 
-A [Sarde](https://github.com/getsarde/sarde) site has Lantern already and needs none of these steps.
+A [Sarde](https://github.com/getsarde/sarde) site has Lanterno already and needs none of these steps.
 
 ## With a bundler
 
@@ -17,19 +17,19 @@ Add the package to a site built with Vite, Astro, webpack or a similar tool:
 == npm
 
 ```sh
-npm install lantern-search
+npm install lanterno
 ```
 
 == pnpm
 
 ```sh
-pnpm add lantern-search
+pnpm add lanterno
 ```
 
 == Yarn
 
 ```sh
-yarn add lantern-search
+yarn add lanterno
 ```
 ::::
 
@@ -37,10 +37,10 @@ The package has ES modules only, and includes its TypeScript declarations. It ha
 
 | Import | Contents |
 |--------|----------|
-| `lantern-search/ui/loader` | A small script that binds a search button and loads the rest on first use |
-| `lantern-search/ui` | The search modal and the building blocks |
-| `lantern-search/stemmers/<code>` | The stemmer of one language, such as `en` or `fr`: the rules that make `deploying` find "deployed" |
-| `lantern-search` | The search library, for your own interface |
+| `lanterno/ui/loader` | A small script that binds a search button and loads the rest on first use |
+| `lanterno/ui` | The search modal and the building blocks |
+| `lanterno/stemmers/<code>` | The stemmer of one language, such as `en` or `fr`: the rules that make `deploying` find "deployed" |
+| `lanterno` | The search library, for your own interface |
 
 ## From a CDN
 
@@ -48,10 +48,10 @@ A content delivery network (CDN) serves the files of npm packages, so a site nee
 
 ```html
 <script type="module">
-  import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui-loader.min.js';
+  import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui-loader.min.js';
 
   bindSearch({
-    load: () => import('https://cdn.jsdelivr.net/npm/lantern-search@0.6.0/dist/lantern-ui.min.js'),
+    load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui.min.js'),
   });
 </script>
 ```
@@ -65,8 +65,8 @@ The [quick start](/docs/getting-started/quick-start/) has a complete page with t
 To serve every file from your own site, download the package. The commands need [Node.js](https://nodejs.org/):
 
 ```sh
-npm pack lantern-search@0.6.0
-tar -xf lantern-search-0.6.0.tgz
+npm pack lanterno@0.7.0
+tar -xf lanterno-0.7.0.tgz
 ```
 
 → `npm pack` prints the name of the file it downloaded. After the second command, the files are in `package/dist`.
@@ -75,12 +75,12 @@ Copy these four into the site:
 
 | File | Needed for |
 |------|------------|
-| `lantern-ui-loader.min.js` | The search button and the keyboard shortcut |
-| `lantern-ui.min.js` | The modal and the building blocks |
-| `lantern-search.min.js` | The search itself. Keep it in the same folder as `lantern-ui.min.js`, which imports it by name |
+| `lanterno-ui-loader.min.js` | The search button and the keyboard shortcut |
+| `lanterno-ui.min.js` | The modal and the building blocks |
+| `lanterno.min.js` | The search itself. Keep it in the same folder as `lanterno-ui.min.js`, which imports it by name |
 | `stemmers/<code>.js` | The stemmer of one language. Copy one for each language of the site |
 
-For example, a site that has them in `/assets/lantern/` imports `/assets/lantern/lantern-ui-loader.min.js`.
+For example, a site that has them in `/assets/lanterno/` imports `/assets/lanterno/lanterno-ui-loader.min.js`.
 
 ## File sizes
 

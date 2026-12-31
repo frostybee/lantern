@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const source = (path) => read(`packages/lantern-search/src/${path}`);
+const source = (path) => read(`packages/lanterno/src/${path}`);
 const page = (path) => read(`docs/content/docs/${path}.md`);
 const all = (text, pattern) => [...new Set([...text.matchAll(pattern)].map((match) => match[1]))];
 // The names declared in a block of the source, such as the members of an interface.
@@ -60,8 +60,8 @@ const kinds = [
     members(source('ui/loader.ts'), 'export interface BindOptions'),
     'reference/components',
   ],
-  ['elements', all(source('ui/index.ts'), /\['(lantern-[a-z]+)'/g), 'reference/components'],
-  ['CSS variables', all(source('ui/styles.css'), /var\((--lantern-[a-z-]+)/g), 'guides/theming'],
+  ['elements', all(source('ui/index.ts'), /\['(lanterno-[a-z]+)'/g), 'reference/components'],
+  ['CSS variables', all(source('ui/styles.css'), /var\((--lanterno-[a-z-]+)/g), 'guides/theming'],
   [
     'strings',
     members(source('ui/strings.ts'), 'export const DEFAULT_STRINGS'),
@@ -69,7 +69,7 @@ const kinds = [
   ],
   [
     'stemmers',
-    readdirSync(new URL('packages/lantern-search/src/stemmers/', root))
+    readdirSync(new URL('packages/lanterno/src/stemmers/', root))
       .filter((name) => /^[a-z]+\.ts$/.test(name))
       .map((name) => name.slice(0, -3)),
     'guides/internationalization',

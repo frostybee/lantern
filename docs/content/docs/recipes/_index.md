@@ -12,6 +12,6 @@ A recipe is a file to copy into a site that writes its [search index](/docs/guid
 - [Hugo](/docs/recipes/hugo/) is a template and four lines of configuration. It needs no Node.
 - [Any site](/docs/recipes/any-site/) is a Node script that reads a folder of built HTML, whatever built it.
 
-Each recipe is tried on a small site in the [`examples` folder](https://github.com/frostybee/lantern/tree/main/examples) of the repository: the site is built, and its index searched.
+Each recipe is tried on a small site in the [`examples` folder](https://github.com/frostybee/lanterno/tree/main/examples) of the repository: the site is built, and its index searched.
 
-Sarde writes the index itself, and so does the `starlight-lantern` plugin for Starlight. A site built with one of them needs no recipe.
+Sarde writes the index itself, and so does the `starlight-lanterno` plugin for Starlight. A site built with one of them needs no recipe.

@@ -24,7 +24,7 @@ The first letter is shown in upper case.
 On a site with several versions, give each page a `version`, and set the modal's `filters` to the version the reader is on:
 
 ```html
-<lantern-modal src="/search-index.en.json" filters='{"version":"2.0"}'></lantern-modal>
+<lanterno-modal src="/search-index.en.json" filters='{"version":"2.0"}'></lanterno-modal>
 ```
 
 → Only pages of version `2.0` are found, whatever section the reader chooses.
@@ -32,7 +32,7 @@ On a site with several versions, give each page a `version`, and set the modal's
 If the current version has no `version` field, filter for an empty string inside a list:
 
 ```html
-<lantern-modal src="/search-index.en.json" filters='{"version":[""]}'></lantern-modal>
+<lanterno-modal src="/search-index.en.json" filters='{"version":[""]}'></lanterno-modal>
 ```
 
 → Only pages without a version are found.
@@ -54,11 +54,11 @@ With a list, a page needs one of the values. With several fields, it needs to ma
 `section` and `version` are the only filter fields by default. Name any other in `filterFields`:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.en.json"
   options='{"filterFields":["platform"]}'
   filters='{"platform":"windows"}'
-></lantern-modal>
+></lanterno-modal>
 ```
 
 → Only documents whose `platform` is `windows` are found. If the field is a list, one of its values needs to match.

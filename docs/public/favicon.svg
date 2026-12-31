@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title id="title">Lantern</title>
+  <title id="title">Lanterno</title>
   <!-- For 16 to 48 pixels: two lines in place of three, a larger lamp, and an amber tile, which a dark
        browser tab does not swallow. The colours are turned round, so the lit words are navy. -->
   <defs>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title id="title">Lantern</title>
+  <title id="title">Lanterno</title>
   <!-- Without its tile, for a light background. -->
   <defs>
     <linearGradient id="beam" x1="0" y1="120" x2="0" y2="440" gradientUnits="userSpaceOnUse">

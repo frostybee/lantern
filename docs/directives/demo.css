@@ -5,8 +5,8 @@
 
 /* theme="amber": the CSS variables that the pages show. */
 .sarde-search-modal.demo-amber {
-  --lantern-radius: 0;
-  --lantern-accent: #b45309;
-  --lantern-mark-bg: #fde68a;
-  --lantern-mark-text: #1c1917;
+  --lanterno-radius: 0;
+  --lanterno-accent: #b45309;
+  --lanterno-mark-bg: #fde68a;
+  --lanterno-mark-text: #1c1917;
 }

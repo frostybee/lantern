@@ -12,14 +12,14 @@ export default tseslint.config(
       // Local notes, not tracked in git.
       'my-docs/',
       // A built bundle, kept as the fixed reference the bench compares against.
-      'packages/lantern-search/bench/reference/',
+      'packages/lanterno/bench/reference/',
       // Written by scripts/stemmers/generate.mjs: Snowball's generated code and thin wrappers.
-      'packages/lantern-search/src/stemmers/',
+      'packages/lanterno/src/stemmers/',
       // Downloaded sources.
-      'packages/lantern-search/.cache/',
+      'packages/lanterno/.cache/',
       // A consumer's file, which reads the declarations of the build. Linting runs before the
       // build, and scripts/check-package.mjs compiles the file after it.
-      'packages/lantern-search/scripts/package-check/',
+      'packages/lanterno/scripts/package-check/',
     ],
   },
 
@@ -39,7 +39,7 @@ export default tseslint.config(
   // Type-aware rules for the library's TypeScript. They catch what the compiler does not, such as a promise that
   // nobody awaits.
   {
-    files: ['packages/lantern-search/**/*.ts'],
+    files: ['packages/lanterno/**/*.ts'],
     extends: [...tseslint.configs.recommendedTypeCheckedOnly],
     languageOptions: {
       parserOptions: {
@@ -51,14 +51,14 @@ export default tseslint.config(
 
   // Code that runs in Node: tests, scripts, the bench and config files.
   {
-    files: ['**/*.{ts,mjs}', 'packages/lantern-search/tests/**/*.js'],
+    files: ['**/*.{ts,mjs}', 'packages/lanterno/tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
   // Code that runs in a browser: the components, and the scripts of the pages they are tested on.
   {
     files: [
-      'packages/lantern-search/src/ui/**/*.ts',
-      'packages/lantern-search/tests/ui/pages/*.js',
+      'packages/lanterno/src/ui/**/*.ts',
+      'packages/lanterno/tests/ui/pages/*.js',
       'docs/public/js/*.js',
     ],
     languageOptions: { globals: globals.browser },
@@ -72,8 +72,8 @@ export default tseslint.config(
   // it (src/reference.ts), or the saved form of an index in one block (src/saved.ts), which is
   // internal. The tests and the bench reach them directly.
   {
-    files: ['packages/lantern-search/src/**/*.ts'],
-    ignores: ['packages/lantern-search/src/ui/**', 'packages/lantern-search/src/reference.ts'],
+    files: ['packages/lanterno/src/**/*.ts'],
+    ignores: ['packages/lanterno/src/ui/**', 'packages/lanterno/src/reference.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -82,15 +82,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/lantern-search/src/reference.ts'],
+    files: ['packages/lanterno/src/reference.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/ui/*', '**/ui'] }] },
   },
   {
-    files: ['packages/lantern-search/src/tokenizer/**/*.ts'],
+    files: ['packages/lanterno/src/tokenizer/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: ['../*'] }] },
   },
   {
-    files: ['packages/lantern-search/src/display/**/*.ts'],
+    files: ['packages/lanterno/src/display/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -112,7 +112,7 @@ export default tseslint.config(
   // The components use the library as a site does, through its entry point. The build leaves that
   // one import in the built file, pointing at the library's own file.
   {
-    files: ['packages/lantern-search/src/ui/**/*.ts'],
+    files: ['packages/lanterno/src/ui/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -137,7 +137,7 @@ export default tseslint.config(
   // the tests and the bench now check against it. These are the rules it fails as copied. Turn one back on when the code it flags
   // is changed anyway.
   {
-    files: ['packages/lantern-search/src/index/**/*.ts'],
+    files: ['packages/lanterno/src/index/**/*.ts'],
     rules: {
       '@typescript-eslint/await-thenable': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
@@ -156,7 +156,7 @@ export default tseslint.config(
   // MiniSearch's own tests are written for Jest. Vitest provides the same globals, and
   // tests/setup/jest-shim.ts provides `jest`. They are copied without hand edits too.
   {
-    files: ['packages/lantern-search/tests/index/**/*.js'],
+    files: ['packages/lanterno/tests/index/**/*.js'],
     languageOptions: { globals: { ...globals.jest, ...globals.vitest } },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',

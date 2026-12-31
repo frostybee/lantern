@@ -7,18 +7,18 @@ sidebar:
 
 Two settings depend on the language of your site: how words match, and the text of the search components.
 
-Lantern searches text in any language. For 37 of them it has a stemmer, a module of rules that connects the forms of a word: with the English one, `deploying` finds "deployed".
+Lanterno searches text in any language. For 37 of them it has a stemmer, a module of rules that connects the forms of a word: with the English one, `deploying` finds "deployed".
 
 ## Set the language
 
 Give the modal the language of the documents and the address of its stemmer:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.fr.json"
   lang="fr"
-  stemmer="/assets/lantern/stemmers/fr.js"
-></lantern-modal>
+  stemmer="/assets/lanterno/stemmers/fr.js"
+></lanterno-modal>
 ```
 
 → `développeur` finds "développeurs", with or without its accent.
@@ -40,7 +40,7 @@ The modal's own text is in English. [Translate it](#translate-the-text) for each
 The search components show English text. Replace some or all of it with the `strings` property:
 
 ```js
-document.querySelector('lantern-modal').strings = {
+document.querySelector('lanterno-modal').strings = {
   search: 'Rechercher',
   typeToSearch: 'Tapez pour lancer une recherche',
   noResults: 'Aucun résultat.',
@@ -55,11 +55,11 @@ document.querySelector('lantern-modal').strings = {
 A site build can write the same object into the page, as JSON in the `strings` attribute:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.fr.json"
   lang="fr"
   strings='{"search":"Rechercher","close":"Fermer"}'
-></lantern-modal>
+></lanterno-modal>
 ```
 
 In an attribute, write an apostrophe as `&#39;`.
@@ -89,7 +89,7 @@ modal.pluralLanguages = { resultsCount: 'en' };
 
 ## Languages with a stemmer
 
-The code is the name of the file, and of the import `lantern-search/stemmers/<code>`:
+The code is the name of the file, and of the import `lanterno/stemmers/<code>`:
 
 | Language | Code | Language | Code | Language | Code |
 |----------|------|----------|------|----------|------|
@@ -113,14 +113,14 @@ Each module also has the language's stop words: common words such as "the", whic
 
 Leave out the `stemmer` attribute for a language that is not in the table. A search then matches words as they are written. It still ignores accents and letter case, and finds the beginning of a word.
 
-Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words. Lantern splits them with the browser's `Intl.Segmenter`.
+Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words. Lanterno splits them with the browser's `Intl.Segmenter`.
 
 ### Find the code for a page
 
 A page's language tag can name a region, such as `pt-BR`. `stemmerModule` gives the code of the stemmer. Pass it the codes you serve, and it returns an empty string for any other language:
 
 ```js
-import { stemmerModule } from 'lantern-search';
+import { stemmerModule } from 'lanterno';
 
 const codes = ['en', 'fr', 'no', 'pt'];
 stemmerModule('pt-BR', codes); // 'pt'
@@ -132,7 +132,7 @@ Norwegian Bokmål (`nb`) and Nynorsk (`nn`) share the Norwegian stemmer.
 
 ## Strings
 
-Keep the words in braces as they are. The modal replaces them with a number, with the search or with the name Lantern.
+Keep the words in braces as they are. The modal replaces them with a number, with the search or with the name Lanterno.
 
 | Key | English | Where |
 |-----|---------|-------|
@@ -149,7 +149,7 @@ Keep the words in braces as they are. The modal replaces them with a number, wit
 | `switchFullSearch` | Switch to Full Search | Tooltip of that button |
 | `simpleSearch` | Simple Search | Button that leaves full search |
 | `switchSimpleSearch` | Switch to Simple Search | Tooltip of that button |
-| `searchBy` | Search by {name} | Link to Lantern in the footer. Only the name shows outside full search. |
+| `searchBy` | Search by {name} | Link to Lanterno in the footer. Only the name shows outside full search. |
 | `recent` | Recent | Above the recent searches |
 | `clear` | Clear | Button that clears them |
 | `typeToSearch` | Type to start searching | Before anything is typed |
@@ -178,4 +178,4 @@ Keep the words in braces as they are. The modal replaces them with a number, wit
 | `moreSections_one` | Show {count} more section |
 | `moreSections_other` | Show {count} more sections |
 
-Code can read the list too: `lantern-search/ui` exports it as `DEFAULT_STRINGS`.
+Code can read the list too: `lanterno/ui` exports it as `DEFAULT_STRINGS`.

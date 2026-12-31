@@ -1,12 +1,12 @@
 {
-  "name": "lantern-example-html",
+  "name": "lanterno-example-html",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "A folder of built HTML, and the script that writes its search index for Lantern.",
+  "description": "A folder of built HTML, and the script that writes its search index for Lanterno.",
   "type": "module",
   "scripts": {
-    "index": "node lantern-index.mjs site"
+    "index": "node lanterno-index.mjs site"
   },
   "dependencies": {
     "node-html-parser": "^9.0.22"

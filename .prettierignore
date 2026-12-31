@@ -18,17 +18,17 @@ docs/directives/*.html
 my-docs/
 
 # Recorded data: query lists and the reference bundle the bench compares against.
-packages/lantern-search/bench/
+packages/lanterno/bench/
 
 # Written by scripts/stemmers/generate.mjs and record-sarde.mjs, and downloaded sources.
-packages/lantern-search/src/stemmers/
-packages/lantern-search/tests/stemmers/samples/
-packages/lantern-search/tests/stemmers/fixtures/
-packages/lantern-search/scripts/stemmers/sources.lock.json
-packages/lantern-search/.cache/
+packages/lanterno/src/stemmers/
+packages/lanterno/tests/stemmers/samples/
+packages/lanterno/tests/stemmers/fixtures/
+packages/lanterno/scripts/stemmers/sources.lock.json
+packages/lanterno/.cache/
 
 # The sentences and searches of 8 languages, copied from ZBSearch.
-packages/lantern-search/tests/languages/fixtures/
+packages/lanterno/tests/languages/fixtures/
 
 # The sites the recipes are tried on: built HTML, and the templates of Hugo and Eleventy.
 examples/html/site/

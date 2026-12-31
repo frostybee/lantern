@@ -18,7 +18,7 @@ Save this file in the `layouts` folder of the site:
 
 ```go-html-template title="home.searchindex.json"
 {{- /*
-  The search index of the site for Lantern. Each page gives one document for itself and one for
+  The search index of the site for Lanterno. Each page gives one document for itself and one for
   each h2, h3 and h4 that has an id, which Hugo gives every Markdown heading.
 
   A page with `search: false` in its front matter is left out.
@@ -35,7 +35,7 @@ Save this file in the `layouts` folder of the site:
       "url" $url
       "title" .Title
       "description" .Description
-      "content" (partial "inline/lantern-text.html" (index $parts 0))
+      "content" (partial "inline/lanterno-text.html" (index $parts 0))
       "section" .Section
       "tags" (.Params.tags | default slice)
       "kind" "page"
@@ -46,8 +46,8 @@ Save this file in the `layouts` folder of the site:
     {{- $documents = $documents | append (dict
         "id" (print $url "#" $id)
         "url" (print $url "#" $id)
-        "title" (partial "inline/lantern-text.html" (index $rest 0))
-        "content" (partial "inline/lantern-text.html" (index $rest 1))
+        "title" (partial "inline/lanterno-text.html" (index $rest 0))
+        "content" (partial "inline/lanterno-text.html" (index $rest 1))
         "kind" "heading"
       ) -}}
   {{- end -}}
@@ -55,7 +55,7 @@ Save this file in the `layouts` folder of the site:
 {{- $documents | jsonify -}}
 
 {{- /* The text of a piece of HTML: no tags, entities decoded, one space between words. */ -}}
-{{- define "_partials/inline/lantern-text.html" -}}
+{{- define "_partials/inline/lanterno-text.html" -}}
   {{- $spaced := replaceRE `(?i)</?(address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|h[1-6]|hr|li|ol|p|pre|section|summary|table|td|th|tr|ul)\b[^>]*>` " " . -}}
   {{- return ($spaced | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace) -}}
 {{- end -}}
@@ -69,7 +69,7 @@ title = 'Harbor docs'
 locale = 'en'
 disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
 
-# The search index for Lantern: the home page is also written as search-index.en.json, by the
+# The search index for Lanterno: the home page is also written as search-index.en.json, by the
 # template layouts/home.searchindex.json.
 [outputFormats.SearchIndex]
 mediaType = 'application/json'
@@ -111,7 +111,7 @@ search: false
 Hugo builds each language with its own home page, so each gets its own index with the pages of that language. The file has the same name in the folder of each language: `/search-index.en.json` and `/fr/search-index.en.json`. Give the modal the address of the page's language:
 
 ```go-html-template
-<lantern-modal src="{{ "search-index.en.json" | relLangURL }}" lang="{{ site.Language.Lang }}"></lantern-modal>
+<lanterno-modal src="{{ "search-index.en.json" | relLangURL }}" lang="{{ site.Language.Lang }}"></lanterno-modal>
 ```
 
-The name of the file does not matter to Lantern. To drop the `.en`, change `baseName` in `hugo.toml`.
+The name of the file does not matter to Lanterno. To drop the `.en`, change `baseName` in `hugo.toml`.

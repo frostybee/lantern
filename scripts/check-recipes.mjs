@@ -13,10 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, '\n');
-const { createSearch } = await import(
-  new URL('packages/lantern-search/dist/lantern-search.js', root)
-);
-const english = await import(new URL('packages/lantern-search/dist/stemmers/en.js', root));
+const { createSearch } = await import(new URL('packages/lanterno/dist/lanterno.js', root));
+const english = await import(new URL('packages/lanterno/dist/stemmers/en.js', root));
 const hugo = process.env.HUGO_BIN || 'hugo';
 
 // Each recipe: the folder of its site, the command that builds it, the index it writes, the
@@ -26,9 +24,9 @@ const recipes = [
   {
     name: 'any-site',
     folder: 'examples/html/',
-    command: [process.execPath, 'lantern-index.mjs', 'site'],
+    command: [process.execPath, 'lanterno-index.mjs', 'site'],
     index: 'site/search-index.en.json',
-    files: ['lantern-index.mjs'],
+    files: ['lanterno-index.mjs'],
     others: ['site/search-index.fr.json'],
   },
   {
@@ -37,7 +35,7 @@ const recipes = [
     command: ['pnpm build'],
     output: '_site/',
     index: '_site/search-index.en.json',
-    files: ['lantern-index.js', 'eleventy.config.js'],
+    files: ['lanterno-index.js', 'eleventy.config.js'],
     hidden: 'Notes for the team',
   },
   {
@@ -78,7 +76,7 @@ async function check({ name, folder, command, output, index, files, others = [],
   for (const other of others)
     assert.ok(JSON.parse(read(folder + other)).length, `${name}: ${other}`);
 
-  // What Lantern asks of a document.
+  // What Lanterno asks of a document.
   const ids = new Set();
   for (const document of documents) {
     const { id, url, title, kind, content } = document;

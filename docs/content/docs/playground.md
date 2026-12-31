@@ -28,7 +28,7 @@ The synonyms box takes the value of the [`synonyms` option](/docs/guides/keyword
 The box under the controls has what you changed, as the value of the [`options` attribute](/docs/reference/components/#settings) of the modal:
 
 ```html
-<lantern-modal src="/search-index.en.json" options='{"boosts":{"title":2}}'></lantern-modal>
+<lanterno-modal src="/search-index.en.json" options='{"boosts":{"title":2}}'></lanterno-modal>
 ```
 
 In JavaScript, give the same object to `createSearch` or to `query`. [Search options](/docs/reference/search-options/) lists every option, with the ones that have no control here.

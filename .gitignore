@@ -13,8 +13,8 @@ dist/
 *.tgz
 
 # copied from the repository root when the package is packed
-packages/lantern-search/LICENSE
-packages/lantern-search/NOTICE
+packages/lanterno/LICENSE
+packages/lanterno/NOTICE
 
 # tool caches
 .eslintcache
@@ -47,7 +47,7 @@ desktop.ini
 nul
 
 # downloaded sources for the stemmer generator
-packages/lantern-search/.cache/
+packages/lanterno/.cache/
 
 # logo candidates, kept on this machine only
 brand/archive/

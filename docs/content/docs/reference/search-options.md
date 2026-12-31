@@ -44,7 +44,7 @@ A prepared index is the index of a site written as files before any visit. A sea
 Write the files with the `prepare` command, which reads each `search-index.<language>.json` of a built site:
 
 ```sh
-npx lantern-search prepare ./dist
+npx lanterno prepare ./dist
 ```
 
 → `search-index.en.json` is now a pointer, with the names of the prepared index and of the document list.
@@ -65,7 +65,7 @@ The names in the pointer are relative to its folder. `pointer.documents` is the 
 
 The index is used only when it matches the page:
 
-- The command and the page have the same version of `lantern-search`.
+- The command and the page have the same version of `lanterno`.
 - `fields`, `filterFields`, the stemmer and the stop words are the same. The command takes `--fields=summary:3,tags:0` and `--filter-fields=section,team` for the first two, and uses the stemmer module of the language in the file name.
 
 When it does not match, or the file is missing, `createSearch` builds the index from `documents`. Without `documents` it rejects.

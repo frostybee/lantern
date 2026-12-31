@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lanterno: the modal</title>
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <main>
+      <h1>The modal</h1>
+      <button type="button" data-lanterno-trigger disabled>Search</button>
+      <a href="#end" id="other">Another control</a>
+      <div class="tall"></div>
+      <p id="end">The end of a tall page.</p>
+    </main>
+    <lanterno-modal
+      src="/fixtures/site.json"
+      stemmer="/dist/stemmers/en.js"
+      storage-key="lanterno-test"
+    ></lanterno-modal>
+    <script type="module" src="./setup.js"></script>
+  </body>
+</html>

@@ -1,13 +1,13 @@
 ---
 title: Welcome
-description: "Lantern is a client-side search library for documentation sites"
+description: "Lanterno is a client-side search library for documentation sites"
 ---
 
 :::demo[Try it: search these docs]
 :::
 
 :::card-grid
-:::link-card[What is Lantern](href="/docs/getting-started/what-is-lantern/" icon="lightbulb" description="What a search finds, how it works, and which sites it suits.")
+:::link-card[What is Lanterno](href="/docs/getting-started/what-is-lanterno/" icon="lightbulb" description="What a search finds, how it works, and which sites it suits.")
 :::
 
 :::link-card[Installation](href="/docs/getting-started/installation/" icon="download" description="Install it from npm, load it from a CDN, or copy its files into a site.")

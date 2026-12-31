@@ -1,16 +1,16 @@
 ---
 title: Configuration
-description: "The four places where Lantern is configured, with the settings most sites change"
+description: "The four places where Lanterno is configured, with the settings most sites change"
 sidebar:
   order: 4
 ---
 
-Lantern has no configuration file. Each kind of setting has its own place:
+Lanterno has no configuration file. Each kind of setting has its own place:
 
 | To change | Set |
 |-----------|-----|
 | What is searched, and which pages rank higher | Fields in the [search index](#search-index) |
-| Where the modal gets its data, and what it searches | [Attributes](#modal-attributes) of `<lantern-modal>` |
+| Where the modal gets its data, and what it searches | [Attributes](#modal-attributes) of `<lanterno-modal>` |
 | How the search matches words | [Search options](#search-options) |
 | How the modal looks, and its text | [CSS variables and strings](#look-and-text) |
 
@@ -43,16 +43,16 @@ These are the attributes most sites set:
 | `lang` | the page's language | The language of the documents. |
 | `stemmer` | none | The address of the stemmer of the language, the rules that make `deploying` find "deployed". Without it, words match as written. |
 | `filters` | none | What every search is limited to, as JSON. |
-| `storage-key` | `lantern-recent-searches` | The name the recent searches are saved under. Give each site on one domain its own. |
+| `storage-key` | `lanterno-recent-searches` | The name the recent searches are saved under. Give each site on one domain its own. |
 
 A site with several versions limits the search to the one the reader is on:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.en.json"
   filters='{"version":"2.0"}'
   storage-key="my-docs-searches"
-></lantern-modal>
+></lanterno-modal>
 ```
 
 → Only documents whose `version` is `2.0` are found.
@@ -77,10 +77,10 @@ The `options` attribute takes JSON and changes how words match:
 A match in the title counts 5 times a match in the text, a tag or a keyword 2.5 times, and the description 2 times. `fields` changes these numbers, or adds a field of your own:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.en.json"
   options='{"typos":false,"fields":[{"name":"summary","weight":3}]}'
-></lantern-modal>
+></lanterno-modal>
 ```
 
 → A search no longer corrects typos, and also finds words in the `summary` field of each document.
@@ -98,13 +98,13 @@ Code that uses the search library gives these options to `createSearch`. [Search
 
 ## Look and text
 
-The modal reads CSS variables that begin with `--lantern-`. Set them on the element or on any element around it:
+The modal reads CSS variables that begin with `--lanterno-`. Set them on the element or on any element around it:
 
 ```css
-lantern-modal {
-  --lantern-radius: 0;
-  --lantern-accent: #b45309;
-  --lantern-mark-bg: #fde68a;
+lanterno-modal {
+  --lanterno-radius: 0;
+  --lanterno-accent: #b45309;
+  --lanterno-mark-bg: #fde68a;
 }
 ```
 
@@ -118,7 +118,7 @@ Other CSS rules of the site have no effect inside the modal. It is a web compone
 The modal's text is English. To replace some or all of it, set the `strings` property:
 
 ```js
-document.querySelector('lantern-modal').strings = {
+document.querySelector('lanterno-modal').strings = {
   search: 'Rechercher',
   typeToSearch: 'Tapez pour lancer une recherche',
 };

@@ -41,7 +41,7 @@ A heading can have keywords of its own. The result then links to that section.
 `synonyms` is a list with two kinds of entries:
 
 ```js
-import { createSearch } from 'lantern-search';
+import { createSearch } from 'lanterno';
 
 const search = await createSearch({
   language: 'en',
@@ -60,10 +60,10 @@ const search = await createSearch({
 With the components, put the same list in the `options` attribute:
 
 ```html
-<lantern-modal
+<lanterno-modal
   src="/search-index.en.json"
   options='{"synonyms":[["i18n","internationalization"]]}'
-></lantern-modal>
+></lanterno-modal>
 ```
 
 This button opens a modal with that table:

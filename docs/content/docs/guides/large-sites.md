@@ -24,7 +24,7 @@ A small site gains little: the whole list of a site of 142 pages is about 312 KB
 Build the site first. Then run the `prepare` command on the folder that has `search-index.<language>.json`:
 
 ```sh
-npx lantern-search prepare ./dist
+npx lanterno prepare ./dist
 ```
 
 ```text
@@ -65,12 +65,12 @@ After the command, `search-index.en.json` is no longer a list. A script of your 
 
 In these cases the search components read the whole document list, and the search works as it does without a prepared index:
 
-- **Another version:** the command and the page have different versions of `lantern-search`. Run the version that the page loads, such as `npx lantern-search@0.6.0 prepare ./dist`.
+- **Another version:** the command and the page have different versions of `lanterno`. Run the version that the page loads, such as `npx lanterno@0.7.0 prepare ./dist`.
 - **Other options:** the page sets `fields` or `filterFields`, and the command was not given [the same values](#options-of-the-command).
 - **Another stemmer:** the page has no `stemmer` for the language, or one of its own. The command uses the stemmer module of the language in the file name.
 - **Missing files:** the `.prepared` file is not on the host.
 
-To check, open the browser's console and search. A warning that begins with `lantern-search:` says that the prepared index was not used. For another version, it has the command to run.
+To check, open the browser's console and search. A warning that begins with `lanterno:` says that the prepared index was not used. For another version, it has the command to run.
 
 ## What changes for readers
 
@@ -89,8 +89,8 @@ A build script calls `prepareIndex` and `writePrepared` in place of the command.
 
 ```js title="prepare-search.mjs"
 import { readFile } from 'node:fs/promises';
-import { prepareIndex, writePrepared } from 'lantern-search/prepare';
-import { stemmer, stopwords } from 'lantern-search/stemmers/en';
+import { prepareIndex, writePrepared } from 'lanterno/prepare';
+import { stemmer, stopwords } from 'lanterno/stemmers/en';
 
 const list = await readFile('dist/search-index.en.json', 'utf8');
 const prepared = prepareIndex({

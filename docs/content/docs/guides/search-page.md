@@ -16,28 +16,28 @@ Four components make up the modal. Place them yourself to build a search page, o
 This markup makes the search above:
 
 ```html
-<lantern-config
+<lanterno-config
   src="/search-index.en.json"
   lang="en"
-  stemmer="/assets/lantern/stemmers/en.js"
+  stemmer="/assets/lanterno/stemmers/en.js"
   mode="full"
-></lantern-config>
+></lanterno-config>
 
-<lantern-input></lantern-input>
-<lantern-filters></lantern-filters>
+<lanterno-input></lanterno-input>
+<lanterno-filters></lanterno-filters>
 <div class="columns">
-  <lantern-results></lantern-results>
-  <lantern-preview></lantern-preview>
+  <lanterno-results></lanterno-results>
+  <lanterno-preview></lanterno-preview>
 </div>
 ```
 
 | Element | Shows |
 |---------|-------|
-| `<lantern-config>` | Nothing. It holds the settings, with the attributes of the modal. |
-| `<lantern-input>` | The search field |
-| `<lantern-filters>` | The section filters |
-| `<lantern-results>` | The recent searches, then the results |
-| `<lantern-preview>` | The page that is selected in the results |
+| `<lanterno-config>` | Nothing. It holds the settings, with the attributes of the modal. |
+| `<lanterno-input>` | The search field |
+| `<lanterno-filters>` | The section filters |
+| `<lanterno-results>` | The recent searches, then the results |
+| `<lanterno-preview>` | The page that is selected in the results |
 
 Leave out any that you do not need. Their order on the page is free.
 
@@ -46,12 +46,12 @@ Leave out any that you do not need. Their order on the page is free.
 Import the components on this page. They are in use as soon as the page opens, so the loader is not needed:
 
 ```js
-import 'lantern-search/ui';
+import 'lanterno/ui';
 ```
 
 ## Choose the layout of the results
 
-`mode` on `<lantern-config>` changes the list:
+`mode` on `<lanterno-config>` changes the list:
 
 | Value | The list shows |
 |-------|----------------|
@@ -79,9 +79,9 @@ The [CSS variables](/docs/guides/theming/) of the modal apply here too.
 Components with the same `instance` share one search. Give each search its own name:
 
 ```html
-<lantern-config instance="blog" src="/search-index.en.json" filters='{"section":"blog"}'></lantern-config>
-<lantern-input instance="blog"></lantern-input>
-<lantern-results instance="blog"></lantern-results>
+<lanterno-config instance="blog" src="/search-index.en.json" filters='{"section":"blog"}'></lanterno-config>
+<lanterno-input instance="blog"></lanterno-input>
+<lanterno-results instance="blog"></lanterno-results>
 ```
 
 → This field searches the blog only, and does not change the other search on the page.
@@ -90,4 +90,4 @@ Components without an `instance` share the default one, and so does a modal with
 
 ## Accessibility
 
-In the modal, the field tells a screen reader which result is selected. Separate components cannot do that, because an element cannot refer to one in another shadow root. `<lantern-input>` announces the title of the selected result instead. Prefer the modal when a page has room for only one search.
+In the modal, the field tells a screen reader which result is selected. Separate components cannot do that, because an element cannot refer to one in another shadow root. `<lanterno-input>` announces the title of the selected result instead. Prefer the modal when a page has room for only one search.

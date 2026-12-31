@@ -13,8 +13,8 @@ sidebar:
 This example loads a [search index](/docs/guides/search-index/) and prints what it finds:
 
 ```js
-import { createSearch } from 'lantern-search';
-import { stemmer, stopwords } from 'lantern-search/stemmers/en';
+import { createSearch } from 'lanterno';
+import { stemmer, stopwords } from 'lanterno/stemmers/en';
 
 const documents = await (await fetch('/search-index.en.json')).json();
 const search = await createSearch({ language: 'en', stemmer, stopwords, documents });

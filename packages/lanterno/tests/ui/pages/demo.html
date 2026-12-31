@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lanterno: the search components</title>
+    <link rel="stylesheet" href="./page.css" />
+    <style>
+      .switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        margin: 1rem 0;
+        padding: 0;
+        list-style: none;
+      }
+      .switches a[aria-current] {
+        font-weight: 700;
+        text-decoration: none;
+      }
+      button {
+        font: inherit;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The search components</h1>
+      <p>
+        The page loads only the loader. The components, the library, the documents and the stemmer
+        are loaded when you first reach for the search button.
+      </p>
+      <ul class="switches" id="switches"></ul>
+
+      <h2>The modal</h2>
+      <p>
+        <button type="button" data-lanterno-trigger disabled>Search</button>
+        or press Ctrl+K. In the modal, Ctrl+Space switches to the full search.
+      </p>
+
+      <h2>The blocks</h2>
+      <p><a id="blocks" href="blocks.html">The same search as blocks on a page</a></p>
+    </main>
+    <lanterno-modal
+      src="/fixtures/site.json"
+      stemmer="/dist/stemmers/en.js"
+      storage-key="lanterno-demo"
+    ></lanterno-modal>
+    <script type="module" src="./demo.js"></script>
+    <script type="module" src="./setup.js"></script>
+  </body>
+</html>

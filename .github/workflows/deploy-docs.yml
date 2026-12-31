@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'packages/lantern-search/src/**'
+      - 'packages/lanterno/src/**'
       - 'scripts/docs.mjs'
       - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
@@ -40,7 +40,7 @@ jobs:
           upload-pages-artifact: 'false'
       - run: pnpm docs:build
       # Opens every page and live demo. A broken one stops the deployment.
-      - run: pnpm -F lantern-search exec playwright install --with-deps chromium
+      - run: pnpm -F lanterno exec playwright install --with-deps chromium
       - run: pnpm test:docs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

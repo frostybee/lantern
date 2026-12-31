@@ -3,7 +3,7 @@ title = 'Harbor docs'
 locale = 'en'
 disableKinds = ['taxonomy', 'term', 'rss', 'sitemap']
 
-# The search index for Lantern: the home page is also written as search-index.en.json, by the
+# The search index for Lanterno: the home page is also written as search-index.en.json, by the
 # template layouts/home.searchindex.json.
 [outputFormats.SearchIndex]
 mediaType = 'application/json'

@@ -1,0 +1,103 @@
+{
+  "name": "lanterno",
+  "version": "0.6.0",
+  "license": "MIT",
+  "description": "Client-side search for documentation sites.",
+  "author": "frostybee",
+  "type": "module",
+  "sideEffects": [
+    "./dist/lanterno-ui.js",
+    "./dist/lanterno-ui.min.js"
+  ],
+  "keywords": [
+    "search",
+    "full-text",
+    "documentation",
+    "client-side",
+    "stemmer",
+    "static-site",
+    "web-components",
+    "search-modal",
+    "fuzzy-search",
+    "site-search",
+    "starlight",
+    "astro"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/search.d.ts",
+      "default": "./dist/lanterno.js"
+    },
+    "./stemmers/*": {
+      "types": "./dist/types/stemmers/*.d.ts",
+      "default": "./dist/stemmers/*.js"
+    },
+    "./ui": {
+      "types": "./dist/types/ui/index.d.ts",
+      "default": "./dist/lanterno-ui.js"
+    },
+    "./ui/loader": {
+      "types": "./dist/types/ui/loader.d.ts",
+      "default": "./dist/lanterno-ui-loader.js"
+    },
+    "./prepare": {
+      "types": "./dist/types/prepare.d.ts",
+      "default": "./dist/lanterno-prepare.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/types/search.d.ts",
+  "bin": {
+    "lanterno": "./dist/lanterno-cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/lanterno-index*",
+    "!dist/lanterno-reference*",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "node scripts/build.mjs && playwright test && playwright test --config tests/ui/timing.config.ts",
+    "ui:dev": "node scripts/build.mjs && vite --config tests/ui/vite.config.ts --open /tests/ui/pages/demo.html",
+    "test:docs": "playwright test --config tests/docs/playwright.config.ts",
+    "bench": "node bench/compare-engines.mjs",
+    "stemmers:generate": "node scripts/stemmers/generate.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "check:package": "node scripts/check-package.mjs",
+    "prepack": "node scripts/build.mjs && node scripts/prepack.mjs",
+    "prepublishOnly": "node scripts/prepublish.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@orama/stemmers": "3.1.18",
+    "@orama/stopwords": "3.1.18",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@zbsearch/highlight": "4.0.6",
+    "@zbsearch/plugin-data-persistence": "4.0.6",
+    "@zbsearch/static": "4.0.6",
+    "@zbsearch/stemmers": "4.0.6",
+    "esbuild": "^0.28.2",
+    "fast-check": "^3.0.0",
+    "minisearch": "7.3.0",
+    "pagefind": "^1.6.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "zbsearch": "4.0.6"
+  },
+  "homepage": "https://frostybee.github.io/lanterno/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/frostybee/lanterno.git",
+    "directory": "packages/lanterno"
+  },
+  "bugs": "https://github.com/frostybee/lanterno/issues"
+}
