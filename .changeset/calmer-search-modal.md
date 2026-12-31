@@ -17,7 +17,7 @@ The components have a new look:
 Full search and `<lantern-preview>` have a new layout:
 
 - The preview begins with the breadcrumb and the title, with an "Open page" button beside it. The address of the page is no longer shown.
-- The matches of the page, and of each matching section, are on a card that opens that place. A click with Ctrl, Cmd or Shift opens it in a new tab or window, as for any link.
+- The matches in the text of the page link to the page, and each matching section, with its matches, links to that section. A click with Ctrl, Cmd or Shift opens the link in a new tab or window, as for any link.
 - A row of the list has the breadcrumb of the page in place of its address and section, and the number of matches from two up.
 - The preview of another page is shown from its beginning.
 

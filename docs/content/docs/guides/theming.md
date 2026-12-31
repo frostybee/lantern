@@ -80,8 +80,8 @@ Each color has one default for a light page and one for a dark page:
 | `--lantern-text` | Titles and typed text | `#18181b` | `#f4f4f5` |
 | `--lantern-text-muted` | Excerpts, breadcrumbs and hints | `#52525b` | `#b4b4be` |
 | `--lantern-border` | Lines and edges | `#e4e4e7` | `#3f3f50` |
-| `--lantern-surface` | A row or a button under the pointer, and the keys in the footer | `#f4f4f5` | `#2c2c40` |
-| `--lantern-accent` | Matched words in titles, the chosen section, the "Show more sections" row, and the edge of a preview card under the pointer | `#1d4ed8` | `#93c5fd` |
+| `--lantern-surface` | A row, a button or a link of the preview under the pointer, and the keys in the footer | `#f4f4f5` | `#2c2c40` |
+| `--lantern-accent` | Matched words in titles, the chosen section, and the "Show more sections" row | `#1d4ed8` | `#93c5fd` |
 | `--lantern-accent-bg` | The selected row and the chosen section | 6% of `--lantern-accent` on `--lantern-bg` | 16% of it |
 | `--lantern-mark-bg` | Behind matched words in excerpts | `oklch(0.97 0.07 99)` | `oklch(0.39 0.07 67)` |
 | `--lantern-mark-text` | Matched words in excerpts | `currentColor` | `oklch(0.97 0.07 102)` |
