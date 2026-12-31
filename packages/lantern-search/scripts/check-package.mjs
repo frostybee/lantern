@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 
@@ -128,6 +129,24 @@ assert.match(readFileSync(uiPath, 'utf8'), /from "\.\/lantern-search\.js"/);
 console.log(
   'exports: "lantern-search", "lantern-search/stemmers/en", "lantern-search/ui" and its loader, "lantern-search/prepare" and the command',
 );
+
+// A bundler that keeps legal comments keeps the notices of the included work in the site it builds.
+const { outputFiles } = await build({
+  stdin: {
+    contents:
+      "import 'lantern-search/ui'; import { bindSearch } from 'lantern-search/ui/loader'; import * as en from 'lantern-search/stemmers/en'; import * as bg from 'lantern-search/stemmers/bg'; console.log(bindSearch, en, bg);",
+    resolveDir: cwd,
+  },
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  write: false,
+});
+const bundled = outputFiles[0].text;
+for (const owner of ['FrostyBee', 'Luca Ongaro', 'Lucide', 'Dr Martin Porter', 'OramaSearch']) {
+  assert.ok(bundled.includes(owner), `the notice of ${owner} is lost in a bundle`);
+}
+console.log('notices: kept in a site bundled with esbuild');
 
 // 2. A consumer's TypeScript compiles against the declarations.
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');

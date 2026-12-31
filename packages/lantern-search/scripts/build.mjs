@@ -45,12 +45,13 @@ const shared = {
   },
 };
 
-// The minified copy keeps this comment, and with it the copyright lines the two licences ask for.
+// The minified copy keeps this comment, and with it the copyright lines the licences ask for. Many
+// bundlers keep a comment that begins with "/*!" too, and drop any other. Vite drops both.
 function libraryBanner(credit) {
   const { name, version } = JSON.parse(readFileSync(path('package.json'), 'utf8'));
   const commit = sourceCommit();
   return [
-    '/**',
+    '/*!',
     ` * ${name} ${version}${commit ? `, built from commit ${commit}` : ''}. Built file; do not edit.`,
     ' * MIT licence. Copyright (c) 2026 FrostyBee.',
     ' * The scoring follows MiniSearch 7.2.0 (tag v7.2.0, commit 3d239d1), which the index started',
@@ -118,7 +119,7 @@ function styleSheetAsText(minify) {
 // The loader is the part a page loads at once. It has none of the copied code, and a short banner.
 function loaderBanner() {
   const { name, version } = JSON.parse(readFileSync(path('package.json'), 'utf8'));
-  return `/** ${name} ${version}, the loader of its components. MIT licence. Copyright (c) 2026 FrostyBee. */`;
+  return `/*! ${name} ${version}, the loader of its components. MIT licence. Copyright (c) 2026 FrostyBee. */`;
 }
 
 const uiEntryPoints = {
@@ -169,7 +170,7 @@ function stemmerBanner(language) {
       ? `@orama/stopwords ${ORAMA_VERSION}, Apache-2.0. Copyright 2023 OramaSearch Inc.`
       : `stopwords-iso (stopwords-${source.iso}), MIT. Copyright (c) 2016 Gene Diaz.`;
   return [
-    '/**',
+    '/*!',
     ` * Lantern stemmer module for ${language.language} (${language.code}). Built by lantern-search; do not edit.`,
     ' * Exports: stemmer(word), language, stopwords.',
     ` * Stemmer: ${stemmer}`,
