@@ -50,8 +50,7 @@ The site's header shows its logo at 28 pixels, so it uses the favicon too.
 
 ## Why the dark hero differs from the light one
 
-The navy tile is close to the background of a dark page. `hero-dark.svg` has a lighter tile with an edge,
-and a stronger light.
+The navy tile is close to the background of a dark page. `hero-dark.svg` has a lighter tile with an edge.
 
 ## Palette
 
@@ -59,6 +58,7 @@ and a stronger light.
 |--------|-----|------|
 | Night | `#14172E` | The tile, and the letters on a light background |
 | Amber | `#FFB020` | The light |
+| Dusk | `#23284A`, edge `#454B78` | The tile of `hero-dark.svg` |
 | White | `#FFFFFF` | The letters on the tile and on a dark background |
 
 The letters of the name are drawn for it, as strokes of one width, so they need no font.
