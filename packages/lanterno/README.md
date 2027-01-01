@@ -1,8 +1,29 @@
-# lanterno
+<p align="center">
+  <img src="https://raw.githubusercontent.com/frostybee/lanterno/main/brand/lanterno-logo.svg" alt="" width="120">
+</p>
+
+<h1 align="center">Lanterno</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/lanterno"><img src="https://img.shields.io/npm/v/lanterno.svg" alt="npm version"></a>
+  <a href="https://github.com/frostybee/lanterno/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://frostybee.github.io/lanterno/"><strong>Documentation</strong></a> ·
+  <a href="https://frostybee.github.io/lanterno/docs/getting-started/quick-start/">Quick start</a> ·
+  <a href="https://getsarde.github.io/sarde-benchmark/">Demo</a> ·
+  <a href="https://github.com/frostybee/lanterno/releases">Changelog</a>
+</p>
 
 Client-side search for documentation sites. The site build writes a search index, a JSON file that lists the pages, and the browser searches it, so a site needs no search server.
 
-**[Read the documentation](https://frostybee.github.io/lanterno/)**, which searches itself with Lanterno.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/frostybee/lanterno/main/brand/screenshots/search-dark.png">
+    <img src="https://raw.githubusercontent.com/frostybee/lanterno/main/brand/screenshots/search-light.png" width="632" alt='The search modal with a search for "deploy". It lists the page "Deployment" with three of its sections as a tree, then the page "Deploying". The words that match are marked.'>
+  </picture>
+</p>
 
 > **Unstable:** the API can change in any `0.x` release. Version 1.0 will be the first stable release.
 

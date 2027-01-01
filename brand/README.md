@@ -32,6 +32,9 @@ and `LANTERNO` in `packages/lanterno/src/ui/icons.ts` with them: the search moda
 | `mark-light.svg`, `mark-dark.svg` | The L without its tile, for a light and for a dark background. |
 | `monochrome.svg` | One colour, for print and for places that allow no other. It takes the colour of the text around it when its content is inlined in a page. Loaded with `<img>`, it is black. |
 
+`screenshots/` has the search modal in light and dark, for the README of the package. The README loads them
+and the logo from the `main` branch on GitHub, because npm shows it outside the repository.
+
 ## Copies for the documentation site
 
 | Master or export | Copy | Used by |
