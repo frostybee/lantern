@@ -1,5 +1,85 @@
 # lanterno
 
+## 0.7.0
+
+### Minor Changes
+
+- 8eba760: The search modal selects the first result, so Enter opens it right after typing. Before, nothing was selected until the first press of the down arrow. A search page built from the separate components still selects nothing by itself, except in full mode.
+  
+  Enter pressed before the results of the last typed letter are shown searches at once and opens nothing. Enter and the arrow keys are left to the input method while a word is composed, as in Japanese.
+  
+  The components have a new look:
+  
+  - The matching sections of a page are drawn as a tree under it, in the result list and in the preview.
+  - Matched words have the accent color in titles, and a paler background in excerpts.
+  - The selected row and the chosen section have a tint of the accent color.
+  - The focus is a line under the search field, and no longer a box around the text.
+  - The breadcrumb is on the line of the title, and the rows are closer together, so more results fit.
+  - In the modal, the number of results is on the section chips only. Screen readers still announce it. Without sections, the line above the results stays.
+  
+  Full search and `<lanterno-preview>` have a new layout:
+  
+  - The preview begins with the breadcrumb and the title, with an "Open page" button beside it. The address of the page is no longer shown.
+  - The matches in the text of the page link to the page, and each matching section, with its matches, links to that section. A click with Ctrl, Cmd or Shift opens the link in a new tab or window, as for any link.
+  - A row of the list has the breadcrumb of the page in place of its address and section, and the number of matches from two up.
+  - The quotes of a section are about two lines long, so that more sections are in view.
+  - The preview of another page is shown from its beginning.
+  
+  No CSS variable was removed. **If your site sets these variables, check the result:**
+  
+  - `--lanterno-accent-bg` is now behind the selected row, where `--lanterno-surface` was. Its default is made from `--lanterno-accent`.
+  - `--lanterno-mark-bg` and `--lanterno-mark-text` apply to excerpts and tags, and no longer to titles.
+  
+  The result list also keeps its place when more pages are added while you scroll. In full search it could jump back to the selected row.
+- 08eb96f: The library has a new name: Lantern is now Lanterno. The old package, `lantern-search`, gets no more versions. The search works as before, and only names change:
+  
+  - **The package:** install `lanterno` in place of `lantern-search`. Its imports are `lanterno`, `lanterno/ui`, `lanterno/ui/loader`, `lanterno/prepare` and `lanterno/stemmers/<code>`.
+  - **The files,** for a site without a bundler: `lanterno.js`, `lanterno-ui.js` and `lanterno-ui-loader.js`, each also as `.min.js`.
+  - **The elements:** `<lanterno-modal>` in place of `<lantern-modal>`, and the same for the other five.
+  - **CSS variables** begin with `--lanterno-`, and **data attributes** with `data-lanterno-`, such as `data-lanterno-trigger`.
+  - **Recent searches** of readers start empty, unless your site sets `storage-key`.
+  
+  The old names do not work any more. To update a site, replace `lantern-search` with `lanterno` first, and then every other `lantern-` with `lanterno-`.
+- 1f3a910: A large site can prepare its search index at build time, so that a search fetches a few small files in place of the whole document list.
+  
+  - **The command:** `npx lanterno prepare <site folder>` reads each `search-index.<language>.json` and writes a prepared index next to it. A small pointer takes the place of the document list, which is kept as `search-index.<language>.documents.json`. Lists under 2 MB are left as they are, unless you set `--min-size`. `prepareIndex` and `writePrepared`, from the new entry point `lanterno/prepare`, do the same from a build script.
+  - **The search components need no change:** they keep their `src` and follow the pointer. When the index was prepared by another version of the library or for other options, they read the document list, and a warning in the console says so.
+  - **In JavaScript,** `createSearch` takes the address of the prepared index as its `prepared` option.
+  - **What it saves:** on 1,730 pages of MDN Web Docs at 10 Mbit/s, a first search fetched 206 KB and showed its results in 0.6 s, where it fetched 1,946 KB and took 2.4 s. On 10,001 pages: 508 KB and 0.9 s, where it took 8,406 KB and 9.8 s.
+  
+  A search finds the same pages in the same order through a prepared index as through the document list.
+  
+  Two things change for every site:
+  
+  - A mistyped word that two words of the site are equally close to is read as the first of them in alphabetical order. Before, it was the one that the pages mention first. In the tests this changed the reading of 4 mistyped words of 2,400.
+  - The library is 50.9 KB minified (20.9 KB gzipped), down from 55.7 KB (21.1 KB): its own index takes less code than MiniSearch's, and reading a prepared index adds some.
+  
+  The new guide "Prepare the index of a large site" has the steps and the cases in which the document list is still read.
+- 5a9039b: The footer of the search modal has a link to Lanterno: its name, with the words "Search by" in full search. It opens in a new tab, does not send the address of the reader's page, and loads nothing from another site.
+  
+  - **To leave it out,** add the `no-credit` attribute to `<lanterno-modal>`, or set its `noCredit` property to `true`.
+  - **To translate it,** give the new string `searchBy`, such as `Recherche par {name}`.
+  - **The Ctrl and Space keys** beside "Full Search" are now in the tooltip of the button, where they are shown with or without the link. The footer still shows them in full search, and in both views when the link is left out.
+  
+  The footer also stays on one line. In a language with long key hints, such as German, they were broken over two lines. A hint that does not fit is now left out.
+
+### Patch Changes
+
+- 62bfb83: The page no longer freezes while the index of a large site is built. Before, the browser could neither draw the page nor take a key during the build: one to one and a half seconds on a site of 1,730 pages, and four to six seconds on one of 10,000 pages. `createSearch` builds the index in slices of about 16 ms and gives the browser a turn between them, so a reader can type and scroll meanwhile. The search modal and the other components build it the same way.
+  
+  Results are the same, and `createSearch` and the components are used as before. In Chromium and Firefox the build took no longer on 1,730 pages, and up to 9% longer on 10,000.
+- 790d2f7: The copyright notices at the top of the files are written as `/*! */` comments, which bundlers such as esbuild keep in the site they build. Before, they were dropped. Vite removes these comments too, by default: on a site built with it, copy the `NOTICE` file of the package into your site.
+- ef49b14: Lanterno searches through an index of its own, packed in typed arrays, in place of the copy of MiniSearch 7.2.0 it used before.
+  
+  - **A faster build:** the index of a site of 1,730 pages is ready in about 0.7 s where it took 1.1 s, and one of 10,000 pages in about 3 s where it took 5 s.
+  - **Far less memory:** on 10,000 pages the search held about 40 MB where it held about 180 MB, measured in Node.js without the documents.
+  - **Faster searches,** most of all for a short beginning of a word, which many words match.
+  
+  Results are scored as before. Pages with the same score can come in another order: they are listed in the order of the search index. In the tests this moved no page among the first five of a search.
+  
+  `createSearch` and the components are used as before. A search index with two documents of one id is still refused, now with the message `duplicate document id`.
+- 8eba760: Excerpts begin and end with whole words. A result could show "...xplains what a search finds" or begin with a comma. A file name such as `eleventy.config.js` is not cut at its dots, and no comma or full stop is left before the "..." that ends an excerpt. This applies to the search components and to the `snippet` method, whose stretches can be a few characters shorter than before. A text without spaces between words, as in Japanese, is still cut at the length asked for.
+
 ## 0.6.0
 
 Versions up to this one were published as `lantern-search`.
