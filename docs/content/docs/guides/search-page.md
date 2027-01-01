@@ -90,11 +90,11 @@ Components without an `instance` share the default one, and so does a modal with
 
 ## Accessibility
 
-In the modal, the field tells a screen reader which result is selected. Separate components cannot do that, because an element cannot refer to one in another shadow root. `<lanterno-input>` announces the title of the selected result instead. Prefer the modal when a page has room for only one search.
+The search field tells screen readers which keys to use: "Up and down arrows to navigate, Enter to select, Esc to close". The focus stays in the field while the arrow keys move through the results. In the modal and with `<lanterno-input>`, each result that is selected this way is announced to screen readers: its title, then the page of a section, or the number of matches in full search. Going back to the field, with ::kbd[↑] on the first result or with a click, announces the field and its keys again.
 
 The modal and `<lanterno-results>` announce these messages half a second after the last change:
 
-- the number of pages found, and what a query with a typo was read as
+- the number of pages found, what a query with a typo was read as, and the title of the first result when ::kbd[Enter] opens it
 - that nothing was found
 - that the query is too short
 - that a slow search is loading, or that the search index is not available

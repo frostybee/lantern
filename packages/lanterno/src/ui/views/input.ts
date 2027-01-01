@@ -10,16 +10,22 @@ export interface InputOptions {
   /** Shows a close button that calls this. */
   close?: () => void;
   /** The id of the result list, when it is in the same shadow root. The field is then a combobox
-   * that names the selected row to a screen reader. Across shadow roots an id cannot be referred
-   * to, so without it the title of the selected row is announced in a live region. */
+   * that controls it. Across shadow roots an id cannot be referred to. */
   listId?: string;
 }
+
+const KEYS_ID = 'keys';
 
 export class InputView {
   readonly element = el('div', 'input-row');
   readonly input = el('input');
   private readonly closeButton: HTMLButtonElement | undefined;
-  private readonly announcer: HTMLElement | undefined;
+  /** Tells a screen reader which row the reader has moved to. The usual `aria-activedescendant` is
+   * left out on purpose: Narrator on Windows 10 follows it out of the field, and the next keys,
+   * arrows and letters alike, are then lost. */
+  private readonly announcer = el('div', 'visually-hidden');
+  /** The keys to use, as the description of the field. It is read when the field gets the focus. */
+  private readonly keys = el('span');
   private readonly unsubscribe: () => void;
 
   constructor(
@@ -39,11 +45,12 @@ export class InputView {
       input.setAttribute('role', 'combobox');
       input.setAttribute('aria-autocomplete', 'list');
       input.setAttribute('aria-controls', options.listId);
-    } else {
-      this.announcer = el('div', 'visually-hidden');
-      this.announcer.setAttribute('aria-live', 'polite');
-      this.element.append(this.announcer);
     }
+    this.keys.id = KEYS_ID;
+    this.keys.hidden = true;
+    input.setAttribute('aria-describedby', KEYS_ID);
+    this.announcer.setAttribute('aria-live', 'polite');
+    this.element.append(this.keys, this.announcer);
     if (options.close) {
       this.closeButton = el('button', 'close');
       this.closeButton.type = 'button';
@@ -54,7 +61,12 @@ export class InputView {
 
     input.addEventListener('input', () => controller.setTerm(input.value));
     input.addEventListener('keydown', (event) => this.onKey(event));
-    this.unsubscribe = controller.subscribe((change) => this.update(change));
+    // The focus stays in the field while the reader moves through the rows, so a screen reader sees
+    // no change when they click in it to go back, and would say nothing.
+    input.addEventListener('pointerdown', () => {
+      if (input.matches(':focus')) controller.backToField();
+    });
+    this.unsubscribe = controller.subscribe((change, from) => this.update(change, from));
     this.update('all');
   }
 
@@ -81,38 +93,60 @@ export class InputView {
     }
   }
 
-  private update(change: Change): void {
+  private update(change: Change, from?: number): void {
     const { controller, input } = this;
     if (change === 'all' || change === 'settings') {
       const label = controller.strings.text('search');
       input.placeholder = label;
       input.setAttribute('aria-label', label);
       this.closeButton?.setAttribute('aria-label', controller.strings.text('close'));
+      this.keys.textContent = this.keyHelp();
     }
     // A recent search was chosen, or the search was reset: the field shows the controller's query.
     if (input.value.trim() !== controller.term) input.value = controller.term;
 
     if (this.options.listId) {
-      const row = controller.rows[controller.selected];
       input.setAttribute('aria-expanded', String(controller.rows.length > 0));
-      if (row)
-        input.setAttribute(
-          'aria-activedescendant',
-          rowId(this.options.listId, controller.selected),
-        );
-      else input.removeAttribute('aria-activedescendant');
-    } else if (this.announcer && (change === 'selection' || change === 'results')) {
-      const row = controller.rows[controller.selected];
-      this.announcer.textContent = !row
-        ? ''
-        : row.kind === 'more'
-          ? controller.strings.plural('moreSections', row.count)
-          : row.document.title;
     }
+    // Rows that are added at the end of the list leave the selected one as it was.
+    if (change === 'sections' || change === 'status' || from !== undefined) return;
+    const back = change === 'selection' && !controller.chosen;
+    const text = back ? this.field() : this.selectedRow();
+    this.announcer.replaceChildren(...(text ? [el('div', '', text)] : []));
   }
-}
 
-/** The id of a row of the result list, which the field refers to when the row is selected. */
-export function rowId(listId: string, index: number): string {
-  return `${listId}-${index}`;
+  // What the key hints below the results show, in words.
+  private keyHelp(): string {
+    const { strings } = this.controller;
+    const keys = [
+      `${strings.text('arrowKeys')} ${strings.text('kbdNavigate')}`,
+      `Enter ${strings.text('kbdSelect')}`,
+    ];
+    if (this.options.close) keys.push(`Esc ${strings.text('kbdClose')}`);
+    return keys.join(', ');
+  }
+
+  // The field in words, as a screen reader gives it when it gets the focus.
+  private field(): string {
+    const { strings, term } = this.controller;
+    return [strings.text('search'), term, this.keyHelp()].filter(Boolean).join(', ');
+  }
+
+  // The row the reader has moved to, in words. Nothing for a row that was selected for them: the
+  // message about the results names that one.
+  private selectedRow(): string {
+    const { controller } = this;
+    const { strings } = controller;
+    const row = controller.rows[controller.selected];
+    if (!row || !controller.chosen) return '';
+    if (row.kind === 'more') return strings.plural('moreSections', row.count);
+    const { group } = row;
+    const note =
+      row.kind === 'section'
+        ? strings.text('sectionOf', { page: group.page.title || group.page.url || '' })
+        : row.kind === 'compact'
+          ? controller.matchNote(group)
+          : '';
+    return [row.document.title || row.document.url || '', note].filter(Boolean).join(', ');
+  }
 }

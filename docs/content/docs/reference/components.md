@@ -68,7 +68,7 @@ They exist once `lanterno/ui` is loaded.
 | Key | Does |
 |-----|------|
 | ::kbd[Ctrl+K], or ::kbd[Cmd+K] on a Mac | Opens or closes the modal, with the loader. The `shortcut` option [changes the keys](/docs/guides/search-modal/#choose-the-shortcut). |
-| ::kbd[↑] ::kbd[↓] | Moves through the results, from the search field |
+| ::kbd[↑] ::kbd[↓] | Moves through the results, from the search field. ::kbd[↑] on the first result goes back to the field. |
 | ::kbd[Enter] | Opens the selected result, or shows the rest of a page's sections. The modal selects the first result by itself. A list on a page of its own selects one only in full mode, or with the arrow keys. |
 | ::kbd[Ctrl+Space] | Switches the modal between the list and full search |
 | ::kbd[Esc] | Closes the modal |

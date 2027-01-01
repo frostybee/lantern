@@ -101,7 +101,7 @@ test.describe('results', () => {
   test('lists each page with its matching sections and marks the words', async ({ page }) => {
     await open(page);
     await search(page, 'install');
-    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toContainText("2 results for 'install'");
     await expect(options(page)).toHaveCount(6);
 
     const first = options(page).first();
@@ -149,7 +149,7 @@ test.describe('results', () => {
     await expect(chip(page, 'Reference')).toHaveText('Reference0');
 
     await chip(page, 'Blog').click();
-    await expect(page.getByRole('status')).toHaveText("1 result for 'the search modal'");
+    await expect(page.getByRole('status')).toContainText("1 result for 'the search modal'");
     await expect(chip(page, 'Blog')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip(page, 'All')).toHaveText('All2');
     await expect(options(page).first().locator('.result-title')).toHaveText('Release notes');
@@ -160,14 +160,14 @@ test.describe('results', () => {
     await search(page, 'the search modal');
     await chip(page, 'Blog').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toHaveText("1 result for 'the search modal'");
+    await expect(page.getByRole('status')).toContainText("1 result for 'the search modal'");
     await expect(chip(page, 'Blog')).toBeFocused();
   });
 
   test('brings in more pages when the list is scrolled to its end', async ({ page }) => {
     await open(page);
     await search(page, 'widget');
-    await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
+    await expect(page.getByRole('status')).toContainText(`${WIDGETS} results for 'widget'`);
     await expect(options(page)).toHaveCount(20);
     await page.locator('.results').evaluate((list) => list.scrollTo(0, list.scrollHeight));
     await expect(options(page)).toHaveCount(40);
@@ -182,7 +182,7 @@ test.describe('results', () => {
       await open(page);
       await search(page, 'widget');
       if (mode === 'full') await page.keyboard.press('Control+Space');
-      await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+      await expect(options(page).first()).toHaveClass(/selected/);
       const list = page.locator('.results');
       const before = await list.evaluate((el) => {
         el.scrollTo(0, el.scrollHeight);
@@ -196,7 +196,7 @@ test.describe('results', () => {
   test('leaves the count to the chips and to screen readers', async ({ page }) => {
     await open(page);
     await search(page, 'install');
-    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toContainText("2 results for 'install'");
     await expect(page.locator('.count')).toBeEmpty();
     expect((await page.locator('.count').boundingBox())!.height).toBe(0);
   });
@@ -216,7 +216,7 @@ test.describe('results', () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...given }));
       }, init);
     await press({ key: 'ArrowDown', isComposing: true });
-    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    await expect(options(page).first()).toHaveClass(/selected/);
     await press({ key: 'Enter', isComposing: true });
     await press({ key: 'Enter', keyCode: 229 });
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -224,31 +224,26 @@ test.describe('results', () => {
     await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('selects with the arrow keys, names the row to the field, and opens it with Enter', async ({
+  test('selects with the arrow keys, with the focus in the field, and opens with Enter', async ({
     page,
   }) => {
     await open(page);
     await search(page, 'deploy');
     await expect(field(page)).toHaveAttribute('aria-expanded', 'true');
     const first = options(page).first();
-    await expect(first).toHaveAttribute('aria-selected', 'true');
-    await expect(field(page)).toHaveAttribute(
-      'aria-activedescendant',
-      (await first.getAttribute('id'))!,
-    );
+    await expect(first).toHaveClass(/selected/);
     await expect(field(page)).toBeFocused();
     await search(page, 'install');
     const second = options(page).nth(1);
     await page.keyboard.press('ArrowDown');
     await expect(second).toHaveAttribute('aria-selected', 'true');
     await expect(first).toHaveAttribute('aria-selected', 'false');
-    await expect(field(page)).toHaveAttribute(
-      'aria-activedescendant',
-      (await second.getAttribute('id'))!,
-    );
-    await page.keyboard.press('ArrowUp');
+    await expect(field(page)).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(first).toHaveAttribute('aria-selected', 'true');
+    // Once more is back in the field. The first row stays highlighted, and Enter opens it.
+    await page.keyboard.press('ArrowUp');
+    await expect(first).toHaveClass(/selected/);
 
     await page.keyboard.press('Enter');
     await page.waitForURL('**/guides/install/');
@@ -285,7 +280,7 @@ test.describe('results', () => {
     await chip(page, 'Blog').click();
     await expect(page.locator('.empty-title')).toBeVisible();
     await page.getByRole('button', { name: 'Try searching in all sections' }).click();
-    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toContainText("2 results for 'install'");
     await expect(chip(page, 'All')).toHaveAttribute('aria-pressed', 'true');
   });
 });
@@ -375,7 +370,7 @@ test.describe('recent searches', () => {
     await page.getByRole('button', { name: 'install' }).click();
     await expect(field(page)).toHaveValue('install');
     await expect(field(page)).toBeFocused();
-    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toContainText("2 results for 'install'");
 
     await field(page).fill('');
     await page.getByRole('button', { name: 'Clear' }).click();
@@ -398,7 +393,7 @@ test.describe('full search', () => {
     await page.getByRole('button', { name: 'Full Search' }).click();
     await expect(page.locator('.panel')).toHaveClass(/full/);
     await expect(options(page)).toHaveCount(2);
-    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    await expect(options(page).first()).toHaveClass(/selected/);
     const first = options(page).first();
     await expect(first.locator('.badge')).toHaveText('7');
     await expect(first.locator('.badge')).toHaveAttribute('title', '7 matches in this page');
@@ -598,11 +593,12 @@ test.describe('for a screen reader', () => {
     const region = await status(page).elementHandle();
 
     await field(page).fill('install');
-    await expect(status(page)).toHaveText("2 results for 'install'");
+    await expect(status(page)).toContainText("2 results for 'install'");
     await field(page).fill('instal lantren');
     await expect(status(page).locator('div')).toHaveText([
       /results? for 'instal lantren'$/,
       "Showing results for 'instal lantern'",
+      'Install',
     ]);
     expect(await region.evaluate((element) => element.isConnected)).toBe(true);
     await field(page).fill('');
@@ -621,12 +617,81 @@ test.describe('for a screen reader', () => {
     await expect.poll(said).toEqual(['', 'No results found.']);
   });
 
+  test('the focus stays in the field, and the row that is moved to is announced', async ({
+    page,
+  }) => {
+    const moved = page.locator('lanterno-modal [aria-live]');
+    await open(page);
+    await field(page).fill('inst');
+    await expect(status(page).locator('div')).toHaveText(["2 results for 'inst'", 'Install']);
+    await expect(options(page).first()).toHaveClass(/selected/);
+    await expect(moved).toBeEmpty();
+
+    // The first row is highlighted already, so the arrow down goes past it.
+    await page.keyboard.press('ArrowDown');
+    await expect(moved).toHaveText('Verify the install, Section of Install');
+    await page.keyboard.press('ArrowUp');
+    await expect(moved).toHaveText('Install');
+    await page.keyboard.press('ArrowDown');
+    await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+    // Narrator on Windows 10 follows this attribute out of the field, and the next keys are lost.
+    await expect(field(page)).not.toHaveAttribute('aria-activedescendant');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await expect(moved).toHaveText('Show 2 more sections');
+    // The first section that is revealed takes the place of that row, and is announced.
+    await page.keyboard.press('Enter');
+    await expect(moved).toHaveText('Requirements, Section of Install');
+
+    // More typing starts a new list, in which nothing is moved to yet.
+    await field(page).pressSequentially('all');
+    await expect(status(page)).toContainText("2 results for 'install'");
+    await expect(moved).toBeEmpty();
+
+    await page.keyboard.press('Control+Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(moved).toHaveText('Install, 7 matches in this page');
+  });
+
+  test('the field says which keys to use, also when the reader comes back to it', async ({
+    page,
+  }) => {
+    const moved = page.locator('lanterno-modal [aria-live]');
+    const keys = 'Up and down arrows to navigate, Enter to select, Esc to close';
+    await open(page);
+    await expect(field(page)).toHaveAccessibleDescription(keys);
+    await search(page, 'install');
+    await expect(moved).toBeEmpty();
+
+    // Up from the first row. The row stays highlighted, and Enter still opens it.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(moved).toHaveText('Install');
+    await page.keyboard.press('ArrowUp');
+    await expect(moved).toHaveText(`Search, install, ${keys}`);
+    await expect(options(page).first()).toHaveClass(/selected/);
+    await expect(options(page).first()).toHaveAttribute('aria-selected', 'false');
+
+    // A click in the field, which has the focus already.
+    await page.keyboard.press('ArrowDown');
+    await expect(moved).toHaveText('Verify the install, Section of Install');
+    await field(page).click();
+    await expect(moved).toHaveText(`Search, install, ${keys}`);
+
+    // A field that gets the focus is read by the screen reader itself, and is not said twice.
+    await search(page, 'deploy');
+    await page.getByRole('button', { name: 'Full Search' }).focus();
+    await field(page).click();
+    await expect(field(page)).toBeFocused();
+    await expect(moved).toBeEmpty();
+  });
+
   test('a section that is chosen gives its own count', async ({ page }) => {
     await open(page);
     await search(page, 'the search modal');
-    await expect(status(page)).toHaveText("2 results for 'the search modal'");
+    await expect(status(page)).toContainText("2 results for 'the search modal'");
     await chip(page, 'Blog').click();
-    await expect(status(page)).toHaveText("1 result for 'the search modal'");
+    await expect(status(page)).toContainText("1 result for 'the search modal'");
   });
 
   test('opening more sections repeats no message', async ({ page }) => {
@@ -651,7 +716,7 @@ test.describe('for a screen reader', () => {
     await field(page).fill('install');
     await expect(status(page)).toHaveText('Loading results');
     answer();
-    await expect(status(page)).toHaveText("2 results for 'install'");
+    await expect(status(page)).toContainText("2 results for 'install'");
   });
 
   test('an index that does not load is said each time the modal opens', async ({ page }) => {
@@ -716,7 +781,7 @@ test.describe('the search index', () => {
     await field(page).fill('widget');
     await expect(page.locator('.empty-title')).toBeVisible();
     // The list is complete after a few requests: the query on screen finds its pages.
-    await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
+    await expect(page.getByRole('status')).toContainText(`${WIDGETS} results for 'widget'`);
     await expect(page.locator('.status')).toBeHidden();
   });
 
@@ -822,9 +887,9 @@ test.describe('the page around it', () => {
     await expect(page.locator('.hint')).toHaveText('Tapez pour chercher');
     await expect(field(page)).toHaveAttribute('placeholder', 'Rechercher');
     await field(page).fill('deploy');
-    await expect(page.getByRole('status')).toHaveText('1 résultat pour « deploy »');
+    await expect(page.getByRole('status')).toContainText('1 résultat pour « deploy »');
     await field(page).fill('install');
-    await expect(page.getByRole('status')).toHaveText('2 résultats pour « install »');
+    await expect(page.getByRole('status')).toContainText('2 résultats pour « install »');
     await expect(page.locator('.more-label')).toHaveText('Afficher 2 sections de plus');
     // A string the site leaves out is in English.
     await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();

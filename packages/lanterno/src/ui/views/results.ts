@@ -5,7 +5,6 @@ import { type Change, MIN_TERM_LENGTH, type Row, type SearchController } from '.
 import { excerpt, showsQuery } from '../excerpts';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, HASH, HISTORY, PAGE, SEARCH, SEARCH_X } from '../icons';
 import { breadcrumb, capitalized, clear, el, icon, marked, quoted, spoken } from './dom';
-import { rowId } from './input';
 
 export interface ResultsOptions {
   /** The browser is following the link of a result. */
@@ -124,6 +123,12 @@ export class ResultsView {
       lines.push(strings.plural('resultsCount', controller.total, { term: controller.term }));
       if (controller.corrected) {
         lines.push(strings.text('correctedTo', { term: controller.corrected }));
+      }
+      // The first row is selected for the reader, and is what Enter opens.
+      const first = controller.rows[0];
+      const selected = controller.selectFirst || controller.mode === 'full';
+      if (selected && first && first.kind !== 'more') {
+        lines.push(first.document.title || first.document.url || '');
       }
     } else if (controller.building) {
       // The number grows several times a second: the message is said for the first one only.
@@ -268,12 +273,10 @@ export class ResultsView {
     const { controller, list } = this;
     const listId = this.options.listId;
     controller.rows.slice(from).forEach((row, offset) => {
-      const index = from + offset;
-      const element = this.buildRow(row, index);
+      const element = this.buildRow(row, from + offset);
       const item = el('li');
       if (listId) {
         item.setAttribute('role', 'presentation');
-        element.id = rowId(listId, index);
         element.setAttribute('role', 'option');
         element.setAttribute('aria-selected', 'false');
         // The rows are reached with the arrow keys from the field, not one by one with Tab.
@@ -285,11 +288,15 @@ export class ResultsView {
     });
   }
 
+  // A row that was selected for the reader is shown as such, and a screen reader is told of it in
+  // the message about the results (see message).
   private markSelected(): void {
     this.rowElements.forEach((element, index) => {
       const selected = index === this.controller.selected;
       element.classList.toggle('selected', selected);
-      if (this.options.listId) element.setAttribute('aria-selected', String(selected));
+      if (this.options.listId) {
+        element.setAttribute('aria-selected', String(selected && this.controller.chosen));
+      }
     });
   }
 
@@ -397,17 +404,14 @@ export class ResultsView {
     const name = doc.title || doc.url || '';
     title.append(marked(name, controller.spans(name)));
     titleRow.append(title);
-    const matches = controller.matchCount(group);
     // A bare number or sign says little when it is read aloud, so a screen reader gets the tooltip.
-    const addBadge = (className: string, text: string, meaning: string) => {
-      const badge = el('span', className, text);
-      badge.title = meaning;
+    const note = controller.matchNote(group);
+    if (note) {
+      const text = group.fuzzy ? '~' : String(controller.matchCount(group));
+      const badge = el('span', group.fuzzy ? 'badge fuzzy' : 'badge', text);
+      badge.title = note;
       badge.setAttribute('aria-hidden', 'true');
-      titleRow.append(badge, spoken(meaning));
-    };
-    if (group.fuzzy) addBadge('badge fuzzy', '~', controller.strings.text('fuzzyMatch'));
-    else if (matches > 1) {
-      addBadge('badge', String(matches), controller.strings.plural('matchesInPage', matches));
+      titleRow.append(badge, spoken(note));
     }
     row.append(titleRow);
 

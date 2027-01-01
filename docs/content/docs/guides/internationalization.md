@@ -142,6 +142,7 @@ Keep the words in braces as they are. The modal replaces them with a number, wit
 | `close` | Close | Label of the close button |
 | `tipTypos` | Check for typos in your search term | Tip when nothing was found |
 | `tipKeywords` | Try using different or more general keywords | Tip when nothing was found |
+| `arrowKeys` | Up and down arrows | Before `kbdNavigate`, for screen readers, which cannot read the arrow icons |
 | `kbdNavigate` | to navigate | Next to the arrow keys |
 | `kbdSelect` | to select | Next to Enter |
 | `kbdClose` | to close | Next to Esc |

@@ -70,7 +70,7 @@ test('a typo, a phrase and a section chip work as on the document list', async (
 test('the list grows by 20 pages, and a page opens its other sections', async ({ page }) => {
   await open(page);
   await search(page, 'widget');
-  await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
+  await expect(page.getByRole('status')).toContainText(`${WIDGETS} results for 'widget'`);
   await expect(options(page)).toHaveCount(20);
   await page.locator('.results').evaluate((list) => list.scrollTo(0, list.scrollHeight));
   await expect(options(page)).toHaveCount(40);

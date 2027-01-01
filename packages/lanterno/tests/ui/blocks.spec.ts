@@ -74,6 +74,6 @@ test('two instances on one page are apart', async ({ page }) => {
 
 test('each list tells a screen reader how many pages were found', async ({ page }) => {
   await docs(page).getByRole('searchbox').fill('install');
-  await expect(docs(page).getByRole('status')).toHaveText("2 results for 'install'");
+  await expect(docs(page).getByRole('status')).toContainText("2 results for 'install'");
   await expect(blog(page).getByRole('status')).toBeEmpty();
 });

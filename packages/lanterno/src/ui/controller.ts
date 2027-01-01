@@ -128,6 +128,9 @@ export class SearchController {
   rows: Row[] = [];
   /** The selected row, or -1. */
   selected = -1;
+  /** The reader selected that row, with an arrow key or a click. Otherwise it was selected for them,
+   * and the message about the results names it to a screen reader. */
+  chosen = false;
   /** Selects the first row of a new list, so that Enter opens it. Full mode always does. */
   selectFirst = false;
   /** The search index is still growing, and how many pages it has so far. */
@@ -505,6 +508,7 @@ export class SearchController {
     this.computeRows();
     // The two modes list different rows, so the selection starts over.
     this.selected = this.firstSelected();
+    this.chosen = false;
     this.emit('mode');
     // The preview of a page shows every matching section.
     if (this.lazy && mode === 'full' && this.phase === 'results') void this.more();
@@ -537,6 +541,7 @@ export class SearchController {
     this.total = 0;
     this.rows = [];
     this.selected = -1;
+    this.chosen = false;
     this.shown = GROUPS_PER_BATCH;
     this.expanded.clear();
     this.spanCache.clear();
@@ -685,14 +690,28 @@ export class SearchController {
 
   select(index: number): void {
     const selected = Math.max(-1, Math.min(index, this.rows.length - 1));
-    if (selected === this.selected) return;
+    const chosen = selected >= 0;
+    if (selected === this.selected && chosen === this.chosen) return;
     this.selected = selected;
+    this.chosen = chosen;
     this.emit('selection');
   }
 
-  /** Moves the selection down (1) or up (-1), and brings in more pages near the end of the list. */
+  /** The reader is back in the search field, and on no row. A row that is highlighted stays so, as
+   * Enter still opens it. */
+  backToField(): void {
+    this.chosen = false;
+    this.emit('selection');
+  }
+
+  /** Moves the selection down (1) or up (-1), and brings in more pages near the end of the list. Up
+   * from the first row is back to the field. */
   move(delta: 1 | -1): void {
     if (!this.rows.length) return;
+    if (delta < 0 && this.selected === 0) {
+      this.backToField();
+      return;
+    }
     this.select(Math.max(0, this.selected + delta));
     if (delta > 0 && this.selected >= this.rows.length - 3) this.showMore();
   }
@@ -736,6 +755,14 @@ export class SearchController {
     let count = this.spans(group.page.content).length;
     for (const section of group.sections) count += this.spans(section.document.content).length;
     return count;
+  }
+
+  /** What the mark beside a page of the short list stands for: that it was found by allowing a typo,
+   * or its matches when it has more than one. Empty for a page without a mark. */
+  matchNote(group: PageResult): string {
+    if (group.fuzzy) return this.strings.text('fuzzyMatch');
+    const matches = this.matchCount(group);
+    return matches > 1 ? this.strings.plural('matchesInPage', matches) : '';
   }
 
   /** The address of a result. With `queryParam`, it carries the query before any `#fragment`, for a

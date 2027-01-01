@@ -26,7 +26,7 @@ for (const theme of ['light', 'dark']) {
     await check(page, 'nothing typed');
 
     await field.fill('install');
-    await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('option').first()).toHaveClass(/selected/);
     await check(page, 'results, a page selected');
     await page.keyboard.press('ArrowDown');
     await check(page, 'results, a section selected');

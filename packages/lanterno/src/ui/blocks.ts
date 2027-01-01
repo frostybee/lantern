@@ -3,8 +3,8 @@
 // share one search, whose settings are on a <lanterno-config> element.
 //
 // Each block has its own shadow root, and an id cannot be referred to from another one. So the
-// field of <lanterno-input> cannot name the selected row of <lanterno-results> to a screen reader as
-// the modal's does. It announces the title of the selected row instead.
+// field of <lanterno-input> is a plain search field, and not a combobox that controls the list of
+// <lanterno-results> as the modal's is. Both announce the row that the arrow keys select.
 import { InstanceElement, SettingsElement, styleSheet } from './elements';
 import { FiltersView } from './views/filters';
 import { InputView } from './views/input';

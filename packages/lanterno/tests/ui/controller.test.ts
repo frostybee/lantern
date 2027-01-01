@@ -470,6 +470,21 @@ describe('the rows', () => {
     expect(controller.selected).toBe(controller.rows.length - 1);
   });
 
+  test('up from the first row is back to the field, and the row stays selected', async () => {
+    const { controller, changes } = setup();
+    controller.selectFirst = true;
+    await search(controller, 'install');
+    expect([controller.selected, controller.chosen]).toEqual([0, false]);
+    controller.move(1);
+    controller.move(-1);
+    expect([controller.selected, controller.chosen]).toEqual([0, true]);
+    changes.length = 0;
+    controller.move(-1);
+    expect([controller.selected, controller.chosen]).toEqual([0, false]);
+    expect(changes).toEqual(['selection']);
+    expect(controller.activate()).toBe('/guides/install/');
+  });
+
   test('full mode has one row per page, with the first selected', async () => {
     const { controller } = setup();
     await search(controller, 'install');

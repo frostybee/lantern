@@ -11,6 +11,7 @@ export const DEFAULT_STRINGS = {
   close: 'Close',
   tipTypos: 'Check for typos in your search term',
   tipKeywords: 'Try using different or more general keywords',
+  arrowKeys: 'Up and down arrows',
   kbdNavigate: 'to navigate',
   kbdSelect: 'to select',
   kbdClose: 'to close',

@@ -2,8 +2,8 @@
 // their matching sections, and a full mode with a shorter list and a preview of the selected page.
 //
 // The four views are drawn in the modal's own shadow root, not as the block elements. An element
-// can only be named by its id inside one shadow root, and the search field names the selected row
-// to a screen reader that way.
+// can only be named by its id inside one shadow root, and the search field names the list it
+// controls that way.
 import type { Change } from './controller';
 import { SettingsElement, styleSheet } from './elements';
 import { ARROW_DOWN, ARROW_UP, COLUMNS, LANTERNO, LIST } from './icons';
