@@ -57,7 +57,7 @@ test('a key typed while the index builds shows at once', async ({ page }, testIn
     await page.waitForTimeout(100);
   }
   await expect(page.getByRole('combobox')).toHaveValue(LARGE_QUERY);
-  await expect(page.locator('.count')).toContainText(`'${LARGE_QUERY}'`, { timeout: 100_000 });
+  await expect(page.getByRole('status')).toContainText(`'${LARGE_QUERY}'`, { timeout: 100_000 });
 
   const shownAt = await page.evaluate(() => (window as unknown as { shownAt: number[] }).shownAt);
   expect(shownAt).toHaveLength(sentAt.length);

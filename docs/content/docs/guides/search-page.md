@@ -91,3 +91,12 @@ Components without an `instance` share the default one, and so does a modal with
 ## Accessibility
 
 In the modal, the field tells a screen reader which result is selected. Separate components cannot do that, because an element cannot refer to one in another shadow root. `<lanterno-input>` announces the title of the selected result instead. Prefer the modal when a page has room for only one search.
+
+The modal and `<lanterno-results>` announce these messages half a second after the last change:
+
+- the number of pages found, and what a query with a typo was read as
+- that nothing was found
+- that the query is too short
+- that a slow search is loading, or that the search index is not available
+
+In the results, the title of a section is followed by the title of its page, as in "Section of Install". In full search, the number beside a page is read as "7 matches in this page". To translate these texts, see [Strings](/docs/guides/internationalization/#strings).

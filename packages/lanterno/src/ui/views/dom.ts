@@ -14,6 +14,11 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** Text for screen readers only, that follows what is shown. The comma is a pause between the two. */
+export function spoken(text: string): HTMLElement {
+  return el('span', 'visually-hidden', `, ${text}`);
+}
+
 /** Makes an icon from one of the SVG strings of icons.ts. It is decoration: its meaning is in the
  * text or the label of what it stands in. */
 export function icon(svg: string, className = ''): SVGElement {

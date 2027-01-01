@@ -423,6 +423,8 @@ input::-webkit-search-cancel-button {
 /* --- The body: the first screen, the list, nothing found --- */
 
 .body {
+  /* What is hidden in it for screen readers stays in it, and adds nothing to scroll to. */
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -506,7 +508,7 @@ input::-webkit-search-cancel-button {
   font-size: calc(var(--_size) * 0.75);
   color: var(--_muted);
 }
-/* Next to the chips, which say how many pages were found, the count is for screen readers. */
+/* Next to the chips, which say how many pages were found, only the note on a typo is shown. */
 .count.quiet {
   padding: 0;
 }
@@ -524,6 +526,7 @@ input::-webkit-search-cancel-button {
   list-style: none;
 }
 .result {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -546,8 +549,6 @@ input::-webkit-search-cancel-button {
 /* The matching sections of a page are a tree: a line runs down from the page, with a branch to each
    section. `--_trunk` is how far the line is from the section, and `--_branch` how far the branch is
    from its top. The line of the last section ends at its branch. */
-.result.section,
-.result.more,
 .preview-sections .preview-card {
   position: relative;
 }

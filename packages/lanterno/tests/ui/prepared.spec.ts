@@ -25,7 +25,7 @@ async function open(page: Page, address = 'prepared.html'): Promise<void> {
 
 async function search(page: Page, term: string): Promise<void> {
   await field(page).fill(term);
-  await expect(page.locator('.count')).toContainText(`'${term}'`);
+  await expect(page.getByRole('status')).toContainText(`'${term}'`);
 }
 
 const titles = (page: Page) => page.locator('.result-title').allTextContents();
@@ -60,7 +60,7 @@ test('a typo, a phrase and a section chip work as on the document list', async (
   await search(page, '"search modal"');
   await expect(options(page).first()).toBeVisible();
   await search(page, 'widget');
-  await expect(page.locator('.count')).toContainText(String(WIDGETS));
+  await expect(page.getByRole('status')).toContainText(String(WIDGETS));
   const chip = page.locator('.chip', { hasText: 'Reference' });
   await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
@@ -70,7 +70,7 @@ test('a typo, a phrase and a section chip work as on the document list', async (
 test('the list grows by 20 pages, and a page opens its other sections', async ({ page }) => {
   await open(page);
   await search(page, 'widget');
-  await expect(page.locator('.count')).toHaveText(`${WIDGETS} results for 'widget'`);
+  await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
   await expect(options(page)).toHaveCount(20);
   await page.locator('.results').evaluate((list) => list.scrollTo(0, list.scrollHeight));
   await expect(options(page)).toHaveCount(40);
@@ -93,7 +93,7 @@ test('on a slow connection, the results come when the parts do', async ({ page }
   await open(page);
   await field(page).fill('install the plugin');
   await expect(options(page)).toHaveCount(0);
-  await expect(page.locator('.count')).toContainText("'install the plugin'", { timeout: 15000 });
+  await expect(page.getByRole('status')).toContainText("'install the plugin'", { timeout: 15000 });
   await expect(options(page).first().locator('.result-title')).toHaveText('Install');
 });
 

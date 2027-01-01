@@ -4,7 +4,7 @@ import type { PageInfo, PageResult, SearchDocument } from '../../search';
 import { type Change, MIN_TERM_LENGTH, type Row, type SearchController } from '../controller';
 import { excerpt, showsQuery } from '../excerpts';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, HASH, HISTORY, PAGE, SEARCH, SEARCH_X } from '../icons';
-import { breadcrumb, capitalized, clear, el, icon, marked, quoted } from './dom';
+import { breadcrumb, capitalized, clear, el, icon, marked, quoted, spoken } from './dom';
 import { rowId } from './input';
 
 export interface ResultsOptions {
@@ -17,12 +17,15 @@ export interface ResultsOptions {
    * rows are plain links. */
   listId?: string;
   /** The section chips are next to the results. They show how many pages were found, so the line that
-   * says the same is left to screen readers. */
+   * says the same is left out. */
   chips?: boolean;
 }
 
 /** How near its end, in pixels, the list brings in more pages. */
 const SCROLL_MARGIN = 200;
+/** How long nothing has to change before a message is announced, in milliseconds. A screen reader
+ * says each letter that is typed, and a message in the middle of a word would talk over them. */
+const ANNOUNCE_DELAY = 500;
 
 export class ResultsView {
   readonly element = el('div', 'body');
@@ -32,6 +35,14 @@ export class ResultsView {
   private readonly list = el('ul', 'results');
   private readonly loading = el('div', 'loading');
   private readonly empty = el('div', 'empty');
+  /** The messages for screen readers. A live region is announced reliably only when it is on the
+   * page before its text changes, so this one is never hidden, and is the only one. */
+  private readonly announcer = el('div', 'visually-hidden');
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The query the messages are about, the message that is said or about to be, and the one said. */
+  private query = '';
+  private next = '';
+  private said = '';
   private rowElements: HTMLElement[] = [];
   private readonly unsubscribe: () => void;
 
@@ -39,16 +50,15 @@ export class ResultsView {
     private readonly controller: SearchController,
     private readonly options: ResultsOptions = {},
   ) {
-    const { list, status, count, loading } = this;
-    status.setAttribute('role', 'status');
-    count.setAttribute('role', 'status');
-    loading.setAttribute('role', 'status');
+    const { list, status, count, loading, announcer } = this;
+    announcer.setAttribute('role', 'status');
+    loading.setAttribute('aria-hidden', 'true');
     loading.append(el('div', 'spinner'));
     if (options.listId) {
       list.id = options.listId;
       list.setAttribute('role', 'listbox');
     }
-    this.element.append(status, this.initial, count, list, loading, this.empty);
+    this.element.append(announcer, status, this.initial, count, list, loading, this.empty);
 
     list.addEventListener('scroll', () => {
       const left = list.scrollHeight - list.scrollTop - list.clientHeight;
@@ -59,6 +69,7 @@ export class ResultsView {
   }
 
   destroy(): void {
+    clearTimeout(this.announceTimer);
     this.unsubscribe();
   }
 
@@ -68,6 +79,58 @@ export class ResultsView {
     else if (change === 'status') this.showStatus();
     else if (change === 'rows') this.showRows(from);
     else this.render();
+    this.announce(change === 'all');
+  }
+
+  // --- What a screen reader is told ---
+
+  // Announces what the body shows now, once nothing has changed for a while. A message is not
+  // repeated for the same query, and is said again for another one, or with `afresh`.
+  private announce(afresh: boolean): void {
+    const { controller, announcer } = this;
+    const query = JSON.stringify([controller.term, controller.section]);
+    if (afresh || query !== this.query) {
+      this.query = query;
+      this.next = this.said = '';
+      clearTimeout(this.announceTimer);
+      clear(announcer);
+    }
+    const { key, lines } = this.message();
+    if (key === this.next) return;
+    this.next = key;
+    clearTimeout(this.announceTimer);
+    if (key === this.said) return;
+    this.announceTimer = setTimeout(() => {
+      // In a dialog that is closed nobody hears it. It is said when it comes up again.
+      if (!announcer.getClientRects().length) {
+        this.next = this.said;
+        return;
+      }
+      this.said = key;
+      announcer.replaceChildren(...lines.map((line) => el('div', '', line)));
+    }, ANNOUNCE_DELAY);
+  }
+
+  // The message for what the body shows. Two messages with the same key are the same to the reader.
+  private message(): { key: string; lines: string[] } {
+    const { controller } = this;
+    const { phase, strings } = controller;
+    const lines: string[] = [];
+    if (controller.unavailable) lines.push(strings.text('indexUnavailable'));
+    else if (phase === 'searching') lines.push(strings.text('loading'));
+    else if (phase === 'short') lines.push(strings.text('minLength', { min: MIN_TERM_LENGTH }));
+    else if (phase === 'empty') lines.push(strings.text('noResults'));
+    else if (phase === 'results') {
+      lines.push(strings.plural('resultsCount', controller.total, { term: controller.term }));
+      if (controller.corrected) {
+        lines.push(strings.text('correctedTo', { term: controller.corrected }));
+      }
+    } else if (controller.building) {
+      // The number grows several times a second: the message is said for the first one only.
+      const text = strings.text('indexing', { count: controller.pageCount });
+      return { key: 'indexing', lines: [text] };
+    }
+    return { key: lines.join('\n'), lines };
   }
 
   // --- The whole body, for the phase the search is in ---
@@ -77,7 +140,6 @@ export class ResultsView {
     const { phase, strings } = controller;
     this.showStatus();
     list.setAttribute('aria-label', strings.text('results'));
-    loading.setAttribute('aria-label', strings.text('loading'));
 
     initial.hidden = phase !== 'initial' && phase !== 'short';
     loading.hidden = phase !== 'searching';
@@ -94,11 +156,12 @@ export class ResultsView {
     else if (phase === 'short') {
       this.showHint(strings.text('minLength', { min: MIN_TERM_LENGTH }));
     } else if (phase === 'results') {
-      const pages = controller.total;
       const quiet = this.options.chips === true && controller.sections.length > 0;
-      const found = strings.plural('resultsCount', pages, { term: controller.term });
       count.classList.toggle('quiet', quiet);
-      count.append(el('div', quiet ? 'visually-hidden' : '', found));
+      if (!quiet) {
+        const term = controller.term;
+        count.append(el('div', '', strings.plural('resultsCount', controller.total, { term })));
+      }
       if (controller.corrected) {
         const note = strings.text('correctedTo', { term: controller.corrected });
         count.append(el('div', 'corrected', note));
@@ -263,6 +326,11 @@ export class ResultsView {
     title.append(marked(name, controller.spans(name)));
     const head = el('div', 'result-head');
     head.append(title);
+    // The tree shows which page a section is in. A screen reader is told.
+    if (isSection) {
+      const page = group.page.title || group.page.url || '';
+      head.append(spoken(controller.strings.text('sectionOf', { page })));
+    }
     content.append(head);
 
     const crumbs = isSection ? '' : doc.breadcrumb || doc.section || '';
@@ -330,15 +398,16 @@ export class ResultsView {
     title.append(marked(name, controller.spans(name)));
     titleRow.append(title);
     const matches = controller.matchCount(group);
-    if (group.fuzzy) {
-      const badge = el('span', 'badge fuzzy', '~');
-      badge.title = controller.strings.text('fuzzyMatch');
-      badge.setAttribute('aria-label', badge.title);
-      titleRow.append(badge);
-    } else if (matches > 1) {
-      const badge = el('span', 'badge', String(matches));
-      badge.title = controller.strings.plural('matchesInPage', matches);
-      titleRow.append(badge);
+    // A bare number or sign says little when it is read aloud, so a screen reader gets the tooltip.
+    const addBadge = (className: string, text: string, meaning: string) => {
+      const badge = el('span', className, text);
+      badge.title = meaning;
+      badge.setAttribute('aria-hidden', 'true');
+      titleRow.append(badge, spoken(meaning));
+    };
+    if (group.fuzzy) addBadge('badge fuzzy', '~', controller.strings.text('fuzzyMatch'));
+    else if (matches > 1) {
+      addBadge('badge', String(matches), controller.strings.plural('matchesInPage', matches));
     }
     row.append(titleRow);
 

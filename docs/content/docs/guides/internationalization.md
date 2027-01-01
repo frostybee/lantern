@@ -132,7 +132,7 @@ Norwegian Bokmål (`nb`) and Nynorsk (`nn`) share the Norwegian stemmer.
 
 ## Strings
 
-Keep the words in braces as they are. The modal replaces them with a number, with the search or with the name Lanterno.
+Keep the words in braces as they are. The modal replaces them with a number, with the search, with the title of a page or with the name Lanterno.
 
 | Key | English | Where |
 |-----|---------|-------|
@@ -150,6 +150,7 @@ Keep the words in braces as they are. The modal replaces them with a number, wit
 | `simpleSearch` | Simple Search | Button that leaves full search |
 | `switchSimpleSearch` | Switch to Simple Search | Tooltip of that button |
 | `searchBy` | Search by {name} | Link to Lanterno in the footer. Only the name shows outside full search. |
+| `newTab` | opens in a new tab | After the name of that link, for screen readers |
 | `recent` | Recent | Above the recent searches |
 | `clear` | Clear | Button that clears them |
 | `typeToSearch` | Type to start searching | Before anything is typed |
@@ -159,11 +160,12 @@ Keep the words in braces as they are. The modal replaces them with a number, wit
 | `tryAllSections` | Try searching in all sections | Nothing was found in the chosen section |
 | `fuzzyMatch` | Fuzzy match | Tooltip of the `~` mark |
 | `correctedTo` | Showing results for '{term}' | Above the results, when a typo was corrected |
+| `sectionOf` | Section of {page} | After the title of a section in the results, for screen readers |
 | `preview` | Preview | Label of the preview, for screen readers |
 | `openPage` | Open page | Button beside the title in the preview |
 | `matchingSections` | Matching sections | Label of the sections in the preview, for screen readers |
 | `noPreview` | No preview available | The page has no text |
-| `loading` | Loading results | Label of the loading sign |
+| `loading` | Loading results | Announced to screen readers when a search takes more than half a second |
 | `indexing` | Indexing pages: {count} found so far | A development server is still collecting pages |
 | `indexUnavailable` | The search index is not available. | The file did not load |
 

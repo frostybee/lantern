@@ -263,7 +263,8 @@ export class LanternoModal extends SettingsElement {
     // The name is a drawing. The simple mode has no room for the words around it, and the style
     // sheet hides them.
     const [before, after = ''] = strings.text('searchBy').split('{name}');
-    parts.credit.setAttribute('aria-label', `${before}${NAME}${after}`);
+    const label = `${before}${NAME}${after} (${strings.text('newTab')})`;
+    parts.credit.setAttribute('aria-label', label);
     parts.credit.replaceChildren(
       el('span', 'credit-words', before),
       icon(LANTERNO, 'credit-name'),

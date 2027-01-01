@@ -16,7 +16,7 @@ async function open(page: Page, query = ''): Promise<void> {
 
 async function search(page: Page, term: string): Promise<void> {
   await field(page).fill(term);
-  await expect(page.locator('.count')).toContainText(`'${term}'`);
+  await expect(page.getByRole('status')).toContainText(`'${term}'`);
 }
 
 test.describe('opening and closing', () => {
@@ -101,7 +101,7 @@ test.describe('results', () => {
   test('lists each page with its matching sections and marks the words', async ({ page }) => {
     await open(page);
     await search(page, 'install');
-    await expect(page.locator('.count')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
     await expect(options(page)).toHaveCount(6);
 
     const first = options(page).first();
@@ -149,7 +149,7 @@ test.describe('results', () => {
     await expect(chip(page, 'Reference')).toHaveText('Reference0');
 
     await chip(page, 'Blog').click();
-    await expect(page.locator('.count')).toHaveText("1 result for 'the search modal'");
+    await expect(page.getByRole('status')).toHaveText("1 result for 'the search modal'");
     await expect(chip(page, 'Blog')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip(page, 'All')).toHaveText('All2');
     await expect(options(page).first().locator('.result-title')).toHaveText('Release notes');
@@ -160,14 +160,14 @@ test.describe('results', () => {
     await search(page, 'the search modal');
     await chip(page, 'Blog').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.count')).toHaveText("1 result for 'the search modal'");
+    await expect(page.getByRole('status')).toHaveText("1 result for 'the search modal'");
     await expect(chip(page, 'Blog')).toBeFocused();
   });
 
   test('brings in more pages when the list is scrolled to its end', async ({ page }) => {
     await open(page);
     await search(page, 'widget');
-    await expect(page.locator('.count')).toHaveText(`${WIDGETS} results for 'widget'`);
+    await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
     await expect(options(page)).toHaveCount(20);
     await page.locator('.results').evaluate((list) => list.scrollTo(0, list.scrollHeight));
     await expect(options(page)).toHaveCount(40);
@@ -196,10 +196,9 @@ test.describe('results', () => {
   test('leaves the count to the chips and to screen readers', async ({ page }) => {
     await open(page);
     await search(page, 'install');
-    const count = page.getByRole('status').filter({ hasText: "2 results for 'install'" });
-    await expect(count).toHaveCount(1);
-    await expect(count.locator('.visually-hidden')).toHaveCount(1);
-    expect((await count.boundingBox())!.height).toBe(0);
+    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
+    await expect(page.locator('.count')).toBeEmpty();
+    expect((await page.locator('.count').boundingBox())!.height).toBe(0);
   });
 
   test('opens the first result with Enter, right after typing', async ({ page }) => {
@@ -286,7 +285,7 @@ test.describe('results', () => {
     await chip(page, 'Blog').click();
     await expect(page.locator('.empty-title')).toBeVisible();
     await page.getByRole('button', { name: 'Try searching in all sections' }).click();
-    await expect(page.locator('.count')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
     await expect(chip(page, 'All')).toHaveAttribute('aria-pressed', 'true');
   });
 });
@@ -376,7 +375,7 @@ test.describe('recent searches', () => {
     await page.getByRole('button', { name: 'install' }).click();
     await expect(field(page)).toHaveValue('install');
     await expect(field(page)).toBeFocused();
-    await expect(page.locator('.count')).toHaveText("2 results for 'install'");
+    await expect(page.getByRole('status')).toHaveText("2 results for 'install'");
 
     await field(page).fill('');
     await page.getByRole('button', { name: 'Clear' }).click();
@@ -577,6 +576,127 @@ test.describe('full search', () => {
   });
 });
 
+test.describe('for a screen reader', () => {
+  const status = (page: Page) => page.getByRole('status');
+
+  // Keeps what the region holds after each change, from now on.
+  async function record(page: Page): Promise<() => Promise<string[]>> {
+    const log = await status(page).evaluateHandle((region) => {
+      const texts: string[] = [];
+      new MutationObserver(() => texts.push(region.textContent ?? '')).observe(region, {
+        childList: true,
+      });
+      return texts;
+    });
+    return () => log.jsonValue();
+  }
+
+  test('one region is there from the start, and says what was found', async ({ page }) => {
+    await open(page);
+    await expect(status(page)).toHaveCount(1);
+    await expect(status(page)).toBeEmpty();
+    const region = await status(page).elementHandle();
+
+    await field(page).fill('install');
+    await expect(status(page)).toHaveText("2 results for 'install'");
+    await field(page).fill('instal lantren');
+    await expect(status(page).locator('div')).toHaveText([
+      /results? for 'instal lantren'$/,
+      "Showing results for 'instal lantern'",
+    ]);
+    expect(await region.evaluate((element) => element.isConnected)).toBe(true);
+    await field(page).fill('');
+    await expect(status(page)).toBeEmpty();
+  });
+
+  test('a query that is too short or finds nothing says so, each time', async ({ page }) => {
+    await open(page);
+    await field(page).fill('z');
+    await expect(status(page)).toHaveText('Type at least 2 characters');
+    await field(page).fill('zebra');
+    await expect(status(page)).toHaveText('No results found.');
+    // The region is emptied for another query, so the same words are a change in it.
+    const said = await record(page);
+    await field(page).fill('zebras');
+    await expect.poll(said).toEqual(['', 'No results found.']);
+  });
+
+  test('a section that is chosen gives its own count', async ({ page }) => {
+    await open(page);
+    await search(page, 'the search modal');
+    await expect(status(page)).toHaveText("2 results for 'the search modal'");
+    await chip(page, 'Blog').click();
+    await expect(status(page)).toHaveText("1 result for 'the search modal'");
+  });
+
+  test('opening more sections repeats no message', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    const said = await record(page);
+    await page.getByRole('option', { name: 'Show 2 more sections' }).click();
+    await page.keyboard.press('Control+Space');
+    // Longer than the wait before a message.
+    await page.waitForTimeout(800);
+    expect(await said()).toEqual([]);
+  });
+
+  test('a slow search says that it is loading', async ({ page }) => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/fixtures/site.json', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await open(page);
+    await field(page).fill('install');
+    await expect(status(page)).toHaveText('Loading results');
+    answer();
+    await expect(status(page)).toHaveText("2 results for 'install'");
+  });
+
+  test('an index that does not load is said each time the modal opens', async ({ page }) => {
+    await page.route('**/fixtures/site.json', (route) => route.fulfill({ status: 404, body: '' }));
+    await open(page);
+    await expect(status(page)).toHaveText('The search index is not available.');
+    await page.keyboard.press('Escape');
+    const region = page.locator('lanterno-modal [role="status"]');
+    await expect(region).toBeEmpty();
+    // Nothing is said in a modal that is closed.
+    await page.waitForTimeout(800);
+    await expect(region).toBeEmpty();
+    await trigger(page).click();
+    await expect(status(page)).toHaveText('The search index is not available.');
+  });
+
+  test('a section names its page, and a count says what it counts', async ({ page }) => {
+    await open(page);
+    await search(page, 'install');
+    await expect(
+      page.getByRole('option', { name: /^Verify the install ?, Section of Install\b/ }),
+    ).toHaveCount(1);
+    await expect(options(page).first()).not.toHaveAccessibleName(/Section of/);
+
+    await page.keyboard.press('Control+Space');
+    await expect(options(page).first()).toHaveAccessibleName(
+      /^Install ?, 7 matches in this page ?Guides$/,
+    );
+    await field(page).fill('sidebra');
+    await expect(options(page).first()).toHaveAccessibleName(/, Fuzzy match/);
+    await expect(options(page).first()).not.toHaveAccessibleName(/~/);
+  });
+
+  test('the hidden text gives nothing to scroll to', async ({ page }) => {
+    await open(page);
+    await search(page, 'widget');
+    for (const selector of ['.panel', '.content', '.body']) {
+      const extra = await page
+        .locator(selector)
+        .evaluate((element) => element.scrollHeight - element.clientHeight);
+      expect(extra, selector).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 test.describe('the search index', () => {
   test('is searched while it is still growing, and again when it is complete', async ({ page }) => {
     const site = makeSite();
@@ -596,7 +716,7 @@ test.describe('the search index', () => {
     await field(page).fill('widget');
     await expect(page.locator('.empty-title')).toBeVisible();
     // The list is complete after a few requests: the query on screen finds its pages.
-    await expect(page.locator('.count')).toHaveText(`${WIDGETS} results for 'widget'`);
+    await expect(page.getByRole('status')).toHaveText(`${WIDGETS} results for 'widget'`);
     await expect(page.locator('.status')).toBeHidden();
   });
 
@@ -702,9 +822,9 @@ test.describe('the page around it', () => {
     await expect(page.locator('.hint')).toHaveText('Tapez pour chercher');
     await expect(field(page)).toHaveAttribute('placeholder', 'Rechercher');
     await field(page).fill('deploy');
-    await expect(page.locator('.count')).toHaveText('1 résultat pour « deploy »');
+    await expect(page.getByRole('status')).toHaveText('1 résultat pour « deploy »');
     await field(page).fill('install');
-    await expect(page.locator('.count')).toHaveText('2 résultats pour « install »');
+    await expect(page.getByRole('status')).toHaveText('2 résultats pour « install »');
     await expect(page.locator('.more-label')).toHaveText('Afficher 2 sections de plus');
     // A string the site leaves out is in English.
     await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
@@ -713,7 +833,10 @@ test.describe('the page around it', () => {
   test('links to Lanterno, with the words around the name in full search', async ({ page }) => {
     await open(page);
     // The name is the whole sentence in both modes.
-    const credit = page.getByRole('link', { name: 'Search by Lanterno', exact: true });
+    const credit = page.getByRole('link', {
+      name: 'Search by Lanterno (opens in a new tab)',
+      exact: true,
+    });
     await expect(credit).toHaveAttribute('href', 'https://frostybee.github.io/lanterno/');
     await expect(credit).toHaveAttribute('target', '_blank');
     await expect(credit).toHaveAttribute('rel', 'noopener noreferrer');
@@ -748,7 +871,10 @@ test.describe('the page around it', () => {
     const strings = encodeURIComponent(JSON.stringify({ searchBy: '{name} で検索' }));
     await open(page, `?strings=${strings}`);
     await page.keyboard.press('Control+Space');
-    const credit = page.getByRole('link', { name: 'Lanterno で検索', exact: true });
+    const credit = page.getByRole('link', {
+      name: 'Lanterno で検索 (opens in a new tab)',
+      exact: true,
+    });
     const name = await credit.locator('.credit-name').boundingBox();
     const words = await credit.getByText('で検索').boundingBox();
     expect(words!.x).toBeGreaterThan(name!.x);

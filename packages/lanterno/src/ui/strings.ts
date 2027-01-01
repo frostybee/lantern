@@ -2,7 +2,8 @@
 // and a string it leaves out is shown in English.
 
 /** The English text of every string, by key. A key that ends in `_one` or `_other` is a plural form
- * of the key before the underscore. `{count}`, `{term}`, `{min}` and `{name}` are filled in. */
+ * of the key before the underscore. `{count}`, `{term}`, `{min}`, `{name}` and
+ * `{page}` are filled in. */
 export const DEFAULT_STRINGS = {
   search: 'Search',
   results: 'Search results',
@@ -18,6 +19,7 @@ export const DEFAULT_STRINGS = {
   simpleSearch: 'Simple Search',
   switchSimpleSearch: 'Switch to Simple Search',
   searchBy: 'Search by {name}',
+  newTab: 'opens in a new tab',
   recent: 'Recent',
   clear: 'Clear',
   typeToSearch: 'Type to start searching',
@@ -26,6 +28,7 @@ export const DEFAULT_STRINGS = {
   filterAll: 'All',
   tryAllSections: 'Try searching in all sections',
   fuzzyMatch: 'Fuzzy match',
+  sectionOf: 'Section of {page}',
   preview: 'Preview',
   openPage: 'Open page',
   matchingSections: 'Matching sections',
