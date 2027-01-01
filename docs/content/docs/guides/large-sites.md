@@ -65,7 +65,7 @@ After the command, `search-index.en.json` is no longer a list. A script of your 
 
 In these cases the search components read the whole document list, and the search works as it does without a prepared index:
 
-- **Another version:** the command and the page have different versions of `lanterno`. Run the version that the page loads, such as `npx lanterno@0.7.0 prepare ./dist`.
+- **Another version:** the command and the page have different versions of `lanterno`. Run the version that the page loads, such as `npx lanterno@0.7.1 prepare ./dist`.
 - **Other options:** the page sets `fields` or `filterFields`, and the command was not given [the same values](#options-of-the-command).
 - **Another stemmer:** the page has no `stemmer` for the language, or one of its own. The command uses the stemmer module of the language in the file name.
 - **Missing files:** the `.prepared` file is not on the host.

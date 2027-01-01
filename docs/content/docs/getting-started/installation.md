@@ -48,10 +48,10 @@ A content delivery network (CDN) serves the files of npm packages, so a site nee
 
 ```html
 <script type="module">
-  import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui-loader.min.js';
+  import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.1/dist/lanterno-ui-loader.min.js';
 
   bindSearch({
-    load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui.min.js'),
+    load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.1/dist/lanterno-ui.min.js'),
   });
 </script>
 ```
@@ -65,8 +65,8 @@ The [quick start](/docs/getting-started/quick-start/) has a complete page with t
 To serve every file from your own site, download the package. The commands need [Node.js](https://nodejs.org/):
 
 ```sh
-npm pack lanterno@0.7.0
-tar -xf lanterno-0.7.0.tgz
+npm pack lanterno@0.7.1
+tar -xf lanterno-0.7.1.tgz
 ```
 
 → `npm pack` prints the name of the file it downloaded. After the second command, the files are in `package/dist`.
@@ -89,8 +89,8 @@ A page loads only the loader. The browser requests the other files when a reader
 | File | Compressed |
 |------|------------|
 | Loader | 1.6 KB |
-| Modal and building blocks | 13.9 KB |
-| Search library | 20.4 KB |
+| Modal and building blocks | 16.9 KB |
+| Search library | 20.9 KB |
 | English stemmer | 3.6 KB |
 
 ## Browser support

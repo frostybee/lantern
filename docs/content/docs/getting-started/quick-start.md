@@ -64,14 +64,14 @@ Save this page next to the search index:
 
     <lanterno-modal
       src="search-index.en.json"
-      stemmer="https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/stemmers/en.js"
+      stemmer="https://cdn.jsdelivr.net/npm/lanterno@0.7.1/dist/stemmers/en.js"
     ></lanterno-modal>
 
     <script type="module">
-      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui-loader.min.js';
+      import { bindSearch } from 'https://cdn.jsdelivr.net/npm/lanterno@0.7.1/dist/lanterno-ui-loader.min.js';
 
       bindSearch({
-        load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.0/dist/lanterno-ui.min.js'),
+        load: () => import('https://cdn.jsdelivr.net/npm/lanterno@0.7.1/dist/lanterno-ui.min.js'),
       });
     </script>
   </body>
