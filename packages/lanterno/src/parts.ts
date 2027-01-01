@@ -25,11 +25,12 @@ import { type PackedEngine, boostsOf, engineWith, rowsOf } from './engine';
 import { type Segment, listReader } from './packed';
 import { placesByWord, positionsByWord } from './positions';
 import { FIELD_WEIGHTS, PREFIX_WEIGHT } from './ranking/constants';
+import { UNSPACED } from './tokenizer/fold';
 import { JOIN_BITS } from './tokenizer/tokenizer';
 import type { Engine, SearchDocument, SiteIndex, Tokenizer } from './types';
 
 const MARK = 0x31504e4c; // "LNP1", read as a little-endian number.
-const FORMAT = 1;
+const FORMAT = 2;
 const JOIN_MASK = (1 << JOIN_BITS) - 1;
 
 // --- Bytes ---
@@ -192,12 +193,15 @@ export type PartsAbout = Pick<About, 'library' | 'language' | 'stopwords'>;
 
 // What the tokenizer makes of some of the words of the site, as a short text: the same in a
 // browser as where the index was prepared only when both have the same stemmer and fold a word
-// the same way. At most 512 words are looked at, spread over the list.
+// the same way. At most 512 words are looked at, spread over the list. A word in a script without
+// spaces is left out: browsers do not all divide it the same way, and a few such words on a site
+// would make Firefox read the whole document list.
 function probe(words: Positions['words'], tokenizer: Tokenizer): string {
   const step = Math.max(1, Math.ceil(words.length / 512));
   let value = 0x811c9dc5;
   for (let number = 1; number < words.length; number += step) {
     const word = words[number];
+    if (UNSPACED.test(word)) continue;
     const made = `${word}:${tokenizer.tokenize(word, true).join(',')}:${tokenizer.forms(word).join(',')}`;
     value = hash(made, value);
   }

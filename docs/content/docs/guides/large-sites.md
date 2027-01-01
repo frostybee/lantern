@@ -83,6 +83,8 @@ To check, open the browser's console and search. A warning that begins with `lan
 
 Do not prepare the index of a site in Chinese, Japanese or Thai. The command does not refuse it. Browsers divide such text into words themselves, and Firefox does not divide it as the command does, so a search there would miss words. Keep the document list for these languages.
 
+A site in another language can have a few words in these scripts, such as a name or an example. Its index can be prepared. In Firefox, a search for one of those words can miss it.
+
 ## Prepare it from your own build
 
 A build script calls `prepareIndex` and `writePrepared` in place of the command. Both run in Node.js. `prepareIndex` returns the files without writing them, and `writePrepared` writes them into the folder of the site:

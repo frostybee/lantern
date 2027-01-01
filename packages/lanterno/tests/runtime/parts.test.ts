@@ -57,6 +57,36 @@ const plain = (groups: PageGroup[]) =>
     sections: g.sections.map((s) => ({ ...s, doc: s.doc.id })),
   }));
 
+test('a few words in a script without spaces do not keep a browser from the index', async () => {
+  const documents: SearchDocument[] = [
+    ...makeSite(),
+    { id: '/ja/', url: '/ja/', kind: 'page', title: 'たぬき', content: '日曜日 たぬき' },
+  ];
+  const here = await tokenizerFor('en');
+  const saved = saveParts(createEngine(here, documents), documents, here, about, SMALL);
+  const fetchPart = (name: string) => Promise.resolve(saved.files.get(name)!);
+
+  // A browser that divides such text into single characters, as none does, but Firefox is as far off.
+  const Segmenter = Intl.Segmenter;
+  class ByCharacter {
+    segment(text: string) {
+      return Array.from(text, (segment, index) => ({ segment, index, isWordLike: true }));
+    }
+  }
+  let there: Tokenizer;
+  try {
+    Object.assign(Intl, { Segmenter: ByCharacter });
+    there = await tokenizerFor('en');
+    expect(there.tokenize('たぬき', true)).not.toEqual(here.tokenize('たぬき', true));
+  } finally {
+    Object.assign(Intl, { Segmenter });
+  }
+  expect(openParts(saved.first, fetchPart, there, about)).not.toBeNull();
+  // Another stemmer is still noticed.
+  const other = createTokenizer('en', { stemmer: (word) => word.slice(0, 3), stopwords: [] });
+  expect(openParts(saved.first, fetchPart, other, { ...about, stopwords: [] })).toBeNull();
+});
+
 const RULES: SearchRules[] = [
   { match: 'auto', whole: false, typos: true, exactAccents: true },
   { match: 'any', whole: false, typos: true, exactAccents: true },

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defineConfig } from 'vite';
 import type * as Prepare from '../../src/prepare';
+import type { SearchDocument } from '../../src/types';
 import type * as English from '../../src/stemmers/en';
 import { makeLargeSite, makeSite } from './site';
 
@@ -46,7 +47,12 @@ export default defineConfig({
             import(built('lanterno-prepare.js')) as Promise<typeof Prepare>,
             import(built('stemmers/en.js')) as Promise<typeof English>,
           ]).then(([{ prepareIndex }, { stemmer, stopwords }]) => {
-            const documents = makeSite();
+            // The last page has words in a script without spaces, which Firefox divides in another
+            // way than Node: the prepared index has to open there all the same.
+            const documents: SearchDocument[] = [
+              ...makeSite(),
+              { id: '/ja/', url: '/ja/', kind: 'page', title: 'たぬき', content: '日曜日 たぬき' },
+            ];
             const { files, pointer, list } = prepareIndex({
               language: 'en',
               stemmer,
