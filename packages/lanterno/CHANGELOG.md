@@ -1,5 +1,23 @@
 # lanterno
 
+## 0.7.1
+
+### Patch Changes
+
+- 6661a63: Firefox uses the prepared index of a site that has a few words in Chinese, Japanese or Thai. Before, one such word among those that are checked was enough for Firefox to read the whole document list, so a first search was as slow as without a prepared index. Results were right either way.
+  
+  Prepare the index again with this version: a page uses only an index that its own version of the library prepared.
+- cc09894: Screen readers announce more of the search, in the modal and in `<lanterno-results>`. How the components look does not change.
+  
+  - "No results found.", "Type at least 2 characters" and "Loading results" are announced. The number of results is announced reliably.
+  - The modal works with Windows Narrator. Before, Narrator left the search field as soon as results appeared, and letters and arrow keys were lost. The focus now stays in the field, and the result that an arrow key selects is announced.
+  - The search field says which keys to use, and says it again when the reader goes back to it from the results.
+  - A section in the results names its page, as in "Section of Install".
+  - In full search, the number beside a page is read as "7 matches in this page", and no longer as "7".
+  - The link to Lanterno says that it opens in a new tab.
+  
+  If your site translates the components, add the three new strings to `strings`: `arrowKeys` ("Up and down arrows"), `sectionOf` ("Section of {page}") and `newTab` ("opens in a new tab"). Without them, screen readers read these three in English.
+
 ## 0.7.0
 
 ### Minor Changes
